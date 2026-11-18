@@ -40,7 +40,7 @@ are unconfirmed officially, and both point the same way: the target is sameness 
 | Educational value | ✅ fact-checked, sources | pin the source comment |
 | A human author's perspective | ⚠️ scripts are 100% AI | you choose topics and angles, edit hooks, add your own lines and opinion on the storyboard |
 | Not template-like | ⚠️ one fixed structure | several formats (myth vs. fact, top-3, "what if…", Q&A), varied structure and length |
-| A human voice | ❌ Kokoro preset | your own voice (cloning or recorded): the strongest single signal |
+| A human voice | ⚠️ Chatterbox stock voice (more natural than Kokoro, still AI) | own voice tried 2026-11-18: the laptop's internal mic gives worse quality than the stock voice, so not for now. Revisit with a USB mic; meanwhile carry the human signal through topic choice, edited hooks and your own lines |
 | No same-situation repeats | ✅ facts | keep it in mind for skits |
 
 Strategy: an **AI-assisted channel with a visible human author**, not a fully automated one. Demonetization doesn't
@@ -110,6 +110,6 @@ line flows into the first and invites a replay).
 | `VIDEO_TARGET_SECONDS=30` test batch | ⬜ next batch |
 | YouTube upload | ✅ manual in Studio for now ([SETUP §9.1](SETUP.md)); API + scheduling later after Google's audit (§9.2) |
 | Analytics loop: pull retention, mark `popular` automatically | ⬜ |
-| Own voice (cloning via Chatterbox in ComfyUI; F5 weights are non-commercial) | ⬜ needs a voice recording; high priority after the policy check |
+| Own voice (cloning via Chatterbox in ComfyUI; F5 weights are non-commercial) | ⏸ works (`tts_chatterbox_clone.json`), but the internal-mic sample sounds worse than the stock voice; revisit with a better mic. Default is now the Chatterbox stock voice |
 | Several video formats (myth vs. fact, top-3, what-if, Q&A) chosen per idea | ⬜ against the template signal |
 | Cross-posting uploaders (TikTok / Reels): their APIs need an app review | ⬜ later |
