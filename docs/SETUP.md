@@ -211,7 +211,11 @@ Tuning: `TTS_F5_SPEED` (1.0–1.15 suits Shorts), `TTS_F5_NFE_STEP` (32 = qualit
 ### 4.0c Chatterbox inside ComfyUI (`TTS_PROVIDER=comfyui`), MIT license, verified 2026-11-18
 Custom node **ComfyUI-Chatterbox** (by wildminder; only adds `s3tokenizer`, doesn't touch PyTorch). Install it from
 ComfyUI Manager, restart ComfyUI; the model downloads on the first run (`models/tts/chatterbox/`).
-- Built-in voice: `TTS_COMFY_WORKFLOW=workflows/tts_chatterbox.json` (no reference clip needed).
+- **Always use `workflows/tts_chatterbox_clone.json` with a reference file.** Found 2026-11-18: with no reference
+  connected (`tts_chatterbox.json`), the node keeps speaking in the **last cloned voice**, and ComfyUI's unload doesn't
+  reset it. The built-in voice only comes back after a ComfyUI restart.
+- Stock voice: `TTS_COMFY_REF_AUDIO=assets/voices/chatterbox_stock.wav`, a 25 s sample of the built-in voice, made
+  before any cloning. To make one: restart ComfyUI, render any text with `tts_chatterbox.json`, and save the result.
 - Your voice: `TTS_COMFY_WORKFLOW=workflows/tts_chatterbox_clone.json` + `TTS_COMFY_REF_AUDIO=assets/voices/narrator.wav`
   (20–30 s of clean speech, any phone mic in a quiet, soft room).
 - `TTS_COMFY_EXAGGERATION` (0.5 calm, ~0.8 lively) and `TTS_COMFY_CFG_WEIGHT` (0.5; lower = faster, punchier here).

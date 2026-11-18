@@ -41,8 +41,8 @@ in-process on a 5070 Ti. ComfyUI custom nodes bundle the model code and run on C
 In use: the **wildminder/ComfyUI-Chatterbox** node (Apache-2.0 code), with weights `ResembleAI/chatterbox` (MIT,
 checked 2026-11-18). Both licenses allow commercial use, including on a monetized channel; they only require keeping
 the license notice if you redistribute the code or weights, which we don't.
-- `workflows/tts_chatterbox.json`: stock voice (the default).
-- `workflows/tts_chatterbox_clone.json`: clones `TTS_COMFY_REF_AUDIO`. Clone only your own voice, or a voice whose
+- `workflows/tts_chatterbox_clone.json` (used for every voice): clones `TTS_COMFY_REF_AUDIO`; the stock voice is a
+  sample of the built-in voice (`assets/voices/chatterbox_stock.wav`). See SETUP §4.0c for why. Clone only your own voice, or a voice whose
   owner gave consent.
 
 Setup steps: SETUP.md §4.0c.
