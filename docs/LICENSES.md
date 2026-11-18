@@ -38,12 +38,14 @@
 The `chatterbox-tts` pip package pins `torch==2.6.0`, which has no RTX 50xx (Blackwell) kernels, so it can't run
 in-process on a 5070 Ti. ComfyUI custom nodes bundle the model code and run on ComfyUI's own (newer) PyTorch:
 
-1. In ComfyUI-Manager, install a Chatterbox node pack (e.g. **TTS Audio Suite**, which also includes F5, or a
-   dedicated *ChatterboxTTS* node).
-2. Build `LoadAudio → Chatterbox TTS (voice cloning) → SaveAudio` and check it works in the UI.
-3. Export (API) to `workflows/tts_chatterbox.json`, then mark it:
-   `uv run shorts comfy mark workflows/tts_chatterbox.json <load>.audio=ref_audio <tts>.text=text <tts>.seed=seed`
-4. `.env`: `TTS_PROVIDER=comfyui`, `TTS_COMFY_WORKFLOW=workflows/tts_chatterbox.json`.
+In use: the **wildminder/ComfyUI-Chatterbox** node (Apache-2.0 code), with weights `ResembleAI/chatterbox` (MIT,
+checked 2026-11-18). Both licenses allow commercial use, including on a monetized channel; they only require keeping
+the license notice if you redistribute the code or weights, which we don't.
+- `workflows/tts_chatterbox.json`: stock voice (the default).
+- `workflows/tts_chatterbox_clone.json`: clones `TTS_COMFY_REF_AUDIO`. Clone only your own voice, or a voice whose
+  owner gave consent.
+
+Setup steps: SETUP.md §4.0c.
 
 ## YouTube policy (not a license, but just as important)
 
