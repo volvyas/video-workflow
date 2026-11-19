@@ -341,8 +341,14 @@ Scenes that don't get the primary provider (LTX) use it; scenes without a clear 
    (`MOTION_PARALLAX_FILL=blur` works without it, but looks smeared.)
 3. `.env`: `MOTION_SECONDARY=parallax`; `MOTION_SCENES` decides which scenes still get LTX (e.g. `first:1` for the hook).
    On the storyboard each scene can be set to AI motion / Parallax / Still.
-- `MOTION_PARALLAX_MAX_SUBJECT=0.5`: when the subject covers more of the picture, the background behind it would
-  be mostly invented, so Ken Burns is used. Layers are cached in `runs/<run>/layers/`.
+- **Big subjects:** above `MOTION_PARALLAX_LARGE_SUBJECT` (0.5 of the picture) the subject only pushes in, gently,
+  so it keeps covering the filled-in area. Above `MOTION_PARALLAX_MAX_SUBJECT` (0.85) the subject is the whole
+  picture, so Ken Burns is used. Layers are cached in `runs/<run>/layers/`.
+- **Beat on the accent word:** the subject punches in (`MOTION_PARALLAX_PUNCH`, 0.06 = +6% zoom) when the narrator
+  says the scene's `accent` word. The script writer picks it (a number or the key noun); older scripts get one
+  picked automatically (the first number, else the longest content word). The timing comes from `words.json`.
+- **Motes:** `MOTION_PARALLAX_PARTICLES` (24) soft specks drift in front of the subject, tinted from the picture's
+  brightest colours, as the closest depth layer. `0` turns them off.
 - Rendering takes ~6–7 s per second of video on the laptop CPU (Ken Burns ~2.5 s).
 - Don't run BiRefNet on the laptop: the full-resolution model needs ~6.5 GB RAM on the CPU (it crashed the laptop once).
 

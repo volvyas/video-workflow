@@ -118,8 +118,10 @@ class MotionProvider(Provider):
         duration: float,
         seed: int,
         out_path: Path,
+        accents: tuple[float, ...] = (),
     ) -> Path:
-        """Turn a still into a video clip of roughly `duration` seconds."""
+        """Turn a still into a video clip of roughly `duration` seconds. `accents`: seconds from the clip start
+        where the narration stresses a word (providers may sync a visual beat to them, or ignore them)."""
 
 
 class SearchResult(BaseModel):

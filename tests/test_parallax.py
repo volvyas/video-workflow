@@ -63,3 +63,47 @@ def test_lama_fill_paints_over_the_subject(tmp_path):
     r, g, b = bg.getpixel((108, 192))
     assert b > 100 and r < 150  # the yellow block is painted over with the blue surroundings
     assert fg.mode == "RGBA" and 0.05 < share < 0.3
+
+
+def test_accent_word_timing_and_fallback(tmp_path):
+    from shorts.stages.visuals import pick_accent, scene_accents
+
+    assert pick_accent("Your gut lining renews every 4 days.") == "4"
+    assert pick_accent("You are technically dying right now.") == "dying"  # no -ly adverbs, no filler
+    ctx = make_ctx(tmp_path, **PX)
+    run = new_run(ctx)
+    pipeline.execute(ctx, [run], ["script", "voice", "align"])
+    sc, t = run.script().scenes[1], run.timings()[1]
+    sc.accent = "interesting"
+    (a,) = scene_accents(run, sc, t.start, t.duration)
+    word = next(w for w in run.words() if w.start >= t.start - 0.05 and w.word.strip(".,").lower() == "interesting")
+    assert a == pytest.approx(word.start - t.start, abs=0.01)
+    sc.accent = "absent"
+    assert scene_accents(run, sc, t.start, t.duration) == ()
+
+
+def test_punch_and_particles_change_the_picture(tmp_path):
+    import numpy as np
+
+    ctx = make_ctx(tmp_path, **PX)
+    img = Image.new("RGB", (216, 384), (20, 40, 80))
+    img.paste((240, 200, 60), (70, 130, 146, 254))
+    src = tmp_path / "images" / "scene.png"
+    src.parent.mkdir()
+    img.save(src)
+    (tmp_path / "clips").mkdir()
+    px = ctx.motion(secondary=True)
+
+    def frame_at(name, sec, **kw):
+        out = tmp_path / "clips" / f"{name}.mp4"
+        px.animate(image=src, prompt="", camera="zoom_in", duration=2.0, seed=3, out_path=out, **kw)
+        png = tmp_path / f"{name}.png"
+        ffmpeg.run(["-ss", f"{sec}", "-i", out, "-frames:v", "1", png])
+        return np.asarray(Image.open(png), np.float32)
+
+    px.settings.particles = 0
+    plain = frame_at("plain", 1.2)
+    punched = frame_at("punch", 1.2, accents=(1.0,))
+    assert np.abs(punched - plain).mean() > 1.0  # the subject is bigger right after the accent
+    px.settings.particles = 40
+    assert np.abs(frame_at("motes", 1.2) - plain).mean() > 0.2

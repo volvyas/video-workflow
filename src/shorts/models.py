@@ -32,6 +32,8 @@ class Scene(BaseModel):
     motion_prompt: str = Field(description="Short description of motion for an image-to-video model")
     camera: Camera = Field(description="Camera move used if the scene is animated as a still")
     on_screen_text: str = Field(description="Optional short overlay text; empty string if none")
+    accent: str = Field(default="", description="The ONE word of this scene's narration to stress visually (a "
+                        "number or the key noun), copied exactly from the narration; empty string if none")
 
 
 Key = Literal[

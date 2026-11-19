@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from pathlib import Path
 
 from shorts.context import Context
@@ -152,6 +153,38 @@ def wants_primary(policy: str, index: int) -> bool:
     raise ValueError(f"bad MOTION_SCENES value '{policy}' (all | none | first:N | every:N)")
 
 
+_STOP = set("""a an the and or but so of to in on at by for with from into onto over under than then that this these
+those it its it's is are was were be been being am you your you're yours we our they their them he she his her i me
+my mine not no yes do does did done have has had can could will would should may might must just very really
+there here what which who whom whose when where why how all any some more most less few many much one because
+right now every just still already also even only about within while""".split())
+
+
+def _norm(w: str) -> str:
+    return re.sub(r"[^\w']", "", w.lower())
+
+
+def pick_accent(narration: str) -> str:
+    """A fallback accent word when the script has none: the first number, else the longest content word."""
+    words = [_norm(w) for w in narration.split()]
+    for w in words:
+        if any(ch.isdigit() for ch in w):
+            return w
+    content = [w for w in words if w and w not in _STOP and not w.endswith("ly")]
+    return max(content, key=len) if content else ""
+
+
+def scene_accents(run: Run, scene: Scene, start: float, duration: float) -> tuple[float, ...]:
+    """When the scene's accent word is spoken, in seconds from the scene start (empty if not found)."""
+    target = _norm(scene.accent) or pick_accent(scene.narration)
+    if not target or not (run.path / "words.json").exists():
+        return ()
+    for w in run.words():
+        if start - 0.05 <= w.start < start + duration and _norm(w.word) == target:
+            return (round(w.start - start, 3),)
+    return ()
+
+
 def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dict[str, str]:
     """Returns {scene_number: provider_used}. Falls back per scene if the primary provider fails."""
     script, timings = run.script(), run.timings()
@@ -177,7 +210,8 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
             try:
                 log.info("[%s] motion %d/%d via %s", run.id, i + 1, len(script.scenes), p.describe())
                 p.animate(image=image, prompt=scene.motion_prompt, camera=scene.camera, duration=t.slot,
-                          seed=run.manifest.seed + i, out_path=out)
+                          seed=run.manifest.seed + i, out_path=out,
+                          accents=scene_accents(run, scene, t.start, t.duration))
                 used[str(i + 1)] = p.describe()
                 break
             except Exception as e:  # noqa: BLE001 - try the next provider

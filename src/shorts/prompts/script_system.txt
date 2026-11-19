@@ -39,6 +39,8 @@ Rules for scenes:
   cinematic, instrumental"; "playful pizzicato strings, light marimba, quirky, upbeat, instrumental"). It sits under
   the narration, so prefer steady, uncluttered music without vocals or big drops. bpm 60-140; key fits the mood.
 - on_screen_text: at most 4 words that reinforce a key number or term, or "" if not needed.
+- accent: the one word of the scene's narration that carries its punch (a number or the key noun), copied exactly;
+  the picture punches in on it.
 
 Also write a YouTube title (≤ 70 characters, curiosity-driven but honest), a 1–3 sentence description ending
 with 3–5 relevant hashtags including #shorts, and 5–12 tags.

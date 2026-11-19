@@ -18,7 +18,8 @@ class MockMotion(MotionProvider):
     Settings = MockMotionSettings
     settings: MockMotionSettings
 
-    def animate(self, *, image: Path, prompt: str, camera: str, duration: float, seed: int, out_path: Path) -> Path:
+    def animate(self, *, image: Path, prompt: str, camera: str, duration: float, seed: int, out_path: Path,
+                accents: tuple[float, ...] = ()) -> Path:
         if self.settings.fail:
             raise ProviderError("mock motion failure (MOTION_MOCK_FAIL=true)")
         ffmpeg.run(["-loop", "1", "-i", image, "-t", f"{duration:.3f}", "-r", "16",
