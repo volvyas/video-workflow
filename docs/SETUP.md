@@ -344,7 +344,7 @@ Scenes that don't get the primary provider (LTX) use it; scenes without a clear 
 - **Big subjects:** above `MOTION_PARALLAX_LARGE_SUBJECT` (0.5 of the picture) the subject only pushes in, gently,
   so it keeps covering the filled-in area. Above `MOTION_PARALLAX_MAX_SUBJECT` (0.85) the subject is the whole
   picture, so Ken Burns is used. Layers are cached in `runs/<run>/layers/`.
-- **Beat on the accent word:** the subject punches in (`MOTION_PARALLAX_PUNCH`, 0.06 = +6% zoom) when the narrator
+- **Beat on the accent word:** the subject punches in (`MOTION_PARALLAX_PUNCH`, 0.04 = +4% zoom) when the narrator
   says the scene's `accent` word. The script writer picks it (a number or the key noun); older scripts get one
   picked automatically (the first number, else the longest content word). The timing comes from `words.json`.
 - **Motes:** `MOTION_PARALLAX_PARTICLES` (24) soft specks drift in front of the subject, tinted from the picture's

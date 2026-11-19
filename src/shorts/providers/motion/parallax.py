@@ -35,7 +35,7 @@ class ParallaxSettings(ProviderSettings):
     large_subject: float = 0.5  # above this: push-in only and gentler moves, so the filled area stays covered
     strength: float = 1.0  # scales all movement
     bob: float = 5.0  # subject bob amplitude in output pixels (0 = off)
-    punch: float = 0.06  # extra subject zoom on the narration's accent word (0 = off)
+    punch: float = 0.04  # extra subject zoom on the narration's accent word (0 = off)
     particles: int = 24  # drifting motes in front of the subject (0 = off)
     crf: int = 17
     preset: str = "veryfast"
