@@ -1,0 +1,27 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "_meta": {"title": "Scene image"},
+    "inputs": {"image": "{{image}}"}
+  },
+  "2": {
+    "class_type": "LoadBackgroundRemovalModel",
+    "_meta": {"title": "BiRefNet (models/background_removal/birefnet.safetensors)"},
+    "inputs": {"bg_removal_name": "birefnet.safetensors"}
+  },
+  "3": {
+    "class_type": "RemoveBackground",
+    "_meta": {"title": "Subject mask"},
+    "inputs": {"bg_removal_model": ["2", 0], "image": ["1", 0]}
+  },
+  "4": {
+    "class_type": "MaskToImage",
+    "_meta": {"title": "Mask as image"},
+    "inputs": {"mask": ["3", 0]}
+  },
+  "5": {
+    "class_type": "SaveImage",
+    "_meta": {"title": "Save mask"},
+    "inputs": {"images": ["4", 0], "filename_prefix": "{{filename_prefix}}"}
+  }
+}
