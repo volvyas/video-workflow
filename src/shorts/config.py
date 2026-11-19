@@ -35,6 +35,7 @@ class AppSettings(BaseModel):
     image_provider: str = "mock"
     motion_provider: str = "kenburns"
     motion_fallback: str | None = "kenburns"
+    motion_secondary: str | None = None  # e.g. parallax: scenes that don't get the primary, before the fallback
     motion_scenes: str = "all"  # all | none | first:N | every:N
     uploader: str = "none"
     music_provider: str = "folder"  # comfyui (generated per video, e.g. ACE-Step) | folder (MUSIC_DIR) | none

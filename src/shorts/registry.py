@@ -39,6 +39,7 @@ BUILTINS: dict[str, dict[str, str]] = {
     "motion": {
         "kenburns": "shorts.providers.motion.kenburns:KenBurns",
         "comfyui_i2v": "shorts.providers.motion.comfyui_i2v:ComfyI2V",
+        "parallax": "shorts.providers.motion.parallax:Parallax",
         "mock": "shorts.providers.motion.mock:MockMotion",
     },
     "search": {

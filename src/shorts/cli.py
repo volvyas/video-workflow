@@ -333,7 +333,7 @@ def providers():
 
     a = ctx().app
     selected = {"llm": a.llm_provider, "tts": a.tts_provider, "align": a.align_provider,
-                "image": a.image_provider, "motion": f"{a.motion_provider} (fallback: {a.motion_fallback})",
+                "image": a.image_provider, "motion": f"{a.motion_provider} (secondary: {a.motion_secondary}, fallback: {a.motion_fallback})",
                 "search": a.search_provider, "similarity": a.similarity_provider, "music": a.music_provider,
                 "upload": a.uploader}
     for kind, names in BUILTINS.items():
@@ -349,7 +349,7 @@ def check(
     a = c.app
     targets = [("llm", a.llm_for("ideas")), ("llm", a.llm_for("script")), ("tts", a.tts_provider),
                ("align", a.align_provider), ("image", a.image_provider), ("motion", a.motion_provider),
-               ("motion", a.motion_fallback), ("similarity", a.similarity_provider), ("music", a.music_provider),
+               ("motion", a.motion_secondary), ("motion", a.motion_fallback), ("similarity", a.similarity_provider), ("music", a.music_provider),
                ("upload", a.uploader)]
     ok = True
     for kind, name in dict.fromkeys(t for t in targets if t[1] and t[1] != "none" or t[0] == "upload"):

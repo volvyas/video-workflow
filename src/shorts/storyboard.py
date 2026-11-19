@@ -183,9 +183,10 @@ def recheck_facts(ctx: Context, run: Run) -> dict:
 
 
 def set_motion(run: Run, i: int, mode: str) -> None:
-    """'ai' = primary motion provider (e.g. LTX), 'still' = the fallback (Ken Burns pan/zoom, no GPU)."""
-    if mode not in ("ai", "still"):
-        raise ValueError("mode must be 'ai' or 'still'")
+    """'ai' = primary motion provider (e.g. LTX), 'parallax' = MOTION_SECONDARY (subject moves over its background),
+    'still' = the fallback (Ken Burns pan/zoom, no GPU)."""
+    if mode not in ("ai", "parallax", "still"):
+        raise ValueError("mode must be 'ai', 'parallax' or 'still'")
     choices = run.stage("approve").notes.setdefault("motion", {})
     if choices.get(str(i + 1)) != mode:
         choices[str(i + 1)] = mode

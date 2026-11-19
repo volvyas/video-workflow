@@ -30,6 +30,8 @@ Each task ends in something runnable or testable. Tasks are in dependency order.
 | 24 | **Storyboard round 2** (2026-11-18): edit narration per scene (re-voice one scene, re-align, refit music), re-check facts, `IMAGE_CANDIDATES`, idea premise fact-check (`IDEAS_FACT_CHECK`, `premise.json`, `FalsePremise`), music tag dedupe, SFX spec | ✅ | 8 tests |
 | 25 | **Search without servers** (2026-11-18): `wikipedia` provider (MediaWiki API), `multi` (merge + block content farms + relevance/reliability ranking), search cache, search stats per fact-check round with storyboard warning, judge told when search failed | ✅ | 6 tests; live Wikipedia + ddgs |
 | 26 | **Sound effects aligned** (2026-11-18): each effect's loudest moment lands on the cut (`SFX_ALIGN=peak`), effects leveled to `SFX_LEVEL_DB`; false-premise ideas scripted from the correction (`IDEAS_FALSE_PREMISE`) | ✅ | 4 + 3 tests; real whoosh on the cats video |
+| 27 | **Targeted claim fix** (2026-11-19): flagged claims in a decent script are fixed scene by scene (`REVIEW_FIX_MODE`, `REVIEW_FIX_MIN_SCORE`) | ✅ | 3 tests; mapping checked on 24 real review rounds |
+| 28 | **Parallax motion** (2026-11-19): `MOTION_SECONDARY=parallax`, BiRefNet cut-out in ComfyUI + LaMa fill on the laptop, Ken Burns fallback without a clear subject, storyboard choice | ✅ | 4 tests; live on 6 scenes (4 parallax, 2 fallback), 1.3 GB peak |
 | 13 | **Real-hardware bring-up** on the 5070 Ti: install F5/ComfyUI models, export real workflows, tune defaults | ⬜ | First real Short produced |
 | 14 | **Evaluation helpers**: `--env-file` A/B runs, per-run cost/time report in manifest | ⬜ | `shorts report` compares runs |
 

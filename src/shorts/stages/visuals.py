@@ -157,7 +157,7 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
     script, timings = run.script(), run.timings()
     used: dict[str, str] = {}
     errors: dict[str, str] = {}
-    primary, fallback = ctx.motion(), ctx.motion(fallback=True)
+    primary, secondary, fallback = ctx.motion(), ctx.motion(secondary=True), ctx.motion(fallback=True)
     for i, (scene, t) in enumerate(zip(script.scenes, timings)):
         existing = scene_file(run, "clips", i)
         if existing and not (only and i in only):
@@ -168,8 +168,9 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
         image = run.scene_file("images", i, "png")
         out = run.scene_file("clips", i, "mp4")
         choice = run.stage("approve").notes.get("motion", {}).get(str(i + 1))  # set on the storyboard page
-        use_primary = wants_primary(ctx.app.motion_scenes, i) if choice is None else choice == "ai"
-        chain = [p for p in ([primary] if primary and use_primary else []) + [fallback] if p]
+        if choice is None:
+            choice = "ai" if wants_primary(ctx.app.motion_scenes, i) else "parallax"
+        chain = [p for p in {"ai": [primary, secondary], "parallax": [secondary]}.get(choice, []) + [fallback] if p]
         if not chain:
             raise RuntimeError("no motion provider configured (MOTION_PROVIDER / MOTION_FALLBACK)")
         for p in dict.fromkeys(chain):  # dedupe, keep order

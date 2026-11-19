@@ -329,6 +329,23 @@ with the 4-step LoRA. 720×1280 is ~2.5× slower.
 (`z_image_turbo_bf16` in `diffusion_models/`, `qwen_3_4b` in `text_encoders/`, `ae.safetensors` in `vae/`), 8 steps,
 ~12 s per 768×1344 image. The template ships with the fast preview decoder `taef1`; the pipeline copy uses the full `ae`.
 
+### 6.3a Parallax motion (`MOTION_SECONDARY=parallax`), the cheap alternative to AI motion
+The scene's subject is cut out and moves over its own background, which is filled in behind it ("motion comic").
+Scenes that don't get the primary provider (LTX) use it; scenes without a clear subject fall back to Ken Burns.
+1. **AI box:** download [birefnet.safetensors](https://huggingface.co/Comfy-Org/BiRefNet/resolve/main/background_removal/birefnet.safetensors)
+   (445 MB, MIT) into `ComfyUI/models/background_removal/`. ComfyUI's built-in *Remove Background* nodes use it,
+   so no custom node is needed (`workflows/cutout_birefnet.json`, ~1.2 s per image).
+2. **Laptop:** `uv sync --extra parallax` (onnxruntime), and put
+   [lama_fp32.onnx](https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx) (208 MB, Apache-2.0) at
+   `models/lama.onnx`. LaMa fills the background on the CPU: ~3 s per image, ~1 GB RAM.
+   (`MOTION_PARALLAX_FILL=blur` works without it, but looks smeared.)
+3. `.env`: `MOTION_SECONDARY=parallax`; `MOTION_SCENES` decides which scenes still get LTX (e.g. `first:1` for the hook).
+   On the storyboard each scene can be set to AI motion / Parallax / Still.
+- `MOTION_PARALLAX_MAX_SUBJECT=0.5`: when the subject covers more of the picture, the background behind it would
+  be mostly invented, so Ken Burns is used. Layers are cached in `runs/<run>/layers/`.
+- Rendering takes ~6–7 s per second of video on the laptop CPU (Ken Burns ~2.5 s).
+- Don't run BiRefNet on the laptop: the full-resolution model needs ~6.5 GB RAM on the CPU (it crashed the laptop once).
+
 ### 6.4 Using any ComfyUI workflow
 
 1. Build or open the workflow in ComfyUI (e.g. *Workflow → Browse Templates*) and run it once in the browser.

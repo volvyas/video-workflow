@@ -193,7 +193,7 @@ function render() {
     </div>
     <h3 style="margin:28px 0 8px; font-size:22px">Scenes</h3>
     <div class="small">Re-roll makes a new image (the old one stays below as a candidate; click a candidate to use it).
-      Edit the prompt first to re-roll with your wording. "Still" uses pan/zoom instead of AI motion for that scene: no GPU, renders in seconds.</div>
+      Edit the prompt first to re-roll with your wording. "Parallax" cuts the subject out and moves it over its background (falls back to Still without a clear subject). "Still" is a plain pan/zoom. Both skip the expensive AI motion.</div>
     <div class="scenes">${d.scenes.map(s => sceneCard(s, busy[s.n])).join("")}</div>`;
   document.querySelectorAll("textarea, input, select").forEach(el => { if (el.id) { el.dataset.orig = el.value; if (edits[el.id] !== undefined) el.value = edits[el.id]; } });
   document.querySelectorAll("audio, video").forEach(el => { const old = media[el.getAttribute("src")]; if (old && !old.paused) el.replaceWith(old); });
@@ -231,6 +231,7 @@ function sceneCard(s, busy) {
         <button style="flex:none" onclick="reroll(${s.n})" ${busy ? "disabled" : ""}>Re-roll</button>
         <span class="seg" style="flex:none">
           <button class="${s.motion === "ai" ? "on" : ""}" onclick="motion(${s.n}, 'ai')" title="AI image-to-video">AI motion</button>
+          <button class="${s.motion === "parallax" ? "on" : ""}" onclick="motion(${s.n}, 'parallax')" title="the subject moves over its background (falls back to Still when there's no clear subject)">Parallax</button>
           <button class="${s.motion === "still" ? "on" : ""}" onclick="motion(${s.n}, 'still')" title="pan/zoom, no GPU">Still</button>
         </span>
       </div>

@@ -44,8 +44,9 @@ class Context:
     def image(self) -> ImageProvider:
         return self.provider("image", self.app.image_provider)  # type: ignore[return-value]
 
-    def motion(self, fallback: bool = False) -> MotionProvider | None:
-        name = self.app.motion_fallback if fallback else self.app.motion_provider
+    def motion(self, fallback: bool = False, secondary: bool = False) -> MotionProvider | None:
+        name = (self.app.motion_secondary if secondary else
+                self.app.motion_fallback if fallback else self.app.motion_provider)
         if not name or name == "none":
             return None
         return self.provider("motion", name)  # type: ignore[return-value]

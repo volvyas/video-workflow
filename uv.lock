@@ -4431,6 +4431,9 @@ kokoro = [
     { name = "soundfile" },
     { name = "torch" },
 ]
+parallax = [
+    { name = "onnxruntime" },
+]
 search = [
     { name = "ddgs" },
 ]
@@ -4458,6 +4461,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.27" },
     { name = "imageio-ffmpeg", marker = "extra == 'ffmpeg'", specifier = ">=0.5" },
     { name = "kokoro", marker = "extra == 'kokoro'", specifier = ">=0.9.4" },
+    { name = "onnxruntime", marker = "extra == 'parallax'", specifier = ">=1.20" },
     { name = "pillow", specifier = ">=10.0" },
     { name = "pydantic", specifier = ">=2.7" },
     { name = "python-dotenv", specifier = ">=1.0" },
@@ -4467,7 +4471,7 @@ requires-dist = [
     { name = "torchaudio", marker = "extra == 'f5'", index = "https://download.pytorch.org/whl/cu128" },
     { name = "typer", specifier = ">=0.12" },
 ]
-provides-extras = ["claude", "f5", "kokoro", "whisper", "ffmpeg", "search", "youtube"]
+provides-extras = ["claude", "f5", "kokoro", "parallax", "whisper", "ffmpeg", "search", "youtube"]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8.0" }]
