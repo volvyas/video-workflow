@@ -241,3 +241,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# local model files (layer split: BiRefNet, LaMa) and prototypes
+models/
+scratch/
