@@ -6,7 +6,7 @@ import re
 
 from pathlib import Path
 
-from shorts.models import Idea, IdeaBatch, ImageVerdict, Scene, Script, ScriptReview
+from shorts.models import Idea, IdeaBatch, ImageVerdict, Scene, SceneFix, SceneFixes, Script, ScriptReview
 from shorts.providers.base import LLMProvider, ProviderError, ProviderSettings, T
 
 _CAMERAS = ["zoom_in", "pan_right", "zoom_out", "pan_left", "pan_up", "pan_down"]
@@ -49,6 +49,9 @@ class MockLLM(LLMProvider):
         if schema is ScriptReview:
             return ScriptReview(claims=[], score=self.settings.review_score, hook_score=self.settings.review_score,
                                 problems=[] if self.settings.review_score >= 7 else ["weak hook"])
+        if schema is SceneFixes:
+            return SceneFixes(scenes=[SceneFix(scene=int(n), narration=f"Scene {n} now says something accurate instead.")
+                                      for n in re.findall(r"^SCENE (\d+) TO FIX", prompt, re.M)])
         if schema is ImageVerdict:
             ok = self.settings.image_score >= 6
             return ImageVerdict(matches_prompt=ok, has_text_or_watermark=False, has_artifacts=not ok,

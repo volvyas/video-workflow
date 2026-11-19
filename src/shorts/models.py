@@ -83,6 +83,15 @@ class ScriptReview(BaseModel):
     problems: list[str] = Field(description="Concrete weaknesses of the reviewed script, each with a fix suggestion")
 
 
+class SceneFix(BaseModel):
+    scene: int = Field(description="Scene number as given in the request (1-based)")
+    narration: str = Field(description="The corrected narration for that scene")
+
+
+class SceneFixes(BaseModel):
+    scenes: list[SceneFix]
+
+
 class ImageVerdict(BaseModel):
     inventory: str = Field(default="", description="FIRST look carefully: list every person, creature and object "
                            "you see, where it is (top/middle/bottom, left/right), and how each one connects to the "

@@ -56,6 +56,9 @@ class AppSettings(BaseModel):
     review_min_score: int = 7
     review_max_rounds: int = 2
     review_on_low_score: str = "fail"  # fail (stop this run for human review) | continue
+    review_fix_min_score: int = 6  # auto mode: from this score up, fix only the flagged scenes; below it, rewrite
+    review_fix_mode: str = "auto"  # auto (fix only the scenes with wrong claims when the score is good enough, else
+    # rewrite the whole script) | targeted (always fix only those scenes) | rewrite (always rewrite everything)
     review_search_queries: int = 6  # local research: max search queries per round
     review_search_results: int = 4  # results per query
     review_fetch_pages: int = 3  # also read the full text of this many top pages (0 = snippets only)

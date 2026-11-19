@@ -131,3 +131,69 @@ def test_review_keeps_best_round_when_rewrite_is_worse(tmp_path):
     assert len(rounds) == 2
     assert run.stage("review").notes["kept_round"] == 1 and run.stage("review").notes["score"] == 7
     assert json.loads((run.path / "script.json").read_text()) == rounds[0]["script"]
+
+
+def _scripted_reviews(ctx, reviews):
+    from shorts.models import ScriptReview
+
+    llm = ctx.llm("review")
+    orig = llm.generate_json
+    it = iter(reviews)
+    prompts: list[str] = []
+
+    def fake(**kw):
+        if kw["schema"] is ScriptReview:
+            return next(it)
+        prompts.append(kw["prompt"])
+        return orig(**kw)
+
+    llm.generate_json = fake
+    return prompts
+
+
+def test_review_fixes_only_the_scene_with_a_wrong_claim(tmp_path):
+    from shorts.models import ClaimCheck, ScriptReview
+
+    ctx = make_ctx(tmp_path, review_max_rounds=2, llm_mock_scenes=3)
+    run = new_run(ctx)
+    pipeline.execute(ctx, [run], ["script"])
+    before = run.script()
+    wrong = ClaimCheck(claim="scene number 2 says something interesting", verdict="incorrect",
+                       correction="it says something else", source="https://example.org")
+    prompts = _scripted_reviews(ctx, [
+        ScriptReview(claims=[wrong], score=8, hook_score=8, problems=[]),
+        ScriptReview(claims=[], score=8, hook_score=8, problems=[]),
+    ])
+    assert pipeline.execute(ctx, [run], ["review"])[run.id] == "ok"
+    after = run.script()
+    assert after.scenes[1].narration == "Scene 2 now says something accurate instead."
+    assert [s.narration for i, s in enumerate(after.scenes) if i != 1] == \
+           [s.narration for i, s in enumerate(before.scenes) if i != 1]
+    assert any("SCENE 2 TO FIX" in p for p in prompts) and not any("SCENE 1 TO FIX" in p for p in prompts)
+    rounds = json.loads((run.path / "review.json").read_text())
+    assert rounds[0]["next"] == "targeted fix" and run.stage("review").notes["kept_round"] == 2
+
+
+def test_review_rewrites_everything_when_the_score_is_low(tmp_path):
+    from shorts.models import ClaimCheck, ScriptReview
+
+    ctx = make_ctx(tmp_path, review_max_rounds=2, review_on_low_score="continue", llm_mock_scenes=3)
+    run = new_run(ctx)
+    pipeline.execute(ctx, [run], ["script"])
+    wrong = ClaimCheck(claim="scene number 2 says something interesting", verdict="incorrect", correction="x",
+                       source="")
+    _scripted_reviews(ctx, [ScriptReview(claims=[wrong], score=5, hook_score=5, problems=["dull"]),
+                            ScriptReview(claims=[], score=8, hook_score=8, problems=[])])
+    pipeline.execute(ctx, [run], ["review"])
+    assert json.loads((run.path / "review.json").read_text())[0]["next"] == "rewrite"
+
+
+def test_claim_scenes_skips_claims_it_cannot_place(tmp_path):
+    from shorts.models import ClaimCheck
+    from shorts.stages.review import claim_scenes
+
+    ctx = make_ctx(tmp_path, llm_mock_scenes=3)
+    run = new_run(ctx)
+    pipeline.execute(ctx, [run], ["script"])
+    c = ClaimCheck(claim="quantum penguins orbit Jupiter", verdict="incorrect", correction="", source="")
+    assert claim_scenes(run.script(), [c]) == {}

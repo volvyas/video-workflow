@@ -6,9 +6,10 @@ Files: script.original.json (first LLM draft, kept), review.json (all rounds), s
 from __future__ import annotations
 
 import logging
+import re
 
 from shorts.context import Context
-from shorts.models import Script, ScriptReview
+from shorts.models import ClaimCheck, SceneFixes, Script, ScriptReview
 from shorts.prompts import render
 from shorts.run import Run
 from shorts.stages.research import NO_WEB_NOTE, ResearchStats, research_report
@@ -41,6 +42,64 @@ def judge_script(ctx: Context, run: Run, script: Script, rnd: int = 1) -> tuple[
 
 def bad_claims(review: ScriptReview) -> list:
     return [c for c in review.claims if c.verdict in ("incorrect", "unverifiable")]
+
+
+_WORD = re.compile(r"[a-z0-9]+")
+
+
+def _words(text: str) -> set[str]:
+    return {w for w in _WORD.findall(text.lower()) if len(w) > 2 or w.isdigit()}
+
+
+def claim_scenes(script: Script, claims: list[ClaimCheck]) -> dict[int, list[ClaimCheck]]:
+    """Which scene each claim comes from (best word overlap). Claims that match no scene are left out."""
+    found: dict[int, list[ClaimCheck]] = {}
+    scene_words = [_words(sc.narration) for sc in script.scenes]
+    for c in claims:
+        cw = _words(c.claim)
+        overlap = [len(cw & sw) / max(1, len(cw)) for sw in scene_words]
+        best = max(range(len(overlap)), key=overlap.__getitem__) if overlap else -1
+        if best >= 0 and overlap[best] >= 0.3:
+            found.setdefault(best, []).append(c)
+    return found
+
+
+def fix_claims(ctx: Context, run: Run, script: Script, bad: list[ClaimCheck], research: str) -> Script | None:
+    """Rewrite only the scenes that contain wrong/unverifiable claims; every other scene stays word for word.
+    Returns None when no claim can be traced to a scene (the caller then rewrites the whole script)."""
+    where = claim_scenes(script, bad)
+    if not where:
+        return None
+    blocks = []
+    for i, claims in sorted(where.items()):
+        sc = script.scenes[i]
+        lines = "\n".join(f"- [{c.verdict}] \"{c.claim}\" → {c.correction or 'replace it with a verified fact'}"
+                          f"{f' ({c.source})' if c.source else ''}" for c in claims)
+        blocks.append(f"SCENE {i + 1} TO FIX ({len(sc.narration.split())} words):\n{sc.narration}\n"
+                      f"Picture shown: {sc.image_prompt}\nClaims to fix:\n{lines}")
+    app = ctx.app
+    system = render("fix_claims_system", app.prompts_dir)
+    prompt = render("fix_claims_user", app.prompts_dir, topic=run.manifest.topic,
+                    script=script.model_dump_json(include={"title", "scenes"}),
+                    scenes="\n\n".join(blocks), research=research or "(none)")
+    fixes = ctx.llm("review").generate_json(system=system, prompt=prompt, schema=SceneFixes)
+    fixed = script.model_copy(deep=True)
+    changed = []
+    for f in fixes.scenes:
+        i = f.scene - 1
+        text = f.narration.strip()
+        if i not in where or not text:
+            continue
+        n_old, n_new = len(script.scenes[i].narration.split()), len(text.split())
+        if not 0.6 * n_old <= n_new <= 1.5 * n_old + 2:
+            log.warning("[%s] fix for scene %d changes its length %d → %d words; ignored", run.id, i + 1, n_old, n_new)
+            continue
+        fixed.scenes[i].narration = text
+        changed.append(i + 1)
+    if not changed:
+        return None
+    log.info("[%s] fixed claim(s) in scene(s) %s; other scenes unchanged", run.id, ", ".join(map(str, changed)))
+    return fixed
 
 
 def review_script(ctx: Context, run: Run) -> ScriptReview | None:
@@ -76,6 +135,15 @@ def review_script(ctx: Context, run: Run) -> ScriptReview | None:
             break
         if rnd == max_rounds:
             break
+        mode = app.review_fix_mode.strip().lower()
+        if bad and (mode == "targeted" or (mode == "auto" and review.score >= app.review_fix_min_score)):
+            fixed = fix_claims(ctx, run, current, bad, research)
+            if fixed is not None:
+                rounds[-1]["next"] = "targeted fix"
+                current = fixed
+                continue
+            log.info("[%s] no flagged claim found in a scene; rewriting the whole script instead", run.id)
+        rounds[-1]["next"] = "rewrite"
         log.info("[%s] rewriting script with the editor's notes", run.id)
         corrections = "\n".join(f"- [{c.verdict}] \"{c.claim}\" → {c.correction or 'remove it'} ({c.source})"
                                 for c in bad) or "(none)"

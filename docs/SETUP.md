@@ -419,6 +419,11 @@ missing, ffmpeg silently falls back to a default font.
 the script and returns a revised version. Up to `REVIEW_MAX_ROUNDS` rounds until the score is ≥ `REVIEW_MIN_SCORE`
 with no incorrect claims.
 - Results: `runs/<run>/review.json` (claims, verdicts, sources, problems), `script.original.json` (first draft).
+- **How a flagged script is fixed** (`REVIEW_FIX_MODE`, default `auto`): with a score of at least
+  `REVIEW_FIX_MIN_SCORE` (6), only the scenes containing wrong or unverifiable claims are rewritten, and every other
+  scene stays word for word. Below that score, the whole script is rewritten from the editor's notes. `targeted` and
+  `rewrite` force one or the other. The reason: full rewrites of scripts that scored 6–7 made them worse 3 times out
+  of 4, while rewrites of scripts that scored 4 helped. `review.json` records each round's next step (`"next"`).
 - If the score stays low, the run stops with a message. Read `review.json`, optionally edit `script.json`, then
   `shorts accept <run>` and `shorts resume <run>`. Or set `REVIEW_ON_LOW_SCORE=continue`.
 - With `SEARCH_PROVIDER=none` the reviewer checks facts from its own knowledge only (the log warns).

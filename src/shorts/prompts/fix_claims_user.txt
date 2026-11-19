@@ -1,0 +1,9 @@
+Topic: $topic
+
+The whole script, for context (do not change other scenes):
+$script
+
+$scenes
+
+Verified sources (only use facts these sources support):
+$research
