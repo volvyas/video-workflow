@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 from pathlib import Path
 
@@ -414,18 +415,25 @@ def damage_overlay(W: int, H: int, fps: int, amount: float = 1.0, seconds: float
         for _ in range(n):
             frame = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             d = ImageDraw.Draw(frame)
-            if rnd.random() < 0.02 * amount and len(scratches) < 2:  # a new scratch
+            if rnd.random() < 0.035 * amount and len(scratches) < 2:  # a new scratch
+                # a running scratch: the projector drags it through every frame, so it spans the full height
                 scratches.append({"x": rnd.uniform(0.05, 0.95) * W, "life": rnd.randint(8, 40),
-                                  "y0": rnd.choice([0, rnd.uniform(0, 0.5) * H]),
-                                  "y1": rnd.choice([H, rnd.uniform(0.5, 1.0) * H]),
                                   "a": rnd.randint(140, 230), "w": rnd.choice([1, 2, 2]) * max(1, round(k))})
             for sc in scratches:
                 sc["x"] += rnd.uniform(-1.5, 1.5) * k
                 a = int(sc["a"] * rnd.uniform(0.6, 1.0))
-                d.line([(sc["x"], sc["y0"]), (sc["x"] + rnd.uniform(-2, 2) * k, sc["y1"])],
-                       fill=(255, 255, 255, a), width=sc["w"])
+                d.line([(sc["x"], 0), (sc["x"] + rnd.uniform(-2, 2) * k, H)], fill=(255, 255, 255, a), width=sc["w"])
                 sc["life"] -= 1
             scratches = [sc for sc in scratches if sc["life"] > 0]
+            if rnd.random() < 0.18 * amount:  # a one-frame scratch on a single frame: short, within 30° of vertical
+                x, y = rnd.uniform(0, W), rnd.uniform(0, H)
+                length = rnd.uniform(40, 260) * k
+                ang = math.radians(rnd.uniform(-30, 30))
+                dx, dy = math.sin(ang) * length, math.cos(ang) * length
+                light = rnd.random() < 0.75  # mostly white (emulsion scratched off), sometimes dark
+                c = 255 if light else rnd.randint(40, 90)
+                pts = [(x + dx * t / 4 + rnd.uniform(-1.5, 1.5) * k, y + dy * t / 4) for t in range(5)]
+                d.line(pts, fill=(c, c, c, rnd.randint(130, 220)), width=max(1, round(k)))
             for _ in range(rnd.choices([0, 1, 2, 3, 5], [35, 30, 18, 12, 5])[0] if amount > 0 else 0):
                 x, y = rnd.uniform(0, W), rnd.uniform(0, H)
                 g = rnd.randint(50, 120)
