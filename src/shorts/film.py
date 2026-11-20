@@ -345,6 +345,10 @@ def motion_prompt(film: FilmScript, index: int) -> str:
     and an action about text (titles fading in) becomes subtle movement: our captions add the text."""
     s = film.shots[index]
     action = s.action.strip()
+    if s.kind == "dialogue":  # lip sync: the face must stay visible and talking; other actions hide the mouth
+        return ("The person faces the camera with the head up and speaks the line, lips clearly moving in sync, "
+                "natural small gestures and expressions, the camera holds steady. "
+                f"Sound: {s.sound.rstrip('. ')}. No text on screen.")
     if _TEXT_WORDS.search(action):
         action = "The scene holds; subtle natural movement, a slow camera push-in"
     names = {c.id: c.name for c in film.cast}

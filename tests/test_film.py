@@ -155,8 +155,8 @@ def test_motion_prompt_has_no_names_or_text_actions(tmp_path):
     f.shots[0].action = "HERO waves at ALIEN"
     p = film.motion_prompt(f, 0)
     assert "Dr. Carter" not in p and "HERO" not in p and "the person waves at the alien" in p
-    f.shots[1].action = "Text fades in, holds, fades out."
-    assert "Text fades" not in film.motion_prompt(f, 1) and "subtle natural movement" in film.motion_prompt(f, 1)
+    f.shots[3].action = "Text fades in, holds, fades out."  # a quiet shot
+    assert "Text fades" not in film.motion_prompt(f, 3) and "subtle natural movement" in film.motion_prompt(f, 3)
 
 
 def test_arch_title_layout():
@@ -170,3 +170,11 @@ def test_arch_title_layout():
     assert mid[2] < letters[0][2] and mid[2] < letters[-1][2]  # the middle is highest: an arch
     two = arch_title("IT CAME FROM BENEATH THE SAND", 132, 1080, 700)
     assert len(two[-1][0]) > 1 and two[-1][3] == 0.0  # second line straight under the arch
+
+
+def test_dialogue_shots_always_ask_for_talking(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    f.shots[1].action = "HERO adjusts his hat brim"  # shot 2 is a dialogue shot in the mock
+    p = film.motion_prompt(f, 1)
+    assert "hat" not in p and "lips clearly moving" in p
