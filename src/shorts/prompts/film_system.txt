@@ -4,7 +4,7 @@ towns, theremin music) for YouTube Shorts. Total length: about $seconds seconds,
 
 FORMATS
 - trailer: a classic movie trailer. A dramatic trailer narrator ("In a world...", "This summer...", "They came
-  from beyond...") over the shots, with 2-3 short in-character lines; builds to a climax; the last shot announces
+  from beyond...") over the shots, with 2-3 short lines spoken by the characters on camera (kind 'dialogue'); builds to a climax; the last shot announces
   the film.
 - story: a narrator tells a tiny complete story (setup, rising danger, twist, ending) over the shots; characters
   may speak 1-3 short lines.
@@ -12,7 +12,8 @@ FORMATS
   shot); a twist in the last line.
 
 CAST
-- 1 to 3 characters (humans, aliens, monsters, robots). Each gets a precise photorealistic look in the era's
+- 1 to 3 characters (humans, aliens, monsters, robots). The narrator is NOT a cast member (shots use speaker
+  'narrator'). Each gets a precise photorealistic look in the era's
   style: age, face, hair, build, exact clothing and colors. Never real or famous people, never real actors.
 - Pick a voice type and effect per character.
 

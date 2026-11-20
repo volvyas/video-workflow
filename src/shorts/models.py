@@ -54,7 +54,7 @@ class MusicSpec(BaseModel):
 FilmFormat = Literal["trailer", "story", "dialogue"]
 FilmLook = Literal["technicolor", "black_and_white"]
 ShotKind = Literal["dialogue", "action", "quiet"]
-VoiceType = Literal["narrator", "man_deep", "man_young", "man_british", "woman", "woman_british", "child", "creature"]
+VoiceType = Literal["man_deep", "man_young", "man_british", "woman", "woman_british", "child", "creature"]
 VoiceEffect = Literal["none", "alien", "robot", "radio"]
 
 

@@ -85,12 +85,28 @@ def _words(film: FilmScript) -> int:
     return sum(len(s.line.split()) for s in film.shots)
 
 
+# share of the shot time that is spoken: trailers are short punchy lines over longer shots
+SPOKEN = {"trailer": 0.65, "story": 0.85, "dialogue": 0.9}
+MIN_CHARACTER_LINES = {"trailer": 2, "story": 1, "dialogue": 4}
+
+
+def word_range(fmt: str, seconds: int) -> tuple[int, int]:
+    target = seconds * WORDS_PER_SECOND * SPOKEN.get(fmt, 0.85)
+    return int(target * 0.85), int(target * 1.15)
+
+
 def problems(film: FilmScript, seconds: int) -> list[str]:
     """What's wrong with a film script (empty = fine)."""
     out = []
     ids = {c.id for c in film.cast}
     if not film.cast:
         out.append("the cast is empty")
+    if "narrator" in ids or any(c.voice == "narrator" for c in film.cast):
+        out.append("the narrator is not a cast member; remove it from the cast (use speaker 'narrator' in shots)")
+    spoken = sum(1 for s in film.shots if s.speaker in ids and s.speaker != "narrator")
+    need = MIN_CHARACTER_LINES.get(film.format, 1)
+    if spoken < need:
+        out.append(f"only {spoken} line(s) are spoken by characters; a {film.format} needs at least {need}")
     for i, s in enumerate(film.shots, 1):
         if s.speaker != "narrator" and s.speaker not in ids:
             out.append(f"shot {i}: speaker '{s.speaker}' is not 'narrator' or a cast id")
@@ -103,7 +119,7 @@ def problems(film: FilmScript, seconds: int) -> list[str]:
             out.append(f"shot {i}: a dialogue shot must show its speaker")
         if len(s.line.split()) > 18:
             out.append(f"shot {i}: line has {len(s.line.split())} words (max 16)")
-    lo, hi = int(seconds * WORDS_PER_SECOND * 0.8), int(seconds * WORDS_PER_SECOND * 1.1)
+    lo, hi = word_range(film.format, seconds)
     n = _words(film)
     if not lo <= n <= hi:
         out.append(f"the lines have {n} words in total; write {lo}-{hi}")
@@ -126,7 +142,8 @@ def write_script(ctx: Context, run: Run) -> FilmScript:
     req = request(run)
     seconds = ctx.app.film_target_seconds
     shots = max(6, round(seconds / SHOT_SECONDS))
-    words = f"{int(seconds * WORDS_PER_SECOND * 0.85)}-{int(seconds * WORDS_PER_SECOND)}"
+    lo, hi = word_range(req["format"] if req["format"] != "auto" else "story", seconds)
+    words = f"{lo}-{hi}"
     system = render("film_system", ctx.app.prompts_dir, seconds=seconds, words=words, shots=f"{shots - 1}-{shots + 1}")
     base = render("film_user", ctx.app.prompts_dir, premise=req["premise"], format=req["format"], look=req["look"],
                   history="")
@@ -159,6 +176,7 @@ def write_script(ctx: Context, run: Run) -> FilmScript:
 def _clean(film: FilmScript) -> None:
     """Repairs that don't need the LLM: unknown or extra characters dropped, dialogue without its speaker shown
     becomes a voice-over (action)."""
+    film.cast = [c for c in film.cast if c.id != "narrator" and c.voice != "narrator"]
     ids = {c.id for c in film.cast}
     for s in film.shots:
         s.characters = [c for c in dict.fromkeys(s.characters) if c in ids][:2]
