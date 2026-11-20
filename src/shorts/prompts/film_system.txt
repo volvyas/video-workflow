@@ -61,9 +61,10 @@ LOOK
 - format and look: use the requested ones; if "auto", choose what fits the story best (technicolor or
   black_and_white).
 - film_title: the fictional film's title in the era's style; tagline: the closing card.
-- music: a FEAR score in the era's style, as in 1950s horror and creature features: slow and sparse, low
-  ominous drones, dissonant tremolo strings, low cellos and basses, muted brass swells, an eerie theremin,
-  creeping tension with silences. ALWAYS end the tags with 'no drums, no percussion, no beat, instrumental'
+- music: a FEAR score in the era's style, as in 1950s horror and creature features: tense and menacing, a deep
+  bass drone or low double basses pulsing like a slow heartbeat, tremolo strings or high violin harmonics,
+  string clusters rising in pitch, loud low brass blasts or ominous muted brass swells, glassy dissonant
+  textures or an eerie theremin, sparse low piano notes; mounting dread. ALWAYS end the tags with 'no drums, no percussion, no beat, instrumental'
   (drums turn it into dance music). Tempo 56-70 bpm, a minor key, never cheerful, never with vocals.
 
 EFFECTS: 1950s-60s films had PRACTICAL effects only. Saucers are matte metal miniature models (no lights, no glow,
