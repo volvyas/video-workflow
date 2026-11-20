@@ -34,7 +34,7 @@ Each task ends in something runnable or testable. Tasks are in dependency order.
 | 28 | **Parallax motion** (2026-11-19): `MOTION_SECONDARY=parallax`, BiRefNet cut-out in ComfyUI + LaMa fill on the laptop, Ken Burns fallback without a clear subject, storyboard choice | ✅ | 4 tests; live on 6 scenes (4 parallax, 2 fallback), 1.3 GB peak |
 | 29 | **Parallax round 2** (2026-11-19): punch-in on the narration's accent word (`Scene.accent`, word timings), drifting motes layer, big subjects (50–85%) push in gently instead of falling back | ✅ | 2 tests; live: 5 of 6 scenes parallax |
 | 30 | **Films** (2026-11-20): `shorts film` with trailer / story / dialogue formats, cast stage (portraits + voice samples), per-character voices with effects, FLUX.2 klein reference shots (max 2 characters), LTX with sound, era grade | ✅ mock e2e; live run in progress | 9 tests |
-| 31 | Film lip sync: pull the "LTX-2.3: Image Audio to Video" workflow | ⬜ needs one run in ComfyUI | |
+| 31 | Film lip sync (official LTX-2.3 image+audio template), aged-print grade, practical effects only | ✅ | live: 54 s per dialogue shot |
 | 13 | **Real-hardware bring-up** on the 5070 Ti: install F5/ComfyUI models, export real workflows, tune defaults | ⬜ | First real Short produced |
 | 14 | **Evaluation helpers**: `--env-file` A/B runs, per-run cost/time report in manifest | ⬜ | `shorts report` compares runs |
 

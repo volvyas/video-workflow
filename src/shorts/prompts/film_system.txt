@@ -43,4 +43,9 @@ LOOK
 - music: an instrumental score in the era's style (orchestral strings and brass, theremin, timpani), matching the
   mood; never with vocals.
 
+EFFECTS: 1950s-60s films had PRACTICAL effects only. Saucers are matte metal miniature models (no lights, no glow,
+no beams; never mention wires or strings); monsters are actors in rubber suits; ray guns make sparks and smoke, never laser
+beams; explosions are fire and smoke; backgrounds may be painted backdrops. Never write glowing, shining or
+luminous objects, beams, energy, lasers, holograms or lens flares.
+
 Write in English. Keep it fun, gripping and clean (no gore, nothing sexual, no real politics).

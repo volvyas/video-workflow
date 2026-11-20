@@ -38,8 +38,12 @@ WORDS_PER_SECOND = 2.6
 SHOT_SECONDS = 4.6
 RETRIES = 2
 
+# 1950s-60s films had practical effects only: miniatures on wires, smoke, sparks, rubber suits, painted backdrops.
+PRACTICAL = ("any spacecraft is a matte unlit metal studio miniature, any creature is an actor in a rubber suit, "
+             "effects only where the scene calls for them and only practical ones like smoke or fire, everything lit "
+             "by ordinary film studio lights")
 LOOK_PROMPT = ("1950s science fiction movie still, photorealistic, Technicolor color film, 35mm, fine film grain, "
-               "practical effects, vertical 9:16 frame, no text, no letters, no signs")
+               f"{PRACTICAL}, vertical 9:16 frame, no text, no letters, no signs")
 PORTRAIT = ("1950s science fiction film still, photorealistic, {look}, upper body, facing the camera, plain grey "
             "studio backdrop, Technicolor color film, 35mm, fine film grain, soft studio key light")
 NEGATIVE = ("cartoon, illustration, painting, 3d render, cgi, anime, text, letters, watermark, deformed, "
@@ -369,13 +373,18 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
 
 # ------------------------------------------------------------ assembly
 def grade_filter(look: str) -> str:
-    """The era look: colour grade, grain, vignette and a slight gate weave (film moving in the projector)."""
+    """An aged print: faded colour (or B&W), very slight softness, heavy grain, gentle flicker, vignette and gate
+    weave (the film moving in the projector)."""
+    soft = "gblur=sigma=0.7"  # a touch out of focus
+    flicker = "eq=brightness=0.012*sin(n*1.31)+0.008*sin(n*3.7):eval=frame"
     weave = "crop=iw-16:ih-16:8+3*sin(n*0.83)+sin(n*2.1):8+3*cos(n*0.61)+sin(n*1.7)"
     if look == "black_and_white":
-        grade = "hue=s=0,eq=contrast=1.28:brightness=-0.03:gamma=0.95,noise=alls=16:allf=t+u,vignette=PI/4.5"
-    else:
-        grade = ("eq=saturation=1.4:contrast=1.08:gamma=0.97,colorbalance=rs=0.06:gs=-0.01:bs=-0.05:rh=0.04:bh=-0.04,"
-                 "noise=alls=10:allf=t+u,vignette=PI/5")
+        grade = ("hue=s=0,eq=contrast=1.22:gamma=0.95,curves=all='0/0.05 0.5/0.48 1/0.93',"
+                 f"{soft},noise=alls=24:allf=t+u,{flicker},vignette=PI/4")
+    else:  # faded Technicolor: rich but not neon, lifted blacks, warm highlights
+        grade = ("eq=saturation=1.18:contrast=1.04:gamma=0.97,colorbalance=rs=0.05:bs=-0.05:rh=0.05:bh=-0.06,"
+                 "curves=all='0/0.06 0.5/0.5 1/0.92',"
+                 f"{soft},noise=alls=18:allf=t+u,{flicker},vignette=PI/4.5")
     return f"{grade},{weave}"
 
 

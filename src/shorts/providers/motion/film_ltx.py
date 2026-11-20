@@ -27,8 +27,10 @@ class FilmLTXSettings(ProviderSettings):
     fps: int = 25
     max_seconds: int = 7
     negative: str = ("pc game, console game, video game, cartoon, childish, ugly, text, subtitles, watermark, "
-                     "modern clothes, smartphone, distorted face, morphing")
-    style: str = "1950s science fiction film, photorealistic, 35mm film"
+                     "modern clothes, smartphone, distorted face, morphing, glow, glowing lights, light beams, "
+                     "laser, energy, lens flare, CGI, digital effects, neon")
+    style: str = ("1950s science fiction film, photorealistic, 35mm film, practical special effects only (miniature "
+                  "models on wires, smoke, sparks, rubber suits), lit by ordinary film lights")
 
 
 class FilmLTX(MotionProvider):
@@ -57,6 +59,7 @@ class FilmLTX(MotionProvider):
         if audio is not None and self.lipsync_available:
             wf = template.load(s.lipsync_workflow)
             values["audio"] = self._client.upload_image(audio)
+            values["seconds"] = round(min(duration, s.max_seconds), 2)  # exact shot length (a float input)
             values["prompt"] = f"{s.style}. {prompt} The person speaks the words, lip sync, natural facial expression."
         else:
             wf = template.load(s.action_workflow)

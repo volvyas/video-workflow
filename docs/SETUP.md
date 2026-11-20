@@ -468,8 +468,11 @@ upscaler + Gemma 3 12B fp4 (the official LTX-2.3 templates), Chatterbox. Laptop:
 
 Workflows: `workflows/film_action_ltx23.json` (official "LTX-2.3 image to video" template, with sound) and
 `workflows/film_lipsync_ltx23.json` (official "LTX-2.3: Image Audio to Video"; run it once in ComfyUI, then
-`shorts comfy pull workflows/film_lipsync_ltx23.json` and mark `{{image}} {{audio}} {{prompt}} {{seed}}`...).
-Until the lip-sync workflow exists, dialogue shots use the action workflow (mouths move, not in sync).
+`shorts comfy pull`, marked with `{{image}} {{audio}} {{seconds}} {{prompt}}` etc.; its prompt enhancer is
+switched off so our prompt goes in as written). ~55 s per 4 s dialogue shot.
+- **Era look**: practical effects only (matte unlit miniature saucers, rubber suits, smoke and fire where the scene
+  needs them; no glow, beams, lasers or lens flares) in the image, video and negative prompts; the final grade ages
+  the print (faded colour or B&W, very slight softness, heavy grain, flicker, vignette, gate weave).
 
 Timing on the 5070 Ti: portrait ~9 s, shot keyframe 4-9 s, LTX action shot ~80 s per 5 s clip.
 
