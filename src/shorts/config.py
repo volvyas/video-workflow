@@ -69,6 +69,9 @@ class AppSettings(BaseModel):
     film_title_seconds: float = 2.8  # how long the title card stays over the opening shot
     film_sub_font: str = "Libre Baskerville"  # period subtitles; narrator in italics
     film_sub_margin: int = 300
+    film_sting_dir: Path | None = Path("assets/sfx/bwong")  # hits on the first frame of scary shots (shot.sting)
+    film_sting_db: float = -6.0  # loudness of each hit's loudest moment (before the final loudness normalisation)
+    film_sting_lead: float = 1.5  # at most this much of a hit's build-up plays before the shot starts
     film_damage: float = 1.0  # print damage overlay: white scratches, gray dust (0 = off, 2 = twice as much)
     # voice type -> Kokoro preset used to make that character's voice sample (Chatterbox then clones it)
     film_voices: str = ("man_deep=am_onyx,man_young=am_puck,man_british=bm_george,woman=af_bella,"

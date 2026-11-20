@@ -62,7 +62,7 @@ class MockLLM(LLMProvider):
                                       characters=chars, kind=kind,
                                       image_prompt=f"HERO and ALIEN in a desert at night, shot {i + 1}",
                                       action="slow push-in", sound="theremin hum", camera=_CAMERAS[i % len(_CAMERAS)],
-                                      accent="beyond"))
+                                      accent="beyond", sting=i == 2))
             return FilmScript(title="Mock film", description="A mock film. #shorts", tags=["film"], format="trailer",
                               look="black_and_white", film_title="THEY CAME FROM BEYOND!", tagline="COMING SOON",
                               cast=[CastMember(id="hero", name="Dr. Carter", look="a scientist in a lab coat",

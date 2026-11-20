@@ -660,6 +660,31 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
 
 
 # ------------------------------------------------------------ assembly
+def stings(app, run: Run, timings) -> list[tuple[Path, float]]:
+    """(hit file, shot start) for every shot marked `sting`: a different hit each time while there are enough
+    (shuffled per run), never on the first shot (the title) or the promo."""
+    d = app.film_sting_dir
+    if not d or not Path(d).is_dir():
+        return []
+    import random
+
+    from shorts.media.assemble import _MUSIC_EXT
+
+    files = sorted(p for p in Path(d).iterdir() if p.suffix.lower() in _MUSIC_EXT)
+    film = load(run)
+    starts = [t.start for i, t in enumerate(timings)
+              if 0 < i < len(film.shots) and film.shots[i].sting and not is_promo(film.shots[i])]
+    if not files or not starts:
+        return []
+    order: list[Path] = []
+    rnd = random.Random(run.manifest.seed + 13)
+    while len(order) < len(starts):
+        batch = files[:]
+        rnd.shuffle(batch)
+        order += batch
+    return list(zip(order, starts))
+
+
 def grade_filter(look: str) -> str:
     """An aged print: faded colour (or B&W), very slight softness, heavy grain, gentle flicker, vignette and gate
     weave (the film moving in the projector)."""

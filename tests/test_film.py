@@ -271,3 +271,30 @@ def test_unclear_cuts_fall_back_to_shot_by_shot(tmp_path):
                 "color=c=white:s=216x384:r=25:d=3", "-filter_complex", "[0:v][1:v]concat=n=2:v=1[v]", "-map", "[v]",
                 "-pix_fmt", "yuv420p", cut])
     assert film.find_cuts(cut, 2) == pytest.approx([3.0], abs=0.08)
+
+
+def test_stings_hit_the_first_frame_of_scary_shots(tmp_path):
+    import numpy as np
+    import soundfile as sf
+
+    from shorts.media.assemble import sfx_plan
+
+    hits = tmp_path / "hits"
+    hits.mkdir()
+    sr = 24000
+    for k in range(2):  # a 3 s swell peaking at 2.5 s
+        t = np.arange(3 * sr) / sr
+        sf.write(hits / f"hit{k}.wav", 0.8 * np.sin(2 * np.pi * 60 * t) * np.exp(-((t - 2.5) ** 2) / 0.1), sr)
+    ctx = make_ctx(tmp_path, **FILM, film_sting_dir=str(hits))
+    run = film.create(ctx, "a grey alien lands in a desert town", "trailer", "auto")
+    assert pipeline.execute(ctx, [run])[run.id] == "ok"
+    f, timings = film.load(run), run.timings()
+    assert [i for i, s in enumerate(f.shots) if s.sting] == [2]
+    got = film.stings(ctx.app, run, timings)
+    assert [t for _, t in got] == [timings[2].start]
+    # the peak lands on the cut, with at most FILM_STING_LEAD of build-up before it
+    p = sfx_plan(ctx.app, [got[0][0]], [10.0], level_db=-6, volume=1.0, max_lead=1.5)[0]
+    assert abs(p["delay_ms"] - 8500) <= 30 and abs(p["skip"] - (p["peak_at"] - 1.5)) < 0.01
+    f.shots[0].sting = True  # never on the first shot (the title)
+    run.write_json("film.json", f)
+    assert len(film.stings(ctx.app, run, timings)) == 1

@@ -36,18 +36,27 @@ def _sfx_profile(path: str, mtime_ns: int) -> tuple[float, float]:
     return (i + 0.5) * _SFX_WINDOW, 20 * math.log10(peak)
 
 
-def sfx_plan(app: AppSettings, files: list[Path], cuts: list[float]) -> list[dict]:
+def sfx_plan(app: AppSettings, files: list[Path], cuts: list[float], *, level_db: float | None = None,
+             volume: float | None = None, max_lead: float | None = None) -> list[dict]:
     """When and how loud to play each effect. With SFX_ALIGN=peak the loudest moment of the effect lands on the
-    cut (whatever its leading silence or build-up), and SFX_LEVEL_DB levels every effect to the same loudness."""
+    cut (whatever its leading silence or build-up), and SFX_LEVEL_DB levels every effect to the same loudness.
+    The keyword arguments override those settings (film stings); `max_lead` caps how much of the build-up plays
+    before the cut (the rest is skipped, with a short fade-in)."""
+    level_db = app.sfx_level_db if level_db is None else level_db
+    volume = app.sfx_volume if volume is None else volume
     plan = []
     for f, cut in zip(files, cuts):
         peak_t, peak_db = _sfx_profile(str(f), f.stat().st_mtime_ns)
-        start = cut - (peak_t if app.sfx_align == "peak" else app.sfx_lead)
+        lead = peak_t if app.sfx_align == "peak" or max_lead is not None else app.sfx_lead
+        if max_lead is not None:
+            lead = min(lead, max_lead)
+        start = cut - lead
+        skip = max(0.0, -start) + (peak_t - lead if max_lead is not None else 0.0)
         gain_db = 0.0
-        if app.sfx_level_db is not None and peak_db > -90:
-            gain_db = max(-30.0, min(24.0, app.sfx_level_db - peak_db))  # don't blow up near-silent files
-        plan.append({"file": f, "delay_ms": max(0, round(start * 1000)), "skip": round(max(0.0, -start), 3),
-                     "gain": round(app.sfx_volume * 10 ** (gain_db / 20), 4), "peak_at": round(peak_t, 3)})
+        if level_db is not None and peak_db > -90:
+            gain_db = max(-30.0, min(24.0, level_db - peak_db))  # don't blow up near-silent files
+        plan.append({"file": f, "delay_ms": max(0, round(start * 1000)), "skip": round(skip, 3),
+                     "gain": round(volume * 10 ** (gain_db / 20), 4), "peak_at": round(peak_t, 3)})
     return plan
 
 
@@ -120,6 +129,13 @@ def assemble(app: AppSettings, run: Run, clips: list[Path], *, out: Path | None 
     is_film = run.manifest.kind == "film"
     cuts = [t.start for t in timings[1:]]  # a whoosh on every scene change (not in films)
     sfx = [] if is_film else pick_sfx(app, run.manifest.seed, len(cuts))
+    plan_kw: dict = {}
+    if is_film:  # no whooshes; a low hit on the first frame of each scary shot
+        from shorts import film
+
+        hits = film.stings(app, run, timings)
+        sfx, cuts = [f for f, _ in hits], [t for _, t in hits]
+        plan_kw = {"level_db": app.film_sting_db, "volume": 1.0, "max_lead": app.film_sting_lead}
     sfx_first_input = 3 if music else 2
     for f in sfx:
         args += ["-i", f]
@@ -172,8 +188,8 @@ def assemble(app: AppSettings, run: Run, clips: list[Path], *, out: Path | None 
     else:
         parts.append("[1:a]aresample=48000[voice]")
         mix.append("[voice]")
-    for k, p in enumerate(sfx_plan(app, sfx, cuts)):
-        trim = f"atrim=start={p['skip']},asetpts=PTS-STARTPTS," if p["skip"] else ""
+    for k, p in enumerate(sfx_plan(app, sfx, cuts, **plan_kw)):
+        trim = f"atrim=start={p['skip']},asetpts=PTS-STARTPTS,afade=t=in:d=0.08," if p["skip"] else ""
         parts.append(f"[{sfx_first_input + k}:a]{trim}aresample=48000,aformat=channel_layouts=mono,"
                      f"volume={p['gain']},adelay=delays={p['delay_ms']}:all=1[s{k}]")
         mix.append(f"[s{k}]")
