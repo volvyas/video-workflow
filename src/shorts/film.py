@@ -404,6 +404,28 @@ _FADE = re.compile(r"\b(?:(?:a |the )?slow(?:ly)? )?(?:fade|fades|fading|dissolv
 _FADES_AWAY = re.compile(r"\b(?:fades|fading|fade) (?:out|away)\b", re.IGNORECASE)
 
 
+_AMBIENT = [  # things in the frame that should keep moving (LTX animates only what the prompt names; the rest freezes)
+    (r"\bsmok\w*", "the smoke billows and drifts"),
+    (r"\b(?:fire|flames?|burning|blaz\w*)\b", "the flames flicker"),
+    (r"\bdust\w*", "dust blows through the air"),
+    (r"\b(?:steam|mist|fog)\b", "the mist drifts"),
+    (r"\bclouds?\b", "clouds move across the sky"),
+    (r"\b(?:flag|banner|curtains?|laundry)\b", "the cloth flaps in the wind"),
+    (r"\b(?:trees?|palms?|grass|bushes)\b", "the leaves sway in the wind"),
+    (r"\b(?:sea|ocean|waves|river|lake)\b", "the water ripples"),
+    (r"\b(?:crowd|townspeople|people)\b", "the people in the background move"),
+]
+
+
+def ambient_motion(film: FilmScript, index: int) -> str:
+    """'Behind: the smoke billows and drifts, the flames flicker.' for what the keyframe shows, or ''."""
+    s = film.shots[index]
+    text = f"{s.image_prompt} {setting_of(film, index)}"
+    text = re.sub(r"\b(?:no|without) \w+(?:,? (?:or|nor|no) \w+)*", "", text, flags=re.IGNORECASE)  # "no fire, no smoke"
+    found = [phrase for pat, phrase in _AMBIENT if re.search(pat, text, re.IGNORECASE)]
+    return f" In the background {', '.join(found)}." if found else ""
+
+
 def motion_prompt(film: FilmScript, index: int) -> str:
     """The video prompt: the shot's action and sound. Character names are left out (LTX writes them on screen),
     and an action about text (titles fading in) becomes subtle movement: our captions add the text."""
@@ -423,7 +445,7 @@ def motion_prompt(film: FilmScript, index: int) -> str:
     action = action[:1].upper() + action[1:]
     calm = " Subtle, natural movement only: breathing, blinking, small gestures, a slow camera move." \
         if s.kind == "quiet" else ""
-    return f"{action.rstrip('. ')}.{calm} Sound: {s.sound.rstrip('. ')}."
+    return f"{action.rstrip('. ')}.{calm}{ambient_motion(film, index)} Sound: {s.sound.rstrip('. ')}."
 
 
 VOICE_DESC = {
@@ -476,7 +498,7 @@ def talk_prompt(film: FilmScript, index: int) -> str:
     line = s.line.replace('"', "'")
     return (f"{scene.rstrip('. ')}. {speaker[0].upper() + speaker[1:]} looks ahead with the head up and says "
             f"{voice}: \"{line}\" Natural facial expressions and small gestures while speaking, lips moving with the "
-            f"words. The camera holds steady. Sound: {s.sound.rstrip('. ')}.")
+            f"words. The camera holds steady.{ambient_motion(film, index)} Sound: {s.sound.rstrip('. ')}.")
 
 
 def speech_from_clip(ctx: Context, run: Run, i: int, clip: Path) -> float:
@@ -612,7 +634,9 @@ def _animate_clean(ctx: Context, run: Run, p, i: int, out: Path, **kw) -> int:
     """Render shot i; while the clip has burned-in text (LTX prints the spoken line as subtitles now and then) or
     fades to black at the end, render it again with another seed, up to FILM_TEXT_RETRIES times, and keep the
     cleanest take. Returns the kept take's defect score (frames with text, +1 for a fade-out; 0 = clean)."""
-    from shorts.media.textcheck import fades_out, text_frames
+    from shorts.media.textcheck import fades_out, motion_amount, text_frames
+
+    run_still_check = load(run).shots[i].kind == "action"  # quiet shots may be calm; dialogue moves by talking
 
     best: tuple[int, Path] | None = None
     for attempt in range(1 + max(0, ctx.app.film_text_retries)):
@@ -626,6 +650,9 @@ def _animate_clean(ctx: Context, run: Run, p, i: int, out: Path, **kw) -> int:
                 log.warning("[%s] shot %d take %d has burned-in text (%d frames)", run.id, i + 1, attempt + 1, n)
             if fades_out(take):
                 log.warning("[%s] shot %d take %d fades to black", run.id, i + 1, attempt + 1)
+                n += 1
+            if run_still_check and (m := motion_amount(take)) < ctx.app.film_min_motion:
+                log.warning("[%s] shot %d take %d barely moves (%.2f)", run.id, i + 1, attempt + 1, m)
                 n += 1
         if best is None or n < best[0]:
             if best is not None and best[1] != take:

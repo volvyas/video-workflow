@@ -353,3 +353,24 @@ def test_film_lines_are_leveled(tmp_path):
         ffmpeg.run(["-f", "lavfi", "-i", "sine=frequency=220:duration=3", "-af", f"volume={vol}", p])
     a, b = ffmpeg.loudness(_leveled(loud, -18)), ffmpeg.loudness(_leveled(quiet, -18))
     assert abs(a - -18) < 1.5 and abs(b - -18) < 1.5
+
+
+def test_background_keeps_moving(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    f.shots[1].image_prompt = "A smoky street, fires burning in the houses, no people"
+    f.shots[1].kind = "action"
+    p = film.motion_prompt(f, 1)
+    assert "the smoke billows" in p and "the flames flicker" in p and "people" not in p
+    f.shots[1].image_prompt = "A quiet dune at noon, no fire, no smoke"
+    assert "In the background" not in film.motion_prompt(f, 1)
+
+
+def test_motion_amount_tells_still_from_moving(tmp_path):
+    from shorts.media.textcheck import motion_amount
+
+    still, moving = tmp_path / "s.mp4", tmp_path / "m.mp4"
+    ffmpeg.run(["-f", "lavfi", "-i", "color=c=gray:s=288x512:d=2:r=25", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                still])
+    ffmpeg.run(["-f", "lavfi", "-i", "testsrc2=s=288x512:d=2:r=25", "-c:v", "libx264", "-pix_fmt", "yuv420p", moving])
+    assert motion_amount(still) < 0.2 < 1.0 < motion_amount(moving)

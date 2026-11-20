@@ -71,3 +71,12 @@ def fades_out(path: Path) -> bool:
     if len(fr) < 10:
         return False
     return bool(fr[-3:].mean() < 0.35 * np.median(fr) and fr[-3:].mean() < 40)
+
+
+def motion_amount(path: Path) -> float:
+    """Average change between consecutive frames (0-255 scale, small greyscale frames). A frozen picture with a slow
+    camera move or a tremble scores about 0.3-0.7; real action in the frame 1-4."""
+    f = _frames(path, 144, 256).astype(np.float32)
+    if len(f) < 2:
+        return 0.0
+    return float(np.abs(np.diff(f, axis=0)).mean())

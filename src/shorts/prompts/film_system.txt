@@ -45,7 +45,8 @@ SHOTS
   (if a character already holds a cup, they sip from it; nobody hands it over); characters stay in the frame
   for the whole shot; name the camera move (slow push-in, slow pan, static). Never mention text, titles,
   captions or names in action: the film title and tagline are added later. Never fades or dissolves (shots end
-  on a cut).
+  on a cut). Something in the frame must physically move (people, vehicles, objects, smoke, dust); a camera
+  move or 'stillness' alone renders as a frozen picture.
 - sound: effects and ambience only, no speech (e.g. "theremin hum rising, crackling electricity").
 - accent: the one word of the line to stress.
 - sting: true on the 2-4 shots where something frightening starts (the threat appears, a shock, an attack); a
