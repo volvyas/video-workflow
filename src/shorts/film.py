@@ -415,7 +415,7 @@ def damage_overlay(W: int, H: int, fps: int, amount: float = 1.0, seconds: float
         for _ in range(n):
             frame = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             d = ImageDraw.Draw(frame)
-            if rnd.random() < 0.035 * amount and len(scratches) < 2:  # a new scratch
+            if rnd.random() < 0.025 * amount and len(scratches) < 2:  # a new scratch
                 # a running scratch: the projector drags it through every frame, so it spans the full height
                 scratches.append({"x": rnd.uniform(0.05, 0.95) * W, "life": rnd.randint(8, 40),
                                   "a": rnd.randint(140, 230), "w": rnd.choice([1, 2, 2]) * max(1, round(k))})
