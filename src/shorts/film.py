@@ -402,7 +402,16 @@ def speech_from_clip(ctx: Context, run: Run, i: int, clip: Path) -> float:
     out = run.scene_file("audio", i, "wav")
     raw = out.with_name(out.stem + "_ltx.wav")
     ffmpeg.run(["-i", clip, "-vn", "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", raw])
+    length = ffmpeg.duration(raw)
     if sample is not None and ctx.app.film_voice_convert:
+        # The Chatterbox VC node caches conversions by the source's *length* (not its content), so two lines of the
+        # same length came back as the same speech. A few samples of padding, unique per content, avoid that.
+        import zlib
+
+        pad = 1 + zlib.crc32(raw.read_bytes()) % 997
+        padded = raw.with_name(raw.stem + "_p.wav")
+        ffmpeg.run(["-i", raw, "-af", f"apad=pad_len={pad}", "-c:a", "pcm_s16le", padded])
+        padded.replace(raw)
         from shorts.comfy import template
         from shorts.comfy.client import ComfyClient
 
@@ -411,7 +420,7 @@ def speech_from_clip(ctx: Context, run: Run, i: int, clip: Path) -> float:
         wf = template.fill(template.load(app.film_vc_workflow), {
             "source": c.upload_image(raw), "target": c.upload_image(sample), "filename_prefix": "shorts/vc"})
         got = c.run(wf, out.with_name(out.stem + "_vc.flac"), kind="audio")
-        ffmpeg.run(["-i", got, "-ac", "1", "-c:a", "pcm_s16le", out])
+        ffmpeg.run(["-i", got, "-ac", "1", "-t", f"{length:.3f}", "-c:a", "pcm_s16le", out])
         got.unlink(missing_ok=True)
         raw.unlink(missing_ok=True)
     else:
