@@ -227,3 +227,47 @@ def test_every_film_ends_with_the_promo(tmp_path):
     run = film.create(ctx, "a robot visits a diner")
     pipeline.execute(ctx, [run], ["script"])
     assert film.is_promo(film.load(run).shots[-1])
+
+
+def test_scene_settings_reach_every_shot(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    assert film.scene_groups(f) == [[0, 1], [2, 3]]
+    prompt, _ = film.shot_prompt(f, 2)
+    assert "Setting: a roadside diner at night, warm neon light." in prompt
+    assert "roadside diner" in film.talk_prompt(f, 2)
+    f.scenes = []
+    assert any("2-3 scenes" in p for p in film.problems(f, 10))
+
+
+def test_scene_prompt_is_one_paragraph_with_cuts(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    p = film.scene_prompt(f, [2, 3])
+    assert p.startswith("Use the provided start image as the first frame. a roadside diner")
+    assert p.count("A hard cut transitions to") == 1 and f'"{f.shots[2].line}"' in p and "HERO" not in p
+    assert "No text, no subtitles" in p
+
+
+def test_multishot_scenes_are_split_into_shots(tmp_path):
+    ctx = make_ctx(tmp_path, motion_mock_multishot="true", motion_mock_speaks="true", film_voice_convert="false",
+                   **FILM)
+    run = film.create(ctx, "a robot visits a diner")
+    assert pipeline.execute(ctx, [run])[run.id] == "ok"
+    used = run.stage("motion").notes["providers"]
+    assert all(v.endswith("+multishot") for v in used.values()), used
+    for i in range(4):  # every shot got its own piece, cut at the scene's hard cuts
+        assert ffmpeg.duration(run.scene_file("clips", i, "mp4")) > 0.5
+    assert not list((run.path / "clips").glob("*multishot*"))
+    assert run.final_video.exists()
+
+
+def test_unclear_cuts_fall_back_to_shot_by_shot(tmp_path):
+    clip = tmp_path / "flat.mp4"
+    ffmpeg.run(["-f", "lavfi", "-i", "color=c=gray:s=216x384:r=25:d=6", "-pix_fmt", "yuv420p", clip])
+    assert film.find_cuts(clip, 3) is None
+    cut = tmp_path / "cut.mp4"
+    ffmpeg.run(["-f", "lavfi", "-i", "color=c=black:s=216x384:r=25:d=3", "-f", "lavfi", "-i",
+                "color=c=white:s=216x384:r=25:d=3", "-filter_complex", "[0:v][1:v]concat=n=2:v=1[v]", "-map", "[v]",
+                "-pix_fmt", "yuv420p", cut])
+    assert film.find_cuts(cut, 2) == pytest.approx([3.0], abs=0.08)

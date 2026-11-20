@@ -129,6 +129,11 @@ def problems(film: FilmScript, seconds: int) -> list[str]:
             out.append(f"shot {i}: a dialogue shot must show its speaker")
         if len(s.line.split()) > 18:
             out.append(f"shot {i}: line has {len(s.line.split())} words (max 16)")
+    known = {sc.scene for sc in film.scenes}
+    if not 2 <= len(film.scenes) <= 3:
+        out.append(f"write 2-3 scenes (each one place and time) in scenes[]; you wrote {len(film.scenes)}")
+    elif any(s.scene not in known for s in film.shots):
+        out.append("every shot's scene number must be one of the scenes in scenes[]")
     if film.shots and not is_promo(film.shots[-1]):
         out.append("the last shot must be the narrator's promo line, e.g. 'This winter... at a theater near you.'")
     lo, hi = word_range(film.format, seconds)
@@ -315,6 +320,23 @@ def apply_voice_effect(path: Path, effect: str) -> float:
 
 
 # ------------------------------------------------------------ shots
+def setting_of(film: FilmScript, index: int) -> str:
+    """The scene setting of shot `index` ('' when the script has no scenes)."""
+    n = film.shots[index].scene
+    return next((sc.setting.strip().rstrip(".") for sc in film.scenes if sc.scene == n and n > 0), "")
+
+
+def scene_groups(film: FilmScript) -> list[list[int]]:
+    """Shot indexes grouped by scene, in film order (shots without a scene are groups of one)."""
+    groups: list[list[int]] = []
+    for i, s in enumerate(film.shots):
+        if groups and s.scene > 0 and film.shots[groups[-1][-1]].scene == s.scene:
+            groups[-1].append(i)
+        else:
+            groups.append([i])
+    return groups
+
+
 def shot_prompt(film: FilmScript, index: int) -> tuple[str, list[str]]:
     """The keyframe prompt with character ids replaced by 'the ... from image N', and the reference ids in order."""
     s = film.shots[index]
@@ -329,7 +351,9 @@ def shot_prompt(film: FilmScript, index: int) -> tuple[str, list[str]]:
             text = pat.sub(c.name, text)
     keep = (" Keep each character's face, hair, body and clothes exactly as in their reference image."
             if refs else "")
-    return f"{text}.{keep} {LOOK_PROMPT}.", refs
+    setting = setting_of(film, index)
+    where = f" Setting: {setting}." if setting else ""
+    return f"{text.rstrip('. ')}.{where}{keep} {LOOK_PROMPT}.", refs
 
 
 def render_shot(ctx: Context, run: Run, film: FilmScript, i: int, out: Path, seed: int) -> Path:
@@ -416,6 +440,9 @@ def talk_prompt(film: FilmScript, index: int) -> str:
     The voice is converted to the character's cast voice afterwards, keeping the timing."""
     s = film.shots[index]
     scene = s.image_prompt
+    setting = setting_of(film, index)
+    if setting:
+        scene = f"{scene.rstrip('. ')}. {setting}"
     for c in film.cast:
         scene = re.sub(rf"\b(?:the )?{re.escape(c.id.upper())}\b", _who(film, c.id), scene)
     speaker = _who(film, s.speaker)
@@ -460,6 +487,102 @@ def speech_from_clip(ctx: Context, run: Run, i: int, clip: Path) -> float:
     return apply_voice_effect(out, effect)
 
 
+def _plain(film: FilmScript, text: str) -> str:
+    for c in film.cast:
+        text = re.sub(rf"\b(?:the )?{re.escape(c.id.upper())}\b", _who(film, c.id), text)
+    return text.strip().rstrip(".")
+
+
+def scene_prompt(film: FilmScript, shots: list[int]) -> str:
+    """LTX-2.5 multishot: the whole scene as ONE chronological paragraph with named hard cuts; each cut re-states
+    the framing; spoken lines are quoted; narrator lines are not (the narration is added later)."""
+    first = shots[0]
+    parts = [f"Use the provided start image as the first frame. {setting_of(film, first)}."]
+    for k, i in enumerate(shots):
+        s = film.shots[i]
+        frame = _plain(film, s.image_prompt)
+        body = _plain(film, s.action) if s.kind != "dialogue" else ""
+        if s.kind == "dialogue":
+            who = _who(film, s.speaker)
+            voice = VOICE_DESC.get(next((c.voice for c in film.cast if c.id == s.speaker), ""), "")
+            body = (f"{who[0].upper() + who[1:]} faces the camera with the head up and says {voice}: "
+                    f"\"{s.line.replace(chr(34), chr(39))}\", lips moving with the words")
+        sound = f" Sound: {s.sound.rstrip('. ')}."
+        if k == 0:
+            parts.append(f"{frame}. {body}.{sound}" if body else f"{frame}.{sound}")
+        else:
+            parts.append(f"A hard cut transitions to {frame[0].lower() + frame[1:]}. {body}.{sound}" if body
+                         else f"A hard cut transitions to {frame[0].lower() + frame[1:]}.{sound}")
+    parts.append("The same people, place and lighting continue across every cut. No one else speaks. "
+                 "No text, no subtitles, no black frames.")
+    return " ".join(p.replace("..", ".") for p in parts)
+
+
+def find_cuts(clip: Path, n: int, min_gap: float = 1.0, ratio: float = 4.0) -> list[float] | None:
+    """Times of the n-1 hard cuts in a multishot clip (frame-difference peaks), or None if they aren't clear."""
+    import subprocess
+
+    import numpy as np
+
+    if n <= 1:
+        return []
+    fps = 25
+    raw = subprocess.run([ffmpeg.ffmpeg_bin(), "-v", "error", "-i", str(clip), "-vf", f"fps={fps},scale=64:112",
+                          "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True).stdout
+    f = np.frombuffer(raw, np.uint8).reshape(-1, 112, 64).astype(np.float32)
+    if len(f) < n * fps * min_gap:
+        return None
+    d = np.abs(np.diff(f, axis=0)).mean(axis=(1, 2))
+    base = float(np.median(d)) + 1e-3
+    order = np.argsort(d)[::-1]
+    picked: list[int] = []
+    for k in order:
+        if d[k] < ratio * base:
+            break
+        t = (k + 1) / fps
+        if t < min_gap or t > len(f) / fps - min_gap or any(abs(t - (p + 1) / fps) < min_gap for p in picked):
+            continue
+        picked.append(int(k))
+        if len(picked) == n - 1:
+            break
+    if len(picked) < n - 1:
+        return None
+    return sorted((k + 1) / fps for k in picked)
+
+
+def split_clip(clip: Path, cuts: list[float], outs: list[Path]) -> None:
+    """Write the pieces of `clip` between the cuts (video and audio) to `outs`."""
+    bounds = [0.0, *cuts, ffmpeg.duration(clip)]
+    for k, out in enumerate(outs):
+        a, b = bounds[k], bounds[k + 1]
+        ffmpeg.run(["-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", clip, "-c:v", "libx264", "-preset", "veryfast",
+                    "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", out])
+
+
+def _render_scene(ctx: Context, run: Run, film: FilmScript, shots: list[int], timings, primary) -> bool:
+    """One multishot generation for the whole scene, split back into its shots. False = do them one by one."""
+    from shorts.stages.visuals import scene_file
+
+    need = 0.0
+    for i in shots:
+        s = film.shots[i]
+        need += max(timings[i].slot, len(s.line.split()) / 2.4 + 1.8) if s.kind == "dialogue" else timings[i].slot
+    raw = run.sub("clips", f"scene_{shots[0] + 1:02d}_multishot.mp4")
+    try:
+        primary.animate(image=run.scene_file("images", shots[0], "png"), prompt=scene_prompt(film, shots),
+                        camera=film.shots[shots[0]].camera, duration=need, seed=run.manifest.seed + shots[0],
+                        out_path=raw, speech=any(film.shots[i].kind == "dialogue" for i in shots))
+        cuts = find_cuts(raw, len(shots))
+        if cuts is None:
+            log.warning("[%s] scene with shots %s: no clear cuts in the multishot clip; rendering shot by shot",
+                        run.id, [i + 1 for i in shots])
+            return False
+        split_clip(raw, cuts, [run.scene_file("clips", i, "mp4") for i in shots])
+        return True
+    finally:
+        raw.unlink(missing_ok=True)
+
+
 def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dict[str, str]:
     from shorts.stages.visuals import scene_accents, scene_file
 
@@ -471,8 +594,28 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
     errors: dict[str, str] = {}
     sound: dict[str, bool] = {}
     spoken: dict[str, bool] = {}
+    if getattr(primary, "multishot", False):  # LTX-2.5: a whole scene in one generation, cut back into shots
+        approve = run.stage("approve").notes.get("motion", {})
+        for group in scene_groups(film):
+            todo = [i for i in group if not scene_file(run, "clips", i) or (only and i in only)]
+            if len(group) < 2 or todo != group or any(approve.get(str(i + 1), "ai") != "ai" for i in group):
+                continue
+            for i in group:
+                if (old := scene_file(run, "clips", i)):
+                    old.unlink()
+            log.info("[%s] multishot scene: shots %s", run.id, [i + 1 for i in group])
+            if _render_scene(ctx, run, film, group, timings, primary):
+                for i in group:
+                    used[str(i + 1)] = f"{primary.describe()}+multishot"
+                    talking = film.shots[i].kind == "dialogue"
+                    sound[str(i + 1)] = not talking
+                    if talking:
+                        speech_from_clip(ctx, run, i, run.scene_file("clips", i, "mp4"))
+                        spoken[str(i + 1)] = True
     for i, (scene, t) in enumerate(zip(script.scenes, timings)):
         existing = scene_file(run, "clips", i)
+        if str(i + 1) in used:  # made by a multishot scene above
+            continue
         if existing and not (only and i in only):
             used[str(i + 1)] = notes.get("providers", {}).get(str(i + 1), "existing")
             sound[str(i + 1)] = notes.get("sound", {}).get(str(i + 1), False)

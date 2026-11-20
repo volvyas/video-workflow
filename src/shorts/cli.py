@@ -541,6 +541,25 @@ def comfy_pull(
     typer.echo(f"wrote {output} (job {job}, {j['status']}). Next: shorts comfy inspect {output}")
 
 
+@comfy_app.command("pull-ltx")
+def comfy_pull_ltx(
+    output: Annotated[Path, typer.Argument(help="e.g. workflows/film_action_ltx25.json")],
+    job: Annotated[int, typer.Option("--job", "-j", help="1 = most recent job")] = 1,
+):
+    """Pull an LTX image-to-video job you ran from an official template and mark its inputs for films."""
+    from shorts.comfy.client import ComfyClient
+    from shorts.comfy.ltx_mark import mark_ltx
+
+    jobs = ComfyClient(ctx().app.comfy_url).history()
+    if not jobs:
+        raise typer.BadParameter("ComfyUI has no finished jobs: run the template once in the browser first")
+    wf = jobs[job - 1]["workflow"]
+    found = mark_ltx(wf)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(wf, indent=2, ensure_ascii=False), encoding="utf-8")
+    typer.echo(f"wrote {output}: " + ", ".join(f"{k} ({len(v)})" for k, v in sorted(found.items())))
+
+
 @comfy_app.command("mark")
 def comfy_mark(
     workflow: Path,

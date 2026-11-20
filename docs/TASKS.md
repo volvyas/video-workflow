@@ -35,6 +35,7 @@ Each task ends in something runnable or testable. Tasks are in dependency order.
 | 29 | **Parallax round 2** (2026-11-19): punch-in on the narration's accent word (`Scene.accent`, word timings), drifting motes layer, big subjects (50–85%) push in gently instead of falling back | ✅ | 2 tests; live: 5 of 6 scenes parallax |
 | 30 | **Films** (2026-11-20): `shorts film` with trailer / story / dialogue formats, cast stage (portraits + voice samples), per-character voices with effects, FLUX.2 klein reference shots (max 2 characters), LTX with sound, era grade | ✅ mock e2e; live run in progress | 9 tests |
 | 31 | Film lip sync (official LTX-2.3 image+audio template), aged-print grade, practical effects only | ✅ | live: 54 s per dialogue shot |
+| 32 | **Films round 3** (2026-11-20): arched title, promo ending, thriller tone and fear score, stable-pose keyframes, talking dialogue shots (LTX speaks the line, Chatterbox VC to the cast voice), subtitle fixes, scenes with settings, multishot + cut splitting, `comfy pull-ltx` | ✅ (multishot waits for LTX-2.5) | mock + live |
 | 13 | **Real-hardware bring-up** on the 5070 Ti: install F5/ComfyUI models, export real workflows, tune defaults | ⬜ | First real Short produced |
 | 14 | **Evaluation helpers**: `--env-file` A/B runs, per-run cost/time report in manifest | ⬜ | `shorts report` compares runs |
 

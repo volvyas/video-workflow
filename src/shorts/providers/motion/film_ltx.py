@@ -27,6 +27,8 @@ class FilmLTXSettings(ProviderSettings):
     height: int = 1024  # coherent on 16 GB; 720x1280 took 3.5x longer for 10 s and the character drifted
     fps: int = 25
     max_seconds: int = 10
+    multishot: bool = False  # LTX-2.5: render a whole scene (2-4 shots with hard cuts) in one generation
+    max_scene_seconds: int = 20
     enhance: bool = False  # LTX's prompt enhancer: tested 2026-11-20, it replaced the keyframe (new actor, new place)
     lead_in: float = 0.5  # LTX holds the first frame a moment before moving: render this much extra and cut it
     negative: str = ("pc game, console game, video game, cartoon, childish, ugly, text, subtitles, watermark, "
@@ -49,6 +51,10 @@ class FilmLTX(MotionProvider):
 
     speaks = True  # can generate a shot where the character speaks the line (prompt with the quoted line)
 
+    @property
+    def multishot(self) -> bool:
+        return self.settings.multishot
+
     def describe(self) -> str:
         return "film_ltx"
 
@@ -60,7 +66,8 @@ class FilmLTX(MotionProvider):
                 accents: tuple[float, ...] = (), audio: Path | None = None, speech: bool = False) -> Path:
         s = self.settings
         want = duration + s.lead_in
-        seconds = max(1, min(s.max_seconds, math.ceil(want)))
+        cap = s.max_scene_seconds if "A hard cut transitions" in prompt else s.max_seconds
+        seconds = max(1, min(cap, math.ceil(want)))
         values = {"image": self._client.upload_image(image), "seed": seed, "width": s.width, "height": s.height,
                   "fps": s.fps, "seconds": seconds, "negative": s.negative, "filename_prefix": "shorts/film",
                   "enhance": s.enhance}

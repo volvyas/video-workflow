@@ -486,6 +486,20 @@ Timing on the 5070 Ti: portrait ~9 s, shot keyframe 4-9 s, LTX shot ~70 s for a 
 before moving; lip-sync audio is delayed by the same amount so it stays in sync. Shots are long takes of
 5-9 s (`FILM_MIN_SHOT_SECONDS=5`), every one with LTX motion and its own sound.
 
+**Scenes and multishot.** Scripts group shots into 2-3 scenes; each scene has one setting (place, time of day,
+lighting) that is written into every keyframe prompt of the scene, so the place and light match across cuts.
+With `MOTION_FILM_MULTISHOT=true` (for LTX-2.5, whose "native multishot" keeps characters, place, lighting and
+voice across cuts), each scene is rendered in ONE generation: the first keyframe, and the scene as one paragraph
+with "A hard cut transitions to ..." between shots (the LTX-2.5 prompt format). The clip is split back into the
+shots at its hard cuts (frame-difference peaks); if the cuts aren't clear, that scene falls back to shot by shot.
+
+**Switching to LTX-2.5** (not done yet): accept the license on huggingface.co/Lightricks/LTX-2.5, update ComfyUI,
+download the INT8 files of the official "LTX-2.5 Image to Video" template (transformer 21.5 GB, Gemma-4 encoder
+15.4 GB, VAEs, upscaler), run the template once, then
+`uv run shorts comfy pull-ltx workflows/film_action_ltx25.json` (marks image, prompt, seconds, size, fps, seed,
+negative, enhancer) and set `MOTION_FILM_ACTION_WORKFLOW=workflows/film_action_ltx25.json`,
+`MOTION_FILM_MULTISHOT=true`.
+
 **YouTube**: realistic people and events made with AI need the "altered or synthetic content" label. The script
 writer is told never to depict real or famous people.
 

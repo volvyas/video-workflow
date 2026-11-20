@@ -6,7 +6,7 @@ import re
 
 from pathlib import Path
 
-from shorts.models import CastMember, FilmScript, FilmShot, MusicSpec, Idea, IdeaBatch, ImageVerdict, Scene, SceneFix, SceneFixes, Script, ScriptReview
+from shorts.models import CastMember, FilmScene, FilmScript, FilmShot, MusicSpec, Idea, IdeaBatch, ImageVerdict, Scene, SceneFix, SceneFixes, Script, ScriptReview
 from shorts.providers.base import LLMProvider, ProviderError, ProviderSettings, T
 
 _CAMERAS = ["zoom_in", "pan_right", "zoom_out", "pan_left", "pan_up", "pan_down"]
@@ -57,7 +57,7 @@ class MockLLM(LLMProvider):
                 spk, chars, kind = kinds[i % len(kinds)]
                 last = i == self.settings.scenes - 1
                 spk = "narrator" if last else spk
-                shots.append(FilmShot(speaker=spk, line="This winter... at a theater near you." if last else
+                shots.append(FilmShot(scene=1 if i < (self.settings.scenes + 1) // 2 else 2, speaker=spk, line="This winter... at a theater near you." if last else
                                       f"Shot {i + 1} line, they came from beyond the stars.",
                                       characters=chars, kind=kind,
                                       image_prompt=f"HERO and ALIEN in a desert at night, shot {i + 1}",
@@ -69,6 +69,8 @@ class MockLLM(LLMProvider):
                                                voice="man_deep", voice_effect="none"),
                                     CastMember(id="alien", name="The Visitor", look="a grey alien in silver",
                                                voice="creature", voice_effect="alien")],
+                              scenes=[FilmScene(scene=1, setting="a desert road at night, moonlight"),
+                                      FilmScene(scene=2, setting="a roadside diner at night, warm neon light")],
                               shots=shots, music=MusicSpec(tags="orchestral, theremin", bpm=90, key="D minor"))
         if schema is SceneFixes:
             return SceneFixes(scenes=[SceneFix(scene=int(n), narration=f"Scene {n} now says something accurate instead.")

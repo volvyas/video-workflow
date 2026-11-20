@@ -68,7 +68,14 @@ class CastMember(BaseModel):
                                       "beings, 'robot' for machines, 'radio' for a voice over a radio)")
 
 
+class FilmScene(BaseModel):
+    scene: int = Field(description="Scene number, 1-based")
+    setting: str = Field(description="Where and when: the place, time of day and lighting, identical for every shot "
+                         "of the scene, e.g. 'the dusty main street of a 1950s desert town at noon, harsh sunlight'")
+
+
 class FilmShot(BaseModel):
+    scene: int = Field(default=0, description="Number of the scene this shot belongs to")
     speaker: str = Field(description="'narrator' or the id of the cast member who speaks the line")
     line: str = Field(description="The spoken words of this shot (narrator or character), max 16 words")
     characters: list[str] = Field(description="Ids of cast members visible in the shot, at most 2 (can be empty)")
@@ -94,6 +101,7 @@ class FilmScript(BaseModel):
                             "'THEY CAME FROM BEYOND!'")
     tagline: str = Field(description="Closing card text, e.g. 'COMING SOON TO A THEATER NEAR YOU' (max 8 words)")
     cast: list[CastMember]
+    scenes: list[FilmScene] = Field(default_factory=list, description="2-3 scenes, each in one place and time")
     shots: list[FilmShot]
     music: MusicSpec
 
