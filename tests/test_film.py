@@ -246,7 +246,7 @@ def test_scene_prompt_is_one_paragraph_with_cuts(tmp_path):
     p = film.scene_prompt(f, [2, 3])
     assert p.startswith("Use the provided start image as the first frame. a roadside diner")
     assert p.count("A hard cut transitions to") == 1 and f'"{f.shots[2].line}"' in p and "HERO" not in p
-    assert "No text, no subtitles" in p
+    assert "subtitles" not in p  # naming them made LTX draw them
 
 
 def test_multishot_scenes_are_split_into_shots(tmp_path):
@@ -298,3 +298,28 @@ def test_stings_hit_the_first_frame_of_scary_shots(tmp_path):
     f.shots[0].sting = True  # never on the first shot (the title)
     run.write_json("film.json", f)
     assert len(film.stings(ctx.app, run, timings)) == 1
+
+
+def test_burned_in_subtitles_are_detected(tmp_path):
+    import numpy as np
+
+    from shorts.media.textcheck import text_frames
+
+    rng = np.random.default_rng(0)
+    frames = []
+    for k in range(40):
+        f = (60 + 40 * rng.random((512, 288))).astype(np.uint8)  # a dim, noisy picture
+        if 10 <= k < 30:  # a "subtitle": a row of small white letter blobs low in the frame
+            for x in range(40, 250, 7):
+                f[400:405, x:x + 3] = 250
+                f[412:417, x + 2:x + 5] = 250
+        frames.append(f)
+    raw = tmp_path / "f.raw"
+    raw.write_bytes(np.stack(frames).tobytes())
+    clip = tmp_path / "c.mp4"
+    ffmpeg.run(["-f", "rawvideo", "-pix_fmt", "gray", "-s", "288x512", "-r", "25", "-i", raw, "-c:v", "libx264",
+                "-crf", "10", "-pix_fmt", "yuv420p", clip])
+    assert 15 <= text_frames(clip) <= 20  # half the clip has text
+    clean = tmp_path / "clean.mp4"
+    ffmpeg.run(["-i", clip, "-t", "0.36", "-c:v", "libx264", "-crf", "10", clean])
+    assert text_frames(clean) == 0

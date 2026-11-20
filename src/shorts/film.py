@@ -403,7 +403,7 @@ def motion_prompt(film: FilmScript, index: int) -> str:
     if s.kind == "dialogue":  # lip sync: the face must stay visible and talking; other actions hide the mouth
         return ("The person faces the camera with the head up and speaks the line, lips clearly moving in sync, "
                 "natural small gestures and expressions, the camera holds steady. "
-                f"Sound: {s.sound.rstrip('. ')}. No text on screen.")
+                f"Sound: {s.sound.rstrip('. ')}.")
     if _TEXT_WORDS.search(action):
         action = "The scene holds; subtle natural movement, a slow camera push-in"
     names = {c.id: c.name for c in film.cast}
@@ -412,7 +412,7 @@ def motion_prompt(film: FilmScript, index: int) -> str:
                         "the alien" if "alien" in cid.lower() else "the person", action)
     calm = " Subtle, natural movement only: breathing, blinking, small gestures, a slow camera move." \
         if s.kind == "quiet" else ""
-    return f"{action.rstrip('. ')}.{calm} Sound: {s.sound.rstrip('. ')}. No text on screen."
+    return f"{action.rstrip('. ')}.{calm} Sound: {s.sound.rstrip('. ')}."
 
 
 VOICE_DESC = {
@@ -450,8 +450,7 @@ def talk_prompt(film: FilmScript, index: int) -> str:
     line = s.line.replace('"', "'")
     return (f"{scene.rstrip('. ')}. {speaker[0].upper() + speaker[1:]} looks ahead with the head up and says "
             f"{voice}: \"{line}\" Natural facial expressions and small gestures while speaking, lips moving with the "
-            f"words. The camera holds steady. Sound: {s.sound.rstrip('. ')}. The picture has no subtitles, no "
-            f"captions and no text of any kind; the words are only heard.")
+            f"words. The camera holds steady. Sound: {s.sound.rstrip('. ')}.")
 
 
 def speech_from_clip(ctx: Context, run: Run, i: int, clip: Path) -> float:
@@ -514,7 +513,7 @@ def scene_prompt(film: FilmScript, shots: list[int]) -> str:
             parts.append(f"A hard cut transitions to {frame[0].lower() + frame[1:]}. {body}.{sound}" if body
                          else f"A hard cut transitions to {frame[0].lower() + frame[1:]}.{sound}")
     parts.append("The same people, place and lighting continue across every cut. No one else speaks. "
-                 "No text, no subtitles, no black frames.")
+                 "No black frames.")
     return " ".join(p.replace("..", ".") for p in parts)
 
 
@@ -583,6 +582,34 @@ def _render_scene(ctx: Context, run: Run, film: FilmScript, shots: list[int], ti
         raw.unlink(missing_ok=True)
 
 
+def _animate_clean(ctx: Context, run: Run, p, i: int, out: Path, **kw) -> int:
+    """Render shot i; while the clip has burned-in text (LTX prints the spoken line as subtitles now and then),
+    render it again with another seed, up to FILM_TEXT_RETRIES times, and keep the cleanest take.
+    Returns the kept take's number of frames with text (0 = clean)."""
+    from shorts.media.textcheck import text_frames
+
+    best: tuple[int, Path] | None = None
+    for attempt in range(1 + max(0, ctx.app.film_text_retries)):
+        take = out if attempt == 0 else out.with_name(f"{out.stem}_take{attempt}{out.suffix}")
+        p.animate(image=run.scene_file("images", i, "png"), out_path=take, seed=run.manifest.seed + i + 1000 * attempt,
+                  **kw)
+        n = text_frames(take) if ctx.app.film_text_retries >= 0 and getattr(p, "speaks", False) else 0
+        if n:
+            log.warning("[%s] shot %d take %d has burned-in text (%d frames)", run.id, i + 1, attempt + 1, n)
+        if best is None or n < best[0]:
+            if best is not None and best[1] != take:
+                best[1].unlink(missing_ok=True)
+            best = (n, take)
+        elif take != best[1]:
+            take.unlink(missing_ok=True)
+        if n == 0:
+            break
+    assert best is not None
+    if best[1] != out:
+        best[1].replace(out)
+    return best[0]
+
+
 def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dict[str, str]:
     from shorts.stages.visuals import scene_accents, scene_file
 
@@ -594,6 +621,7 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
     errors: dict[str, str] = {}
     sound: dict[str, bool] = {}
     spoken: dict[str, bool] = {}
+    text: dict[str, int] = dict(notes.get("text", {}))
     if getattr(primary, "multishot", False):  # LTX-2.5: a whole scene in one generation, cut back into shots
         approve = run.stage("approve").notes.get("motion", {})
         for group in scene_groups(film):
@@ -632,15 +660,14 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
                 talking = shot.kind == "dialogue" and getattr(p, "speaks", False)
                 if talking:  # LTX acts and speaks the line; long enough for the words plus a breath
                     need = max(t.slot, len(shot.line.split()) / 2.4 + 1.8)
-                    p.animate(image=run.scene_file("images", i, "png"), prompt=talk_prompt(film, i),
-                              camera=scene.camera, duration=need, seed=run.manifest.seed + i, out_path=out,
-                              speech=True)
+                    kw = dict(prompt=talk_prompt(film, i), duration=need, speech=True)
+                else:
+                    kw = dict(prompt=motion_prompt(film, i), duration=t.slot,
+                              accents=scene_accents(run, scene, t.start, t.duration))
+                text[str(i + 1)] = _animate_clean(ctx, run, p, i, out, camera=scene.camera, **kw)
+                if talking:
                     speech_from_clip(ctx, run, i, out)
                     spoken[str(i + 1)] = True
-                else:
-                    p.animate(image=run.scene_file("images", i, "png"), prompt=motion_prompt(film, i),
-                              camera=scene.camera, duration=t.slot, seed=run.manifest.seed + i, out_path=out,
-                              accents=scene_accents(run, scene, t.start, t.duration))
                 used[str(i + 1)] = p.describe()
                 sound[str(i + 1)] = p is primary and shot.kind != "dialogue"  # dialogue audio is in the voice track
                 break
@@ -649,7 +676,7 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
                 errors[str(i + 1)] = f"{p.describe()}: {e}"
         else:
             raise RuntimeError(f"all motion providers failed for shot {i + 1}: {errors.get(str(i + 1))}")
-    notes.update({"providers": used, "errors": errors, "sound": sound})
+    notes.update({"providers": used, "errors": errors, "sound": sound, "text": text})
     if spoken:  # the spoken lines replaced their scene audio: re-time the shots and re-align the captions
         from shorts.stages import align, voice
 
