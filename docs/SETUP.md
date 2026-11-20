@@ -480,7 +480,11 @@ switched off so our prompt goes in as written). ~55 s per 4 s dialogue shot.
   needs them; no glow, beams, lasers or lens flares) in the image, video and negative prompts; the final grade ages
   the print (faded colour or B&W, very slight softness, heavy grain, flicker, vignette, gate weave).
 
-Timing on the 5070 Ti: portrait ~9 s, shot keyframe 4-9 s, LTX action shot ~80 s per 5 s clip.
+Timing on the 5070 Ti: portrait ~9 s, shot keyframe 4-9 s, LTX shot ~70 s for a 10 s clip at 576x1024
+(`MOTION_FILM_WIDTH/HEIGHT`; 720x1280 took 250 s for 10 s and the character drifted). Every clip is rendered
+`MOTION_FILM_LEAD_IN` (0.5 s) longer and that start is cut, because LTX holds the first frame a moment
+before moving; lip-sync audio is delayed by the same amount so it stays in sync. Shots are long takes of
+5-9 s (`FILM_MIN_SHOT_SECONDS=5`), every one with LTX motion and its own sound.
 
 **YouTube**: realistic people and events made with AI need the "altered or synthetic content" label. The script
 writer is told never to depict real or famous people.

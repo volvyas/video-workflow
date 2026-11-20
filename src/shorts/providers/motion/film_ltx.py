@@ -16,16 +16,18 @@ from pathlib import Path
 
 from shorts.comfy import template
 from shorts.comfy.client import ComfyClient
+from shorts.media import ffmpeg
 from shorts.providers.base import MotionProvider, ProviderSettings
 
 
 class FilmLTXSettings(ProviderSettings):
     action_workflow: Path = Path("workflows/film_action_ltx23.json")
     lipsync_workflow: Path = Path("workflows/film_lipsync_ltx23.json")
-    width: int = 720
-    height: int = 1280
+    width: int = 576  # rendered at half this, then 2x latent upscale; 576x1024 keeps 10 s clips fast (~70 s) and
+    height: int = 1024  # coherent on 16 GB; 720x1280 took 3.5x longer for 10 s and the character drifted
     fps: int = 25
-    max_seconds: int = 7
+    max_seconds: int = 10
+    lead_in: float = 0.5  # LTX holds the first frame a moment before moving: render this much extra and cut it
     negative: str = ("pc game, console game, video game, cartoon, childish, ugly, text, subtitles, watermark, "
                      "modern clothes, smartphone, distorted face, morphing, glow, glowing lights, light beams, "
                      "laser, energy, lens flare, CGI, digital effects, neon")
@@ -53,13 +55,17 @@ class FilmLTX(MotionProvider):
     def animate(self, *, image: Path, prompt: str, camera: str, duration: float, seed: int, out_path: Path,
                 accents: tuple[float, ...] = (), audio: Path | None = None) -> Path:
         s = self.settings
-        seconds = max(1, min(s.max_seconds, math.ceil(duration)))
+        want = duration + s.lead_in
+        seconds = max(1, min(s.max_seconds, math.ceil(want)))
         values = {"image": self._client.upload_image(image), "seed": seed, "width": s.width, "height": s.height,
                   "fps": s.fps, "seconds": seconds, "negative": s.negative, "filename_prefix": "shorts/film"}
         if audio is not None and self.lipsync_available:
             wf = template.load(s.lipsync_workflow)
-            values["audio"] = self._client.upload_image(audio)
-            values["seconds"] = round(min(duration, s.max_seconds), 2)  # exact shot length (a float input)
+            padded = out_path.with_name(out_path.stem + "_line.wav")  # the line starts after the lead-in we cut
+            ffmpeg.run(["-i", audio, "-af", f"adelay=delays={round(s.lead_in * 1000)}:all=1", padded])
+            values["audio"] = self._client.upload_image(padded)
+            padded.unlink(missing_ok=True)
+            values["seconds"] = round(min(want, s.max_seconds), 2)  # exact shot length (a float input)
             values["prompt"] = f"{s.style}. {prompt} The person speaks the words, lip sync, natural facial expression."
         else:
             wf = template.load(s.action_workflow)
@@ -68,8 +74,15 @@ class FilmLTX(MotionProvider):
         need = template.placeholders(wf)
         self.log.info("film shot %s: %ds%s", image.name, seconds,
                       " (lip sync)" if "audio" in need and audio is not None else "")
-        return self._client.run(template.fill(wf, {k: v for k, v in values.items() if k in need}), out_path,
-                                kind="video")
+        raw = out_path.with_name(out_path.stem + "_raw" + out_path.suffix)
+        got = self._client.run(template.fill(wf, {k: v for k, v in values.items() if k in need}), raw, kind="video")
+        if s.lead_in > 0:  # cut the still lead-in (video and audio together, so lip sync stays aligned)
+            ffmpeg.run(["-ss", f"{s.lead_in:.3f}", "-i", got, "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
+                        "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", out_path])
+            got.unlink(missing_ok=True)
+            return out_path
+        got.replace(out_path)
+        return out_path
 
     def unload(self) -> None:
         self._client.free()

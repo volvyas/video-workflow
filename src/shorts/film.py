@@ -36,7 +36,7 @@ log = logging.getLogger("shorts.film")
 FORMATS = ("trailer", "story", "dialogue")
 LOOKS = ("technicolor", "black_and_white")
 WORDS_PER_SECOND = 2.6
-SHOT_SECONDS = 4.6
+SHOT_SECONDS = 6.5  # long takes: LTX at 576x1024 renders 10 s clips in ~70 s
 RETRIES = 2
 
 # 1950s-60s films had practical effects only: miniatures on wires, smoke, sparks, rubber suits, painted backdrops.
@@ -338,7 +338,7 @@ def default_motion(film: FilmScript, index: int) -> str:
 def motion_prompt(film: FilmScript, index: int) -> str:
     s = film.shots[index]
     who = ", ".join(next((c.name for c in film.cast if c.id == x), x) for x in s.characters)
-    calm = " Subtle, natural movement only: breathing, blinking, drifting smoke, a slow camera move." \
+    calm = " Subtle, natural movement only: breathing, blinking, small gestures, a slow camera move." \
         if s.kind == "quiet" else ""
     return f"{s.action}{f' ({who})' if who else ''}.{calm} Sound: {s.sound}."
 
