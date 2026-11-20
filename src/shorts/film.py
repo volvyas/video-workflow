@@ -638,12 +638,12 @@ def _animate_clean(ctx: Context, run: Run, p, i: int, out: Path, **kw) -> int:
 
     run_still_check = load(run).shots[i].kind == "action"  # quiet shots may be calm; dialogue moves by talking
 
-    best: tuple[int, Path] | None = None
+    best: tuple[int, float, Path] | None = None  # (defects, -motion, take): fewest defects, then most motion
     for attempt in range(1 + max(0, ctx.app.film_text_retries)):
         take = out if attempt == 0 else out.with_name(f"{out.stem}_take{attempt}{out.suffix}")
         p.animate(image=run.scene_file("images", i, "png"), out_path=take, seed=run.manifest.seed + i + 1000 * attempt,
                   **kw)
-        n = 0
+        n, m = 0, 0.0
         if ctx.app.film_text_retries >= 0 and getattr(p, "speaks", False):
             n = text_frames(take)
             if n:
@@ -651,20 +651,21 @@ def _animate_clean(ctx: Context, run: Run, p, i: int, out: Path, **kw) -> int:
             if fades_out(take):
                 log.warning("[%s] shot %d take %d fades to black", run.id, i + 1, attempt + 1)
                 n += 1
-            if run_still_check and (m := motion_amount(take)) < ctx.app.film_min_motion:
+            m = motion_amount(take)
+            if run_still_check and m < ctx.app.film_min_motion:
                 log.warning("[%s] shot %d take %d barely moves (%.2f)", run.id, i + 1, attempt + 1, m)
                 n += 1
-        if best is None or n < best[0]:
-            if best is not None and best[1] != take:
-                best[1].unlink(missing_ok=True)
-            best = (n, take)
-        elif take != best[1]:
+        if best is None or (n, -m) < best[:2]:
+            if best is not None and best[2] != take:
+                best[2].unlink(missing_ok=True)
+            best = (n, -m, take)
+        elif take != best[2]:
             take.unlink(missing_ok=True)
         if n == 0:
             break
     assert best is not None
-    if best[1] != out:
-        best[1].replace(out)
+    if best[2] != out:
+        best[2].replace(out)
     return best[0]
 
 
