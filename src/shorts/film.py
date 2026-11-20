@@ -95,7 +95,8 @@ def _words(film: FilmScript) -> int:
 
 
 # share of the shot time that is spoken: trailers are short punchy lines over longer shots
-SPOKEN = {"trailer": 0.65, "story": 0.85, "dialogue": 0.9}
+# thrillers: short tense lines over long takes, with silences (measured: the LLM writes ~65-90 words for 55 s)
+SPOKEN = {"trailer": 0.55, "story": 0.65, "dialogue": 0.75}
 MIN_CHARACTER_LINES = {"trailer": 2, "story": 1, "dialogue": 4}
 
 
