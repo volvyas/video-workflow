@@ -96,16 +96,16 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 def build_film_ass(app: AppSettings, words: list[WordTiming], timings: list[SceneTiming], lines: list[tuple[str, bool]],
                    title: str, tagline: str, look: str) -> str:
-    """Film captions in the period style: a big title card over the opening shot, the tagline over the last shot,
-    and plain white subtitles (narrator in italics) instead of the karaoke captions.
+    """Film captions in the period style: a big white title card over the opening shot, the white tagline over the
+    last shot, and plain white subtitles (narrator in italics) instead of the karaoke captions.
 
     `lines`: (spoken text, is_narrator) per shot."""
     W, H = app.video_width, app.video_height
     k = W / 1080
-    bw = look == "black_and_white"
-    title_fill = ass_color("#F2F2F2" if bw else "#FFC21A")
-    title_edge = ass_color("#111111" if bw else "#B3170F")
-    shadow = ass_color("#000000", 0x40)
+    # period films used plain white lettering (sometimes outlined), never coloured titles or subtitles
+    title_fill = ass_color("#FFFFFF")
+    title_edge = ass_color("#000000")
+    shadow = ass_color("#000000", 0x60)
     white, black = ass_color("#FFFFFF"), ass_color("#000000")
     sub_size, title_size, tag_size = round(54 * k), round(app.film_title_size * k), round(76 * k)
     header = f"""[Script Info]

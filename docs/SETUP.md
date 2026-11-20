@@ -473,7 +473,7 @@ switched off so our prompt goes in as written). ~55 s per 4 s dialogue shot.
 - **Narrator**: a deep 1950s trailer voice: Kokoro's deepest preset (`FILM_NARRATOR_VOICE=am_onyx`) is cloned by
   Chatterbox, then `FILM_NARRATOR_EFFECT=announcer` lowers it ~10% at the same pace, warms it and narrows it to
   period bandwidth (median pitch 124 Hz -> 87 Hz in a test).
-- **Titles and subtitles**: a big poster-style title card (`FILM_TITLE_FONT`, Ultra) over the opening shot
+- **Titles and subtitles**: all lettering is plain white with a black outline (period films had no coloured titles); a big poster-style title card (`FILM_TITLE_FONT`, Ultra) over the opening shot
   (`FILM_TITLE_SECONDS`), the tagline over the last shot, and plain white serif subtitles (`FILM_SUB_FONT`),
   narrator in italics, no karaoke highlighting.
 - **Era look**: practical effects only (matte unlit miniature saucers, rubber suits, smoke and fire where the scene
