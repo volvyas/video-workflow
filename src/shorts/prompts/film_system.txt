@@ -47,6 +47,10 @@ SHOTS
   key details (where it is, time of day, its state) in each image_prompt, since every shot is drawn separately.
 - Vary shot sizes (wide, medium, close-up). Keep the story easy to follow with no prior context.
 
+ENDING (every format): the LAST shot is the trailer promo, spoken by the narrator over a striking closing image:
+"This summer... at a theater near you." / "Coming this winter to a theater near you!" (pick the season). It
+promotes the film, so it never continues the story.
+
 LOOK
 - format and look: use the requested ones; if "auto", choose what fits the story best (technicolor or
   black_and_white).

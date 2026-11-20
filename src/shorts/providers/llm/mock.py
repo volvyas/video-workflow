@@ -55,7 +55,10 @@ class MockLLM(LLMProvider):
             shots = []
             for i in range(self.settings.scenes):
                 spk, chars, kind = kinds[i % len(kinds)]
-                shots.append(FilmShot(speaker=spk, line=f"Shot {i + 1} line, they came from beyond the stars.",
+                last = i == self.settings.scenes - 1
+                spk = "narrator" if last else spk
+                shots.append(FilmShot(speaker=spk, line="This winter... at a theater near you." if last else
+                                      f"Shot {i + 1} line, they came from beyond the stars.",
                                       characters=chars, kind=kind,
                                       image_prompt=f"HERO and ALIEN in a desert at night, shot {i + 1}",
                                       action="slow push-in", sound="theremin hum", camera=_CAMERAS[i % len(_CAMERAS)],

@@ -208,3 +208,22 @@ def test_film_subtitle_chunks_never_overlap():
     subs = [line.split(",") for line in ass.splitlines() if ",Sub," in line]
     assert len(subs) == 2
     assert subs[0][2] <= subs[1][1]  # the first chunk ends before the second starts
+
+
+def test_every_film_ends_with_the_promo(tmp_path):
+    import datetime
+
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    assert film.is_promo(f.shots[-1])
+    f.shots[-1].line = "The desert keeps its secrets."
+    assert not film.is_promo(f.shots[-1]) and any("promo" in p for p in film.problems(f, 10))
+    n = len(f.shots)
+    film.add_promo(f)
+    assert len(f.shots) == n + 1 and film.is_promo(f.shots[-1]) and f.shots[-1].kind == "quiet"
+    film.add_promo(f)
+    assert len(f.shots) == n + 1  # only once
+    assert film.promo_line(datetime.date(2026, 11, 20)) == "This winter... at a theater near you."
+    run = film.create(ctx, "a robot visits a diner")
+    pipeline.execute(ctx, [run], ["script"])
+    assert film.is_promo(film.load(run).shots[-1])

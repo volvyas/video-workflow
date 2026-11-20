@@ -129,11 +129,41 @@ def problems(film: FilmScript, seconds: int) -> list[str]:
             out.append(f"shot {i}: a dialogue shot must show its speaker")
         if len(s.line.split()) > 18:
             out.append(f"shot {i}: line has {len(s.line.split())} words (max 16)")
+    if film.shots and not is_promo(film.shots[-1]):
+        out.append("the last shot must be the narrator's promo line, e.g. 'This winter... at a theater near you.'")
     lo, hi = word_range(film.format, seconds)
     n = _words(film)
     if not lo <= n <= hi:
         out.append(f"the lines have {n} words in total; write {lo}-{hi}")
     return out
+
+
+_PROMO = re.compile(r"\b(summer|winter|spring|fall|autumn|coming soon|soon)\b.*\b(theat(er|re)s?|cinemas?|screens?)\b"
+                    r"|\b(theat(er|re)s?|cinemas?)\b.*\b(summer|winter|spring|fall|autumn|soon)\b", re.IGNORECASE)
+
+
+def is_promo(shot) -> bool:
+    return shot.speaker == "narrator" and bool(_PROMO.search(shot.line))
+
+
+def promo_line(today=None) -> str:
+    """The narrator's closing line with the coming season."""
+    import datetime
+
+    m = (today or datetime.date.today()).month
+    season = {12: "spring", 1: "spring", 2: "spring", 3: "summer", 4: "summer", 5: "summer", 6: "fall", 7: "fall",
+              8: "fall", 9: "winter", 10: "winter", 11: "winter"}[m]
+    return f"This {season}... at a theater near you."
+
+
+def add_promo(film: FilmScript) -> None:
+    """Append the promo shot when the script has none: the narrator over the film's closing image."""
+    if not film.shots or is_promo(film.shots[-1]):
+        return
+    last = film.shots[-1]
+    film.shots.append(last.model_copy(update={
+        "speaker": "narrator", "line": promo_line(), "kind": "quiet", "accent": "",
+        "action": "The scene holds; a slow camera push-in", "sound": last.sound}))
 
 
 def to_script(film: FilmScript) -> Script:
@@ -176,6 +206,7 @@ def write_script(ctx: Context, run: Run) -> FilmScript:
     if best is None or not best.shots:
         raise ProviderError("the film script has no shots")
     _clean(best)
+    add_promo(best)
     run.write_json("film.json", best)
     run.write_json("script.json", to_script(best))
     run.stage("script").notes.update({"format": best.format, "look": best.look, "shots": len(best.shots),
