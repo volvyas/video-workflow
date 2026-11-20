@@ -60,10 +60,15 @@ def reject(ctx: Context, run: Run, note: str = "") -> None:
 def _reset_after_approval(run: Run) -> None:
     """An edit needs a new approval; keep the per-scene motion choices (they live in the approve notes)."""
     motion = dict(run.stage("approve").notes.get("motion", {}))
+    # which provider made each kept clip, and which clips carry their own sound (films): still true for the clips
+    # that stay, so it must survive the reset (else kept clips look unknown and lose their sound in the mix)
+    kept = {k: run.stage("motion").notes[k] for k in ("providers", "sound") if k in run.stage("motion").notes}
     run.mark_pending(_AFTER_APPROVAL)
     if motion:
         run.stage("approve").notes["motion"] = motion
-        run.save()
+    if kept:
+        run.stage("motion").notes.update(kept)
+    run.save()
 
 
 # ---------------------------------------------------------------- per-scene edits

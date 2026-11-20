@@ -131,3 +131,19 @@ def test_film_captions_title_and_subtitles(tmp_path):
     assert "Style: Title,Ultra," in ass and "THEY CAME FROM BEYOND!" in ass and "COMING SOON" in ass
     assert ",Sub,,0,0,0,,{\\i1}" in ass  # narrator lines in italics
     assert "\\c&H" not in ass.split("[Events]")[1].split("Title")[0]  # no karaoke word highlighting
+
+
+def test_reset_after_approval_keeps_clip_records(tmp_path):
+    ctx = make_ctx(tmp_path, storyboard_approval="true", **FILM)
+    run = film.create(ctx, "a robot visits a diner")
+    pipeline.execute(ctx, [run])
+    storyboard.approve(run)
+    pipeline.execute(ctx, [run])
+    before = dict(run.stage("motion").notes)
+    storyboard.set_motion(run, 1, "still")  # drops clip 2 only and needs a new approval
+    notes = run.stage("motion").notes
+    assert notes["providers"] == before["providers"] and notes["sound"] == before["sound"]
+    storyboard.approve(run)
+    pipeline.execute(ctx, [run])
+    notes = run.stage("motion").notes
+    assert notes["sound"]["1"] is True and notes["providers"]["1"].startswith("mock")  # kept clip keeps its record
