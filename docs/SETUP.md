@@ -436,6 +436,46 @@ Fonts: put the `.ttf` files into `assets/fonts/` (git-ignored). The four above a
 (github.com/JulietaUla/Montserrat), Bangers, Luckiest Guy and Lilita One (github.com/google/fonts). If a font is
 missing, ffmpeg silently falls back to a default font.
 
+## 7c. Films: photorealistic 1950s-60s sci-fi shorts (`shorts film`)
+```bash
+uv run shorts film "a giant ant attacks a desert town" --format trailer --look black_and_white
+uv run shorts film "an alien asks for coffee" -f dialogue          # format/look: auto lets the LLM choose
+```
+Formats: **trailer** (dramatic narrator + a few character lines), **story** (narrator tells a tiny story),
+**dialogue** (characters talk on camera). About 55 s (`FILM_TARGET_SECONDS`).
+
+How a film is made (a film run is a normal run with `kind: film`):
+1. **script**: `film.json` with format, look (technicolor / black_and_white), cast (1-3 characters with a look
+   and a voice type), and 8-14 shots (speaker, line, visible characters (max 2), kind, first-frame prompt, action,
+   sound). `script.json` is derived from it. No fact-check.
+2. **cast**: `cast/<id>.png`, a photoreal portrait per character (Z-Image), and `cast/<id>_voice.wav`, a voice
+   sample made with a Kokoro preset (`FILM_VOICES` maps voice types to presets).
+3. **voice**: each line in its speaker's voice (Chatterbox clones the character's sample; the narrator uses
+   `TTS_COMFY_REF_AUDIO`), then the character's effect (alien, robot, radio).
+4. **images**: each shot's first frame from FLUX.2 klein with the portraits of the characters in it as reference
+   images, so faces and clothes stay the same. **At most 2 characters per shot**: with 3, faces merged in tests.
+5. **storyboard**: approve or edit as usual.
+6. **motion**: dialogue shots lip-sync to the line (`MOTION_FILM_LIPSYNC_WORKFLOW`), action shots get LTX motion
+   with generated sound effects (`MOTION_FILM_ACTION_WORKFLOW`), quiet shots use parallax.
+7. **assemble**: the action shots' sound under the voices (`FILM_CLIP_AUDIO_DB`), the era grade (`FILM_GRADE`:
+   B&W or Technicolor, grain, vignette, gate weave), the film title on the first shot and the tagline on the last.
+
+**AI box models** (all in ComfyUI): Z-Image-Turbo (portraits), FLUX.2 klein 4B
+([flux-2-klein-4b-fp8.safetensors](https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-fp8/resolve/main/flux-2-klein-4b-fp8.safetensors)
+in `diffusion_models`, [flux2-vae.safetensors](https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors)
+in `vae`; it shares `qwen_3_4b.safetensors` with Z-Image), LTX-2.3 22B dev fp8 + distilled LoRA + spatial
+upscaler + Gemma 3 12B fp4 (the official LTX-2.3 templates), Chatterbox. Laptop: Kokoro for the voice samples.
+
+Workflows: `workflows/film_action_ltx23.json` (official "LTX-2.3 image to video" template, with sound) and
+`workflows/film_lipsync_ltx23.json` (official "LTX-2.3: Image Audio to Video"; run it once in ComfyUI, then
+`shorts comfy pull workflows/film_lipsync_ltx23.json` and mark `{{image}} {{audio}} {{prompt}} {{seed}}`...).
+Until the lip-sync workflow exists, dialogue shots use the action workflow (mouths move, not in sync).
+
+Timing on the 5070 Ti: portrait ~9 s, shot keyframe 4-9 s, LTX action shot ~80 s per 5 s clip.
+
+**YouTube**: realistic people and events made with AI need the "altered or synthetic content" label. The script
+writer is told never to depict real or famous people.
+
 ## 8. Quality gates
 
 **Script review** (stage `review`, after `script`): the LLM fact-checks every claim against **web search** results (§3.3), then scores

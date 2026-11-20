@@ -23,6 +23,8 @@
 | **Z-Image-Turbo** (current image default) | Apache-2.0 | ✅ | Checked on the model card 2026-11-17 |
 | **BiRefNet** (parallax cut-out, `Comfy-Org/BiRefNet`) | MIT | ✅ | Checked on the model card 2026-11-19 |
 | **LaMa** (parallax background fill, `Carve/LaMa-ONNX`) | Apache-2.0 | ✅ | Original LaMa (advimman/lama) is Apache-2.0 |
+| **FLUX.2 klein 4B** (film shots with character references, `FLUX.2-klein-4b-fp8`) | Apache-2.0 | ✅ | Checked 2026-11-20. Not the 9B (non-commercial) or FLUX.3 klein (own "kommunity" license) |
+| **ID-LoRA for LTX-2.3** (not used yet) | LTX-2 Community License | ✅ under US$10M revenue | Same terms as LTX |
 | Montserrat font | SIL OFL | ✅ | |
 | Music | per track | ⚠️ | YouTube Audio Library: some tracks require attribution in the description |
 | Your voice reference | — | ✅ if it's yours | Never clone someone's voice without written consent |
