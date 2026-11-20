@@ -409,14 +409,16 @@ def motion_prompt(film: FilmScript, index: int) -> str:
         return ("The person faces the camera with the head up and speaks the line, lips clearly moving in sync, "
                 "natural small gestures and expressions, the camera holds steady. "
                 f"Sound: {s.sound.rstrip('. ')}.")
-    action = _FADES_AWAY.sub("recedes into the distance", _FADE.sub("", action)).strip(" ,.")  # LTX obeys a fade literally: black, then the next shot
-    action = (action[:1].upper() + action[1:]) or "Subtle natural movement, a slow camera push-in"
+    # LTX obeys a fade literally: black, then the next shot
+    action = _FADE.sub("", _FADES_AWAY.sub("recedes into the distance", action)).strip(" ,.")
+    action = action or "Subtle natural movement, a slow camera push-in"
     if _TEXT_WORDS.search(action):
         action = "The scene holds; subtle natural movement, a slow camera push-in"
     names = {c.id: c.name for c in film.cast}
     for cid in names:  # ids written in capitals (ALIEN, HERO) -> neutral words
-        action = re.sub(rf"\b(?:the )?{re.escape(cid.upper())}\b",
+        action = re.sub(rf"\b(?:[Tt]he )?{re.escape(cid.upper())}\b",
                         "the alien" if "alien" in cid.lower() else "the person", action)
+    action = action[:1].upper() + action[1:]
     calm = " Subtle, natural movement only: breathing, blinking, small gestures, a slow camera move." \
         if s.kind == "quiet" else ""
     return f"{action.rstrip('. ')}.{calm} Sound: {s.sound.rstrip('. ')}."

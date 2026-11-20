@@ -154,7 +154,7 @@ def test_motion_prompt_has_no_names_or_text_actions(tmp_path):
     f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
     f.shots[0].action = "HERO waves at ALIEN"
     p = film.motion_prompt(f, 0)
-    assert "Dr. Carter" not in p and "HERO" not in p and "the person waves at the alien" in p
+    assert "Dr. Carter" not in p and "HERO" not in p and "the person waves at the alien" in p.lower()
     f.shots[3].action = "Text fades in, holds, fades out."  # a quiet shot
     assert "Text fades" not in film.motion_prompt(f, 3) and "subtle natural movement" in film.motion_prompt(f, 3)
 
