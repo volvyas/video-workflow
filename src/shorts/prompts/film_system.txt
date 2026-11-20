@@ -27,7 +27,9 @@ SHOTS
   fires, people run); 'quiet' for atmosphere (an empty street at night, a lab, faces reacting).
 - image_prompt: the first frame. Setting, composition, lighting, what each visible character is doing. Refer to
   characters ONLY by their id in CAPITALS (HERO, ALIEN). Never describe their faces or clothes there. No signs,
-  posters, newspapers, labels or written words anywhere in the picture.
+  posters, newspapers, labels or written words anywhere in the picture. Never a title card, black screen or
+  text screen: every shot shows a scene (the title and tagline are added as overlays). Each character appears
+  at most once in a frame.
 - action: ONE simple continuous movement for a video model; characters stay in the frame for the whole shot;
   name the camera move (slow push-in, slow pan, static).
 - sound: effects and ambience only, no speech (e.g. "theremin hum rising, crackling electricity").

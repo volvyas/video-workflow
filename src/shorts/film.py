@@ -286,20 +286,32 @@ def shot_prompt(film: FilmScript, index: int) -> tuple[str, list[str]]:
     return f"{text}.{keep} {LOOK_PROMPT}.", refs
 
 
+def render_shot(ctx: Context, run: Run, film: FilmScript, i: int, out: Path, seed: int) -> Path:
+    """The first frame of shot i, built from the portraits of the characters in it."""
+    prompt, refs = shot_prompt(film, i)
+    log.info("[%s] shot %d/%d (%s)", run.id, i + 1, len(film.shots), ", ".join(refs) or "no characters")
+    gen = ctx.provider("image", ctx.app.film_image_provider)
+    return gen.generate(prompt=prompt, negative=NEGATIVE, width=ctx.app.image_width, height=ctx.app.image_height,
+                        seed=seed, out_path=out, refs=tuple(portrait(run, r) for r in refs))
+
+
+def set_shot_prompt(run: Run, i: int, prompt: str) -> None:
+    """Storyboard edit of a shot's first-frame prompt (kept in film.json and script.json)."""
+    film = load(run)
+    film.shots[i].image_prompt = prompt
+    run.write_json("film.json", film)
+    run.write_json("script.json", to_script(film))
+
+
 def make_shots(ctx: Context, run: Run, only: set[int] | None = None) -> None:
     film = load(run)
-    gen = ctx.provider("image", ctx.app.film_image_provider)
-    d = run.sub("images")
-    d.mkdir(parents=True, exist_ok=True)
+    run.sub("images").mkdir(parents=True, exist_ok=True)
     for i in range(len(film.shots)):
         out = run.scene_file("images", i, "png")
         if out.exists() and not (only and i in only):
             continue
-        prompt, refs = shot_prompt(film, i)
-        log.info("[%s] shot %d/%d (%s)", run.id, i + 1, len(film.shots), ", ".join(refs) or "no characters")
-        gen.generate(prompt=prompt, negative=NEGATIVE, width=ctx.app.image_width, height=ctx.app.image_height,
-                     seed=run.manifest.seed + i, out_path=out, refs=tuple(portrait(run, r) for r in refs))
-    gen.unload()
+        render_shot(ctx, run, film, i, out, run.manifest.seed + i)
+    ctx.provider("image", ctx.app.film_image_provider).unload()
 
 
 # ------------------------------------------------------------ motion

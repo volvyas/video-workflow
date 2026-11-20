@@ -94,3 +94,17 @@ def test_grade_filters_are_valid(tmp_path):
         ffmpeg.run(["-i", src, "-vf", film.grade_filter(look) + ",scale=216:384", out])
         assert ffmpeg.duration(out) == pytest.approx(1.0, abs=0.15)
     assert json.loads(json.dumps(film.LOOKS))
+
+
+def test_reroll_of_a_film_shot_uses_the_cast(tmp_path):
+    ctx = make_ctx(tmp_path, storyboard_approval="true", **FILM)
+    run = film.create(ctx, "a robot visits a diner")
+    pipeline.execute(ctx, [run])
+    seen = []
+    gen = ctx.provider("image", "mock")
+    orig = gen.generate
+    gen.generate = lambda **kw: (seen.append(kw), orig(**kw))[1]
+    storyboard.reroll(ctx, run, 2, prompt="ALIEN and HERO shake hands at the counter")
+    assert film.load(run).shots[2].image_prompt == "ALIEN and HERO shake hands at the counter"
+    assert run.script().scenes[2].image_prompt == "ALIEN and HERO shake hands at the counter"
+    assert [p.name for p in seen[-1]["refs"]] == ["alien.png", "hero.png"]

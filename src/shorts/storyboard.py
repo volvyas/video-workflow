@@ -89,18 +89,25 @@ def _keep_as_candidate(run: Run, i: int) -> None:
 
 def reroll(ctx: Context, run: Run, i: int, prompt: str | None = None, seed: int | None = None) -> Path:
     """New image for scene i (optionally with a new scene prompt). The old one is kept as a candidate."""
+    from shorts import film
     from shorts.stages.visuals import image_prompt
 
     script = run.script()
     scene = script.scenes[i]
     if prompt is not None and prompt.strip() and prompt.strip() != scene.image_prompt:
         scene.image_prompt = prompt.strip()
-        run.write_json("script.json", script)
+        if film.is_film(run):
+            film.set_shot_prompt(run, i, scene.image_prompt)
+        else:
+            run.write_json("script.json", script)
     seed = seed if seed is not None else random.randint(0, 2**31 - 1)
     tmp = run.sub("images", "candidates", f"scene_{i + 1:02d}_new.png")
     app = ctx.app
-    ctx.image().generate(prompt=image_prompt(app, script, scene), negative=app.negative_prompt,
-                         width=app.image_width, height=app.image_height, seed=seed, out_path=tmp)
+    if film.is_film(run):  # films: from the cast portraits
+        film.render_shot(ctx, run, film.load(run), i, tmp, seed)
+    else:
+        ctx.image().generate(prompt=image_prompt(app, script, scene), negative=app.negative_prompt,
+                             width=app.image_width, height=app.image_height, seed=seed, out_path=tmp)
     _keep_as_candidate(run, i)
     tmp.replace(_scene_image(run, i))
     _drop_clip(run, i)
