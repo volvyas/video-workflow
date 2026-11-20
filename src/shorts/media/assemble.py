@@ -204,6 +204,15 @@ def assemble(app: AppSettings, run: Run, clips: list[Path], *, out: Path | None 
                          f"afade=t=out:st={max(0.0, dur - 0.3):.3f}:d=0.3,"
                          f"volume={10 ** (gain_db / 20):.4f},adelay=delays={round(start * 1000)}:all=1[c{k}]")
             mix.append(f"[c{k}]")
+    if is_film and len(mix) > 1:  # music, shot sounds and hits form one bed, all ducked under the voices
+        if music:  # drop the music-only ducking: the whole bed is ducked instead
+            parts.remove("[m][key]sidechaincompress=threshold=0.03:ratio=6:attack=15:release=350[duck]")
+        else:
+            parts[0] = "[1:a]aresample=48000,asplit=2[voice][key]"
+        bed = [("[m]" if m == "[duck]" else m) for m in mix[1:]]
+        parts.append(f"{''.join(bed)}amix=inputs={len(bed)}:duration=longest:normalize=0[bed]")
+        parts.append("[bed][key]sidechaincompress=threshold=0.02:ratio=8:attack=10:release=400[bduck]")
+        mix = ["[voice]", "[bduck]"]
     if len(mix) > 1:
         parts.append(f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:normalize=0,{loud}[a]")
     else:

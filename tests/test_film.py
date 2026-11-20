@@ -332,3 +332,14 @@ def test_fade_to_black_is_detected(tmp_path):
     ffmpeg.run(["-f", "lavfi", "-i", "color=c=gray:s=288x512:d=3:r=25", "-c:v", "libx264", "-pix_fmt", "yuv420p", clip])
     ffmpeg.run(["-i", clip, "-vf", "fade=t=out:st=2:d=0.8", "-c:v", "libx264", "-pix_fmt", "yuv420p", fade])
     assert not fades_out(clip) and fades_out(fade)
+
+
+def test_motion_prompt_never_asks_for_a_fade(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    f.shots[1].kind = "action"
+    f.shots[1].action = "Slow fade to black as the ALIEN disappears into the horizon."
+    p = film.motion_prompt(f, 1)
+    assert "fade" not in p.lower() and p.startswith("The alien disappears into the horizon")
+    f.shots[1].action = "The town fades out."
+    assert film.motion_prompt(f, 1).startswith("The town recedes into the distance")
