@@ -414,10 +414,8 @@ def motion_prompt(film: FilmScript, index: int) -> str:
     action = action or "Subtle natural movement, a slow camera push-in"
     if _TEXT_WORDS.search(action):
         action = "The scene holds; subtle natural movement, a slow camera push-in"
-    names = {c.id: c.name for c in film.cast}
-    for cid in names:  # ids written in capitals (ALIEN, HERO) -> neutral words
-        action = re.sub(rf"\b(?:[Tt]he )?{re.escape(cid.upper())}\b",
-                        "the alien" if "alien" in cid.lower() else "the person", action)
+    for c in film.cast:  # ids written in capitals (ALIEN, HERO) -> plain nouns (names get drawn as on-screen text)
+        action = re.sub(rf"\b(?:[Tt]he )?{re.escape(c.id.upper())}\b", _noun(c), action)
     action = action[:1].upper() + action[1:]
     calm = " Subtle, natural movement only: breathing, blinking, small gestures, a slow camera move." \
         if s.kind == "quiet" else ""
@@ -442,6 +440,16 @@ def _who(film: FilmScript, cid: str) -> str:
     if c.voice == "creature":
         return "the creature"
     return "the man"
+
+
+def _noun(c) -> str:
+    """How the video prompt calls a cast member: creatures and aliens by what they are ('the ant', 'the alien'),
+    people as 'the man' / 'the woman' (a creature called 'the person' became a man in the shot)."""
+    if "alien" in c.id.lower():
+        return "the alien"
+    if c.voice == "creature" or c.voice_effect in ("alien", "robot"):
+        return "the " + c.id.lower().replace("_", " ")
+    return {"woman": "the woman", "woman_british": "the woman", "child": "the child"}.get(c.voice, "the man")
 
 
 def talk_prompt(film: FilmScript, index: int) -> str:
