@@ -30,7 +30,7 @@ def test_film_end_to_end(tmp_path):
     assert film.voice_sample(run, "hero").exists()
     # voices: the alien line got the alien effect (pitched down = a longer file than the plain voice would be)
     assert film.voice_for(run, 2) == (film.voice_sample(run, "alien"), "alien")
-    assert film.voice_for(run, 0) == (None, "none")
+    assert film.voice_for(run, 0) == (film.voice_sample(run, "narrator"), "announcer")  # the deep trailer voice
     # motion: quiet -> parallax, others -> the film provider; action shots keep their sound
     used = run.stage("motion").notes["providers"]
     assert used["4"].startswith("parallax") and used["1"].startswith("mock")
@@ -79,7 +79,7 @@ def test_revoicing_a_film_line_redoes_its_clip(tmp_path):
     assert not (run.path / "clips").exists()  # lip-synced clips depend on the voice in films
 
 
-@pytest.mark.parametrize("effect", ["alien", "robot", "radio"])
+@pytest.mark.parametrize("effect", ["alien", "robot", "radio", "announcer"])
 def test_voice_effects_render(tmp_path, effect):
     wav = tmp_path / "v.wav"
     ffmpeg.run(["-f", "lavfi", "-i", "sine=frequency=200:duration=1", "-ac", "1", wav])
@@ -121,3 +121,13 @@ def test_damage_overlay_is_cached_and_transparent(tmp_path):
                          capture_output=True).stdout
     a = np.frombuffer(raw, np.uint8).reshape(-1, 192, 108, 4)
     assert len(a) == 20 and (a[..., 3] == 0).mean() > 0.95  # mostly clear: damage is sparse
+
+
+def test_film_captions_title_and_subtitles(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    run = film.create(ctx, "a robot visits a diner")
+    pipeline.execute(ctx, [run])
+    ass = (run.path / "captions.ass").read_text()
+    assert "Style: Title,Ultra," in ass and "THEY CAME FROM BEYOND!" in ass and "COMING SOON" in ass
+    assert ",Sub,,0,0,0,,{\\i1}" in ass  # narrator lines in italics
+    assert "\\c&H" not in ass.split("[Events]")[1].split("Title")[0]  # no karaoke word highlighting

@@ -56,6 +56,10 @@ VOICE_EFFECTS = {
     "robot": "afftfilt=real='hypot(re,im)*cos(0)':imag='hypot(re,im)*sin(0)':win_size=512:overlap=0.75,"
              "aecho=0.8:0.6:12:0.4",
     "radio": "highpass=f=350,lowpass=f=3200,acompressor=threshold=0.1:ratio=6,volume=1.6",
+    # the 1950s trailer announcer: lower pitch at the same pace, warm low end, period bandwidth, a little room
+    "announcer": "aresample=24000,asetrate=24000*0.9,aresample=24000,atempo=1.1111,highpass=f=70,"
+                 "equalizer=f=140:t=q:w=1:g=4,equalizer=f=3000:t=q:w=1.5:g=2,lowpass=f=7000,"
+                 "acompressor=threshold=0.125:ratio=3:attack=10:release=200,aecho=0.8:0.4:45:0.12",
 }
 
 
@@ -221,6 +225,10 @@ def make_cast(ctx: Context, run: Run) -> None:
                          height=ctx.app.film_portrait_height, seed=run.manifest.seed + 100 + k, out_path=out)
     ctx.unload("image")
     voices = _voice_map(ctx)
+    narrator = voice_sample(run, "narrator")
+    if ctx.app.film_narrator_voice and not narrator.exists():
+        log.info("[%s] cast: narrator voice sample (%s)", run.id, ctx.app.film_narrator_voice)
+        _kokoro_sample(ctx, ctx.app.film_narrator_voice, ctx.app.film_voice_sample, narrator)
     for c in film.cast:
         out = voice_sample(run, c.id)
         if out.exists():
@@ -250,15 +258,16 @@ def _kokoro_sample(ctx: Context, preset: str, text: str, out: Path) -> None:
         k.unload()
 
 
-def voice_for(run: Run, index: int) -> tuple[Path | None, str]:
+def voice_for(run: Run, index: int, narrator_effect: str = "announcer") -> tuple[Path | None, str]:
     """(voice sample to clone or None for the default voice, voice effect) for scene `index` of a film run."""
     film = load(run)
     if index >= len(film.shots):
         return None, "none"
     s = film.shots[index]
     member = next((c for c in film.cast if c.id == s.speaker), None)
-    if member is None:
-        return None, "none"
+    if member is None:  # the narrator: the deep announcer sample if the cast stage made one
+        sample = voice_sample(run, "narrator")
+        return (sample if sample.exists() else None), narrator_effect
     sample = voice_sample(run, member.id)
     return (sample if sample.exists() else None), member.voice_effect
 

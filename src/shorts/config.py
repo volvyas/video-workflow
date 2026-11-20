@@ -60,6 +60,13 @@ class AppSettings(BaseModel):
     film_min_shot_seconds: float = 4.0  # short lines are followed by silence up to this shot length
     film_clip_audio_db: float = -10.0  # LTX sound of action shots, relative to the voices (dB)
     film_grade: bool = True  # era look: B&W or Technicolor grade, grain, gate weave
+    film_narrator_voice: str = "am_onyx"  # Kokoro preset for the narrator's sample (deep); "" = the default TTS voice
+    film_narrator_effect: str = "announcer"  # deeper, warm, period bandwidth (none | announcer | radio)
+    film_title_font: str = "Ultra"  # period title card (assets/fonts/Ultra-Regular.ttf)
+    film_title_size: int = 132
+    film_title_seconds: float = 2.8  # how long the title card stays over the opening shot
+    film_sub_font: str = "Libre Baskerville"  # period subtitles; narrator in italics
+    film_sub_margin: int = 300
     film_damage: float = 1.0  # print damage overlay: white scratches, gray dust (0 = off, 2 = twice as much)
     # voice type -> Kokoro preset used to make that character's voice sample (Chatterbox then clones it)
     film_voices: str = ("man_deep=am_onyx,man_young=am_puck,man_british=bm_george,woman=af_bella,"

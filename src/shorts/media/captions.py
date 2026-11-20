@@ -92,3 +92,62 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     f"Dialogue: 1,{ass_time(t.start)},{ass_time(t.start + t.slot)},Overlay,,0,0,0,,{fade}{text.upper()}"
                 )
     return header + "\n".join(lines) + "\n"
+
+
+def build_film_ass(app: AppSettings, words: list[WordTiming], timings: list[SceneTiming], lines: list[tuple[str, bool]],
+                   title: str, tagline: str, look: str) -> str:
+    """Film captions in the period style: a big title card over the opening shot, the tagline over the last shot,
+    and plain white subtitles (narrator in italics) instead of the karaoke captions.
+
+    `lines`: (spoken text, is_narrator) per shot."""
+    W, H = app.video_width, app.video_height
+    k = W / 1080
+    bw = look == "black_and_white"
+    title_fill = ass_color("#F2F2F2" if bw else "#FFC21A")
+    title_edge = ass_color("#111111" if bw else "#B3170F")
+    shadow = ass_color("#000000", 0x40)
+    white, black = ass_color("#FFFFFF"), ass_color("#000000")
+    sub_size, title_size, tag_size = round(54 * k), round(app.film_title_size * k), round(76 * k)
+    header = f"""[Script Info]
+ScriptType: v4.00+
+PlayResX: {W}
+PlayResY: {H}
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Sub,{app.film_sub_font},{sub_size},{white},{white},{black},&H64000000,0,0,0,0,100,100,0,0,1,{round(3 * k)},{round(2 * k)},2,{round(90 * k)},{round(90 * k)},{round(app.film_sub_margin * k)},1
+Style: Title,{app.film_title_font},{title_size},{title_fill},{title_fill},{title_edge},{shadow},0,0,0,0,100,100,{round(2 * k)},0,1,{round(9 * k)},{round(10 * k)},5,{round(60 * k)},{round(60 * k)},0,1
+Style: Tagline,{app.film_title_font},{tag_size},{title_fill},{title_fill},{title_edge},{shadow},0,0,0,0,100,100,{round(2 * k)},0,1,{round(6 * k)},{round(7 * k)},8,{round(70 * k)},{round(70 * k)},{round(330 * k)},1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    events: list[str] = []
+    for (text, narrator), t in zip(lines, timings):
+        shot_words = [w for w in words if t.start - 0.05 <= w.start < t.start + t.duration + 0.05]
+        chunks: list[list[WordTiming]] = []
+        for w in shot_words:  # subtitle chunks of up to 7 words, broken after sentence ends
+            if not chunks or len(chunks[-1]) >= 7 or chunks[-1][-1].word[-1:] in ".!?":
+                chunks.append([])
+            chunks[-1].append(w)
+        if not chunks and text.strip():
+            chunks_text = [(t.start, t.start + t.duration, text.strip())]
+        else:
+            chunks_text = [(c[0].start, c[-1].end + 0.35, " ".join(w.word for w in c)) for c in chunks]
+        for start, end, sub in chunks_text:
+            style = r"{\i1}" if narrator else ""
+            events.append(f"Dialogue: 0,{ass_time(start)},{ass_time(min(end, t.start + t.slot))},Sub,,0,0,0,,"
+                          f"{style}{_clean(sub)}")
+    if timings and title.strip():
+        t0 = timings[0]
+        end = min(t0.slot, app.film_title_seconds)
+        grow = r"{\fad(250,400)\fscx92\fscy92\t(0," + str(round(end * 1000)) + r",\fscx104\fscy104)}"
+        events.append(f"Dialogue: 2,{ass_time(t0.start)},{ass_time(t0.start + end)},Title,,0,0,0,,"
+                      f"{grow}{_clean(title.strip().upper())}")
+    if timings and tagline.strip():
+        tl = timings[-1]
+        events.append(f"Dialogue: 2,{ass_time(tl.start + 0.3)},{ass_time(tl.start + tl.slot)},Tagline,,0,0,0,,"
+                      r"{\fad(400,300)}" + _clean(tagline.strip().upper()))
+    return header + "\n".join(events) + "\n"

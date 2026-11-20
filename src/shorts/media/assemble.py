@@ -143,7 +143,17 @@ def assemble(app: AppSettings, run: Run, clips: list[Path], *, out: Path | None 
     vf = f"[0:v]{grade}null[v]"
     if app.captions_enabled:
         ass_path = run.path / "captions.ass"
-        ass_path.write_text(build_ass(app, run.words(), script.scenes, timings), encoding="utf-8")
+        if is_film:  # period title card, tagline and plain subtitles
+            from shorts import film
+
+            f = film.load(run)
+            from shorts.media.captions import build_film_ass
+
+            text = build_film_ass(app, run.words(), timings, [(s.line, s.speaker == "narrator") for s in f.shots],
+                                  f.film_title, f.tagline, f.look)
+        else:
+            text = build_ass(app, run.words(), script.scenes, timings)
+        ass_path.write_text(text, encoding="utf-8")
         sub = f"subtitles='{_filter_escape(ass_path.resolve())}'"
         if app.caption_fonts_dir and Path(app.caption_fonts_dir).is_dir():
             sub += f":fontsdir='{_filter_escape(Path(app.caption_fonts_dir).resolve())}'"

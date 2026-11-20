@@ -27,7 +27,7 @@ def synthesize(ctx: Context, run: Run, only: set[int] | None = None) -> list[Sce
         if not out.exists() or (only is not None and i in only):
             log.info(f"[{run.id}] voice scene {i + 1}/{len(script.scenes)}")
             if is_film:  # each line in its speaker's voice, with the character's voice effect
-                sample, effect = film.voice_for(run, i)
+                sample, effect = film.voice_for(run, i, ctx.app.film_narrator_effect)
                 tts.synthesize(scene.narration.strip(), out, voice=sample)
                 dur = film.apply_voice_effect(out, effect)
             else:
