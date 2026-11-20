@@ -47,6 +47,9 @@ LOOK_PROMPT = ("1950s science fiction movie still, photorealistic, Technicolor c
                f"{PRACTICAL}, vertical 9:16 frame, no text, no letters, no signs")
 PORTRAIT = ("1950s science fiction film still, photorealistic, {look}, upper body, facing the camera, plain grey "
             "studio backdrop, Technicolor color film, 35mm, fine film grain, soft studio key light")
+CREATURE_PORTRAIT = ("1950s science fiction film still, photorealistic, {look}, the whole body seen from the side in "
+                     "its natural stance (an insect or animal low on its legs, body level), plain grey studio "
+                     "backdrop, Technicolor color film, 35mm, fine film grain, soft studio key light")
 NEGATIVE = ("cartoon, illustration, painting, 3d render, cgi, anime, text, letters, watermark, deformed, "
             "extra fingers, bad anatomy, modern clothes")
 
@@ -258,7 +261,8 @@ def make_cast(ctx: Context, run: Run) -> None:
         out = portrait(run, c.id)
         if not out.exists():
             log.info("[%s] cast: portrait of %s", run.id, c.id)
-            img.generate(prompt=PORTRAIT.format(look=c.look), negative=NEGATIVE, width=ctx.app.film_portrait_width,
+            img.generate(prompt=(CREATURE_PORTRAIT if _is_creature(c) else PORTRAIT).format(look=c.look),
+                         negative=NEGATIVE, width=ctx.app.film_portrait_width,
                          height=ctx.app.film_portrait_height, seed=run.manifest.seed + 100 + k, out_path=out)
     ctx.unload("image")
     voices = _voice_map(ctx)
@@ -440,6 +444,11 @@ def _who(film: FilmScript, cid: str) -> str:
     if c.voice == "creature":
         return "the creature"
     return "the man"
+
+
+def _is_creature(c) -> bool:
+    """A monster, animal or robot (not a person or a humanoid alien): drawn and named by what it is."""
+    return c.voice == "creature" and "alien" not in c.id.lower()
 
 
 def _noun(c) -> str:
