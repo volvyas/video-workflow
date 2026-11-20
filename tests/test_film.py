@@ -178,3 +178,19 @@ def test_dialogue_shots_always_ask_for_talking(tmp_path):
     f.shots[1].action = "HERO adjusts his hat brim"  # shot 2 is a dialogue shot in the mock
     p = film.motion_prompt(f, 1)
     assert "hat" not in p and "lips clearly moving" in p
+
+
+def test_dialogue_shots_speak_their_line(tmp_path):
+    ctx = make_ctx(tmp_path, motion_mock_speaks="true", film_voice_convert="false", **FILM)
+    run = film.create(ctx, "a robot visits a diner")
+    assert pipeline.execute(ctx, [run])[run.id] == "ok"
+    f = film.load(run)
+    dialogue = [i for i, s in enumerate(f.shots) if s.kind == "dialogue"]
+    notes = run.stage("motion").notes
+    assert sorted(int(k) - 1 for k in notes["spoken"]) == dialogue
+    for i in dialogue:  # the line audio now comes from the clip (the mock's tone), long enough for the words
+        assert ffmpeg.duration(run.scene_file("audio", i, "wav")) >= len(f.shots[i].line.split()) / 2.4 + 1.5
+        assert run.timings()[i].duration == pytest.approx(ffmpeg.duration(run.scene_file("audio", i, "wav")), abs=0.05)
+    assert not any(notes["sound"][str(i + 1)] for i in dialogue)  # not mixed twice
+    p = film.talk_prompt(f, dialogue[0])
+    assert f'says in a deep, calm voice: "{f.shots[dialogue[0]].line}"' in p and "HERO" not in p

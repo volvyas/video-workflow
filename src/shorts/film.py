@@ -360,6 +360,65 @@ def motion_prompt(film: FilmScript, index: int) -> str:
     return f"{action.rstrip('. ')}.{calm} Sound: {s.sound.rstrip('. ')}. No text on screen."
 
 
+VOICE_DESC = {
+    "man_deep": "in a deep, calm voice", "man_young": "in a young man's voice", "man_british": "in a crisp voice",
+    "woman": "in a clear woman's voice", "woman_british": "in a crisp woman's voice", "child": "in a child's voice",
+    "creature": "in a slow, strange, rasping voice",
+}
+
+
+def _who(film: FilmScript, cid: str) -> str:
+    c = next((m for m in film.cast if m.id == cid), None)
+    if c is None:
+        return "the person"
+    if c.voice.startswith("woman"):
+        return "the woman"
+    if c.voice == "child":
+        return "the child"
+    if c.voice == "creature":
+        return "the creature"
+    return "the man"
+
+
+def talk_prompt(film: FilmScript, index: int) -> str:
+    """Dialogue shots: LTX acts and speaks the line itself (natural face and body), from the first frame.
+    The voice is converted to the character's cast voice afterwards, keeping the timing."""
+    s = film.shots[index]
+    scene = s.image_prompt
+    for c in film.cast:
+        scene = re.sub(rf"\b(?:the )?{re.escape(c.id.upper())}\b", _who(film, c.id), scene)
+    speaker = _who(film, s.speaker)
+    voice = VOICE_DESC.get(next((c.voice for c in film.cast if c.id == s.speaker), ""), "")
+    line = s.line.replace('"', "'")
+    return (f"{scene.rstrip('. ')}. {speaker[0].upper() + speaker[1:]} looks ahead with the head up and says "
+            f"{voice}: \"{line}\" Natural facial expressions and small gestures while speaking, lips moving with the "
+            f"words. The camera holds steady. Sound: {s.sound.rstrip('. ')}. No text on screen.")
+
+
+def speech_from_clip(ctx: Context, run: Run, i: int, clip: Path) -> float:
+    """The line as LTX spoke it in the clip, converted to the character's cast voice (same timing, so the lips
+    stay in sync) plus the character's voice effect; it replaces the scene's line audio. Returns its duration."""
+    sample, effect = voice_for(run, i, ctx.app.film_narrator_effect)
+    out = run.scene_file("audio", i, "wav")
+    raw = out.with_name(out.stem + "_ltx.wav")
+    ffmpeg.run(["-i", clip, "-vn", "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", raw])
+    if sample is not None and ctx.app.film_voice_convert:
+        from shorts.comfy import template
+        from shorts.comfy.client import ComfyClient
+
+        app = ctx.app
+        c = ComfyClient(app.comfy_url, app.comfy_timeout, app.comfy_poll_interval)
+        wf = template.fill(template.load(app.film_vc_workflow), {
+            "source": c.upload_image(raw), "target": c.upload_image(sample), "filename_prefix": "shorts/vc"})
+        got = c.run(wf, out.with_name(out.stem + "_vc.flac"), kind="audio")
+        ffmpeg.run(["-i", got, "-ac", "1", "-c:a", "pcm_s16le", out])
+        got.unlink(missing_ok=True)
+        raw.unlink(missing_ok=True)
+    else:
+        raw.replace(out)
+    return apply_voice_effect(out, effect)
+
+
 def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dict[str, str]:
     from shorts.stages.visuals import scene_accents, scene_file
 
@@ -370,6 +429,7 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
     used: dict[str, str] = {}
     errors: dict[str, str] = {}
     sound: dict[str, bool] = {}
+    spoken: dict[str, bool] = {}
     for i, (scene, t) in enumerate(zip(script.scenes, timings)):
         existing = scene_file(run, "clips", i)
         if existing and not (only and i in only):
@@ -381,16 +441,24 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
         choice = run.stage("approve").notes.get("motion", {}).get(str(i + 1)) or default_motion(film, i)
         chain = [p for p in {"ai": [primary, secondary], "parallax": [secondary]}.get(choice, []) + [fallback] if p]
         shot = film.shots[i]
-        audio = run.scene_file("audio", i, "wav") if shot.kind == "dialogue" else None
         out = run.scene_file("clips", i, "mp4")
         for p in dict.fromkeys(chain):
             try:
                 log.info("[%s] motion %d/%d via %s (%s)", run.id, i + 1, len(film.shots), p.describe(), shot.kind)
-                p.animate(image=run.scene_file("images", i, "png"), prompt=motion_prompt(film, i),
-                          camera=scene.camera, duration=t.slot, seed=run.manifest.seed + i, out_path=out,
-                          accents=scene_accents(run, scene, t.start, t.duration), audio=audio)
+                talking = shot.kind == "dialogue" and getattr(p, "speaks", False)
+                if talking:  # LTX acts and speaks the line; long enough for the words plus a breath
+                    need = max(t.slot, len(shot.line.split()) / 2.4 + 1.8)
+                    p.animate(image=run.scene_file("images", i, "png"), prompt=talk_prompt(film, i),
+                              camera=scene.camera, duration=need, seed=run.manifest.seed + i, out_path=out,
+                              speech=True)
+                    speech_from_clip(ctx, run, i, out)
+                    spoken[str(i + 1)] = True
+                else:
+                    p.animate(image=run.scene_file("images", i, "png"), prompt=motion_prompt(film, i),
+                              camera=scene.camera, duration=t.slot, seed=run.manifest.seed + i, out_path=out,
+                              accents=scene_accents(run, scene, t.start, t.duration))
                 used[str(i + 1)] = p.describe()
-                sound[str(i + 1)] = p is primary and shot.kind != "dialogue"  # lip sync audio = our voice line
+                sound[str(i + 1)] = p is primary and shot.kind != "dialogue"  # dialogue audio is in the voice track
                 break
             except Exception as e:  # noqa: BLE001 - try the next provider
                 log.warning("motion shot %d failed with %s: %s", i + 1, p.describe(), e)
@@ -398,6 +466,12 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
         else:
             raise RuntimeError(f"all motion providers failed for shot {i + 1}: {errors.get(str(i + 1))}")
     notes.update({"providers": used, "errors": errors, "sound": sound})
+    if spoken:  # the spoken lines replaced their scene audio: re-time the shots and re-align the captions
+        from shorts.stages import align, voice
+
+        notes.setdefault("spoken", {}).update(spoken)
+        voice.synthesize(ctx, run)
+        align.align(ctx, run)
     return used
 
 

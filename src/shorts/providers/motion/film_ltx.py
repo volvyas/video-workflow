@@ -46,6 +46,8 @@ class FilmLTX(MotionProvider):
         super().__init__(settings, app)
         self._client = ComfyClient(app.comfy_url, app.comfy_timeout, app.comfy_poll_interval)
 
+    speaks = True  # can generate a shot where the character speaks the line (prompt with the quoted line)
+
     def describe(self) -> str:
         return "film_ltx"
 
@@ -54,7 +56,7 @@ class FilmLTX(MotionProvider):
         return self.settings.lipsync_workflow.exists()
 
     def animate(self, *, image: Path, prompt: str, camera: str, duration: float, seed: int, out_path: Path,
-                accents: tuple[float, ...] = (), audio: Path | None = None) -> Path:
+                accents: tuple[float, ...] = (), audio: Path | None = None, speech: bool = False) -> Path:
         s = self.settings
         want = duration + s.lead_in
         seconds = max(1, min(s.max_seconds, math.ceil(want)))
@@ -69,6 +71,9 @@ class FilmLTX(MotionProvider):
             padded.unlink(missing_ok=True)
             values["seconds"] = round(min(want, s.max_seconds), 2)  # exact shot length (a float input)
             values["prompt"] = f"{s.style}. {prompt} The person speaks the words, lip sync, natural facial expression."
+        elif speech:  # the prompt quotes the line: LTX acts and speaks it
+            wf = template.load(s.action_workflow)
+            values["prompt"] = f"{s.style}. {prompt}"
         else:
             wf = template.load(s.action_workflow)
             talk = " The person talks, mouth moving." if audio is not None else ""

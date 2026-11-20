@@ -854,7 +854,7 @@
   },
   "320:328": {
     "inputs": {
-      "value": false
+      "value": "{{enhance}}"
     },
     "class_type": "PrimitiveBoolean",
     "_meta": {

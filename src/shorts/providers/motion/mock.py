@@ -11,6 +11,7 @@ from shorts.providers.base import MotionProvider, ProviderError, ProviderSetting
 class MockMotionSettings(ProviderSettings):
     fail: bool = False  # simulate a failing provider to test fallback
     audio: bool = False  # add a tone track (like LTX's generated sound)
+    speaks: bool = False  # act like a model that can speak the line (films)
 
 
 class MockMotion(MotionProvider):
@@ -19,8 +20,12 @@ class MockMotion(MotionProvider):
     Settings = MockMotionSettings
     settings: MockMotionSettings
 
+    @property
+    def speaks(self) -> bool:
+        return self.settings.speaks
+
     def animate(self, *, image: Path, prompt: str, camera: str, duration: float, seed: int, out_path: Path,
-                accents: tuple[float, ...] = (), audio: Path | None = None) -> Path:
+                accents: tuple[float, ...] = (), audio: Path | None = None, speech: bool = False) -> Path:
         if self.settings.fail:
             raise ProviderError("mock motion failure (MOTION_MOCK_FAIL=true)")
         tone = ["-f", "lavfi", "-i", f"sine=frequency=220:duration={duration:.3f}"] if self.settings.audio else []
