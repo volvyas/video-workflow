@@ -2,7 +2,8 @@
 
 Video models trained on subtitled films (LTX-2.3 and 2.5 do it in talking shots) sometimes print the spoken line
 as white text in the lower part of the frame. Text shows up as a row of tiny bright blobs (letters) in that band,
-which glare, sparkle and embers don't make; and letters are white, flames orange.
+which glare, sparkle and embers don't make; letters are white (flames are orange) and stand on a darker picture
+(bright sand broken by footprints is mostly white).
 """
 
 from __future__ import annotations
@@ -39,7 +40,10 @@ def _row_of_letters(band: np.ndarray) -> int:
     best = 0
     for y in np.unique(np.round(cy)):
         on = np.abs(cy - y) <= 7
-        if on.sum() > best and np.ptp(cx[on]) >= band.shape[1] / 4:
+        if on.sum() <= best or np.ptp(cx[on]) < band.shape[1] / 4:
+            continue
+        line = band[max(0, int(y) - 7):int(y) + 8, int(cx[on].min()):int(cx[on].max()) + 1]
+        if line.mean() < 0.4:  # letters on a darker picture; bright sand or sky is mostly white
             best = int(on.sum())
     return best
 
@@ -50,7 +54,13 @@ MIN_FRAMES = 12  # about half a second: subtitles stay up 1 s or more (65-117 fr
 def text_frames(path: Path) -> int:
     """How many frames carry burned-in text: at least 8 letter blobs on one line. Below MIN_FRAMES the clip counts
     as clean (0)."""
-    n = sum(_row_of_letters(f[200:470] > 225) >= 8 for f in _frames(path))
+    from scipy import ndimage
+
+    n = 0
+    for f in _frames(path):
+        band = f[200:470].astype(np.int16)
+        local = ndimage.uniform_filter(band, 9)  # letters stand far above their surroundings; haze and sand don't
+        n += _row_of_letters((band > 225) & (band - local > 30)) >= 8
     return n if n >= MIN_FRAMES else 0
 
 
