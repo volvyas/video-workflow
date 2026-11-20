@@ -133,6 +133,12 @@ def assemble(app: AppSettings, run: Run, clips: list[Path], *, out: Path | None 
             args += ["-i", clip]
         if app.film_grade:
             grade = film.grade_filter(film.load(run).look) + f",scale={app.video_width}:{app.video_height},setsar=1,"
+        if app.film_damage > 0:  # scratches and dust on top of the graded picture, under the captions
+            n_inputs = sum(1 for a in args if a == "-i")
+            args += ["-stream_loop", "-1", "-i",
+                     film.damage_overlay(app.video_width, app.video_height, app.video_fps, app.film_damage,
+                                         cache_dir=Path(app.runs_dir).parent / ".cache")]
+            grade += f"null[g0];[g0][{n_inputs}:v]overlay=0:0:format=auto[gd];[gd]"
 
     vf = f"[0:v]{grade}null[v]"
     if app.captions_enabled:

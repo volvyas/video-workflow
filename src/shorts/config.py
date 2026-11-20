@@ -60,6 +60,7 @@ class AppSettings(BaseModel):
     film_min_shot_seconds: float = 4.0  # short lines are followed by silence up to this shot length
     film_clip_audio_db: float = -10.0  # LTX sound of action shots, relative to the voices (dB)
     film_grade: bool = True  # era look: B&W or Technicolor grade, grain, gate weave
+    film_damage: float = 1.0  # print damage overlay: white scratches, gray dust (0 = off, 2 = twice as much)
     # voice type -> Kokoro preset used to make that character's voice sample (Chatterbox then clones it)
     film_voices: str = ("man_deep=am_onyx,man_young=am_puck,man_british=bm_george,woman=af_bella,"
                         "woman_british=bf_emma,child=af_sky,creature=am_fenrir")

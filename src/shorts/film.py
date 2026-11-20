@@ -377,7 +377,7 @@ def grade_filter(look: str) -> str:
     weave (the film moving in the projector)."""
     soft = "gblur=sigma=0.7"  # a touch out of focus
     flicker = "eq=brightness=0.012*sin(n*1.31)+0.008*sin(n*3.7):eval=frame"
-    weave = "crop=iw-16:ih-16:8+3*sin(n*0.83)+sin(n*2.1):8+3*cos(n*0.61)+sin(n*1.7)"
+    weave = "crop=iw-8:ih-8:4+1.5*sin(n*0.83)+0.5*sin(n*2.1):4+1.5*cos(n*0.61)+0.5*sin(n*1.7)"
     if look == "black_and_white":
         grade = ("hue=s=0,eq=contrast=1.22:gamma=0.95,curves=all='0/0.05 0.5/0.48 1/0.93',"
                  f"{soft},noise=alls=24:allf=t+u,{flicker},vignette=PI/4")
@@ -386,6 +386,68 @@ def grade_filter(look: str) -> str:
                  "curves=all='0/0.06 0.5/0.5 1/0.92',"
                  f"{soft},noise=alls=18:allf=t+u,{flicker},vignette=PI/4.5")
     return f"{grade},{weave}"
+
+
+def damage_overlay(W: int, H: int, fps: int, amount: float = 1.0, seconds: float = 10.0, seed: int = 1950,
+                   cache_dir: Path = Path(".cache")) -> Path:
+    """A loopable transparent overlay of print damage: thin white vertical scratches that last a few frames and
+    drift, and gray dust specks / hairs that flash for one frame. Rendered once per size and cached."""
+    import random
+
+    from PIL import Image, ImageDraw, ImageFilter
+
+    out = Path(cache_dir) / f"film_damage_{W}x{H}_{fps}_{amount:g}_{seed}.mov"
+    if out.exists():
+        return out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    rnd = random.Random(seed)
+    k = W / 1080
+    n = round(seconds * fps)
+    scratches: list[dict] = []
+    tmp = out.with_suffix(".tmp.mov")
+    import subprocess
+
+    proc = subprocess.Popen([ffmpeg.ffmpeg_bin(), "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo",
+                             "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-", "-c:v", "png",
+                             "-pix_fmt", "rgba", str(tmp)], stdin=subprocess.PIPE)
+    try:
+        for _ in range(n):
+            frame = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            d = ImageDraw.Draw(frame)
+            if rnd.random() < 0.02 * amount and len(scratches) < 2:  # a new scratch
+                scratches.append({"x": rnd.uniform(0.05, 0.95) * W, "life": rnd.randint(8, 40),
+                                  "y0": rnd.choice([0, rnd.uniform(0, 0.5) * H]),
+                                  "y1": rnd.choice([H, rnd.uniform(0.5, 1.0) * H]),
+                                  "a": rnd.randint(140, 230), "w": rnd.choice([1, 2, 2]) * max(1, round(k))})
+            for sc in scratches:
+                sc["x"] += rnd.uniform(-1.5, 1.5) * k
+                a = int(sc["a"] * rnd.uniform(0.6, 1.0))
+                d.line([(sc["x"], sc["y0"]), (sc["x"] + rnd.uniform(-2, 2) * k, sc["y1"])],
+                       fill=(255, 255, 255, a), width=sc["w"])
+                sc["life"] -= 1
+            scratches = [sc for sc in scratches if sc["life"] > 0]
+            for _ in range(rnd.choices([0, 1, 2, 3, 5], [35, 30, 18, 12, 5])[0] if amount > 0 else 0):
+                x, y = rnd.uniform(0, W), rnd.uniform(0, H)
+                g = rnd.randint(50, 120)
+                a = rnd.randint(110, 210)
+                if rnd.random() < 0.15:  # a hair
+                    pts = [(x, y)]
+                    for _ in range(5):
+                        x, y = x + rnd.uniform(-6, 6) * k, y + rnd.uniform(-6, 6) * k
+                        pts.append((x, y))
+                    d.line(pts, fill=(g, g, g, a), width=max(1, round(k)))
+                else:
+                    r = rnd.uniform(1.0, 3.5) * k
+                    d.ellipse((x - r, y - r * rnd.uniform(0.6, 1.0), x + r, y + r), fill=(g, g, g, a))
+            frame = frame.filter(ImageFilter.GaussianBlur(0.35 * k))
+            proc.stdin.write(frame.tobytes())
+    finally:
+        proc.stdin.close()
+        proc.wait()
+    if proc.returncode != 0:
+        raise ProviderError("could not render the film damage overlay")
+    tmp.replace(out)
+    return out
 
 
 def clip_sounds(run: Run) -> list[tuple[Path, float, float]]:

@@ -108,3 +108,16 @@ def test_reroll_of_a_film_shot_uses_the_cast(tmp_path):
     assert film.load(run).shots[2].image_prompt == "ALIEN and HERO shake hands at the counter"
     assert run.script().scenes[2].image_prompt == "ALIEN and HERO shake hands at the counter"
     assert [p.name for p in seen[-1]["refs"]] == ["alien.png", "hero.png"]
+
+
+def test_damage_overlay_is_cached_and_transparent(tmp_path):
+    import subprocess
+
+    import numpy as np
+
+    p = film.damage_overlay(108, 192, 10, seconds=2, cache_dir=tmp_path)
+    assert film.damage_overlay(108, 192, 10, seconds=2, cache_dir=tmp_path) == p  # cached
+    raw = subprocess.run([ffmpeg.ffmpeg_bin(), "-v", "error", "-i", str(p), "-f", "rawvideo", "-pix_fmt", "rgba", "-"],
+                         capture_output=True).stdout
+    a = np.frombuffer(raw, np.uint8).reshape(-1, 192, 108, 4)
+    assert len(a) == 20 and (a[..., 3] == 0).mean() > 0.95  # mostly clear: damage is sparse
