@@ -493,12 +493,21 @@ voice across cuts), each scene is rendered in ONE generation: the first keyframe
 with "A hard cut transitions to ..." between shots (the LTX-2.5 prompt format). The clip is split back into the
 shots at its hard cuts (frame-difference peaks); if the cuts aren't clear, that scene falls back to shot by shot.
 
-**Switching to LTX-2.5** (not done yet): accept the license on huggingface.co/Lightricks/LTX-2.5, update ComfyUI,
-download the INT8 files of the official "LTX-2.5 Image to Video" template (transformer 21.5 GB, Gemma-4 encoder
-15.4 GB, VAEs, upscaler), run the template once, then
+**LTX-2.5** (in use since 2026-11-20): license accepted on huggingface.co/Lightricks/LTX-2.5, the 6 INT8 files of
+the official "LTX-2.5: Image to Video" template downloaded, the template run once, then
 `uv run shorts comfy pull-ltx workflows/film_action_ltx25.json` (marks image, prompt, seconds, size, fps, seed,
-negative, enhancer) and set `MOTION_FILM_ACTION_WORKFLOW=workflows/film_action_ltx25.json`,
-`MOTION_FILM_MULTISHOT=true`.
+negative, enhancer) and `MOTION_FILM_ACTION_WORKFLOW=workflows/film_action_ltx25.json`. Back to 2.3: point it at
+`workflows/film_action_ltx23.json`. `MOTION_FILM_MULTISHOT=true` renders each scene in one generation.
+
+**Burned-in subtitles**: LTX (2.3 and 2.5) sometimes prints the spoken line as subtitles, more often when the prompt
+*mentions* subtitles or text ("no subtitles" made it worse), so prompts never name them. Each LTX clip is also
+checked (`shorts.media.textcheck`: a row of letter-sized bright blobs low in the frame for at least half a second)
+and re-rendered with another seed up to `FILM_TEXT_RETRIES` times; the cleanest take is kept and its count is in
+the motion notes (`text`).
+
+**Stings**: shots the script marks `sting` (where something frightening starts; 2-4 per film) get a low orchestral
+hit from `FILM_STING_DIR` (`assets/sfx/bwong/`, 6 hits split from one recording) with its loudest moment on the
+shot's first frame and at most `FILM_STING_LEAD` s of build-up before it; each hit is used once before any repeats.
 
 **YouTube**: realistic people and events made with AI need the "altered or synthetic content" label. The script
 writer is told never to depict real or famous people.
