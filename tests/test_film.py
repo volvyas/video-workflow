@@ -128,7 +128,7 @@ def test_film_captions_title_and_subtitles(tmp_path):
     run = film.create(ctx, "a robot visits a diner")
     pipeline.execute(ctx, [run])
     ass = (run.path / "captions.ass").read_text()
-    assert "Style: Title,Ultra," in ass and "THEY CAME FROM BEYOND!" in ass and "COMING SOON" in ass
+    assert "Style: Title,Ultra," in ass and "\\frz" in ass and "COMING SOON" in ass  # arched title, tagline
     assert ",Sub,,0,0,0,,{\\i1}" in ass  # narrator lines in italics
     assert "\\c&H" not in ass.split("[Events]")[1].split("Title")[0]  # no karaoke word highlighting
 
@@ -157,3 +157,16 @@ def test_motion_prompt_has_no_names_or_text_actions(tmp_path):
     assert "Dr. Carter" not in p and "HERO" not in p and "the person waves at the alien" in p
     f.shots[1].action = "Text fades in, holds, fades out."
     assert "Text fades" not in film.motion_prompt(f, 1) and "subtle natural movement" in film.motion_prompt(f, 1)
+
+
+def test_arch_title_layout():
+    from shorts.media.captions import arch_title
+
+    pcs = arch_title("THEY CRASHED!", 90, 1080, 700)  # no font file here: rough letter widths
+    letters = [p for p in pcs if len(p[0]) == 1]
+    assert len(letters) == len("THEYCRASHED!") and len(pcs) == len(letters)  # one arched line
+    assert letters[0][3] > 0 > letters[-1][3]  # left letters tilt left, right letters tilt right
+    mid = letters[len(letters) // 2]
+    assert mid[2] < letters[0][2] and mid[2] < letters[-1][2]  # the middle is highest: an arch
+    two = arch_title("IT CAME FROM BENEATH THE SAND", 132, 1080, 700)
+    assert len(two[-1][0]) > 1 and two[-1][3] == 0.0  # second line straight under the arch

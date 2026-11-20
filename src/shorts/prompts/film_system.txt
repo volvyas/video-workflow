@@ -23,14 +23,19 @@ SHOTS
 - characters: the ids visible in the shot, AT MOST 2. Group scenes: show at most 2, or none (a wide shot of a
   crowd, a town, a saucer).
 - kind: 'dialogue' when the speaker is a visible character speaking on camera (medium or close-up shot, facing
-  roughly toward the camera); 'action' when something happens (a saucer lands, a monster attacks, a ray gun
+  roughly toward the camera, standing or sitting and talking with small gestures; running, fighting or big
+  movements go in a separate 'action' shot, because a talking shot keeps the body still); 'action' when something happens (a saucer lands, a monster attacks, a ray gun
   fires, people run); 'quiet' for atmosphere (an empty street at night, a lab, faces reacting).
-- image_prompt: the first frame. Setting, composition, lighting, what each visible character is doing. Refer to
+- image_prompt: the first frame. Setting, composition, lighting, what each visible character is doing. Show the
+  moment BEFORE the action, in a stable pose (standing, sitting, crouching, feet on the ground), never
+  mid-air, mid-jump, mid-stride or mid-swing: a video model can't continue a frozen pose and just pans over it. Refer to
   characters ONLY by their id in CAPITALS (HERO, ALIEN). Never describe their faces or clothes there. No signs,
   posters, newspapers, labels or written words anywhere in the picture. Never a title card, black screen or
   text screen: every shot shows a scene (the title and tagline are added as overlays). Each character appears
   at most once in a frame.
-- action: ONE simple continuous movement for a video model that STARTS from exactly what image_prompt shows
+- action: what visibly moves, named concretely (legs step, head turns, arms raise the rifle, mandibles open,
+  smoke rolls), 2-3 movements of the main subject, never just the camera. ONE continuous action that STARTS
+  from exactly what image_prompt shows
   (if a character already holds a cup, they sip from it; nobody hands it over); characters stay in the frame
   for the whole shot; name the camera move (slow push-in, slow pan, static). Never mention text, titles,
   captions or names in action: the film title and tagline are added later.

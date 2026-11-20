@@ -94,6 +94,72 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     return header + "\n".join(lines) + "\n"
 
 
+def _font_file(fonts_dir, family: str):
+    """The .ttf in fonts_dir whose family name is `family` (for measuring letters), or None."""
+    from pathlib import Path
+
+    from PIL import ImageFont
+
+    for f in sorted(Path(fonts_dir or ".").glob("*.[ot]tf")):
+        try:
+            if ImageFont.truetype(str(f), 20).getname()[0].lower() == family.lower():
+                return f
+        except OSError:
+            continue
+    return None
+
+
+def arch_title(text: str, size: int, W: int, center_y: float, font_file=None, max_width: float = 0.86,
+               arc_deg: float = 44.0) -> list[tuple[str, float, float, float, int]]:
+    """Lay out a period movie title: the first line bent up in an arch, an optional second line straight under it.
+
+    Returns (letter or line, x, y, rotation in degrees, size) per piece, positions in pixels (centre of the piece)."""
+    import math
+
+    from PIL import ImageFont
+
+    def measure(s: str, sz: int) -> list[float]:
+        if font_file:
+            f = ImageFont.truetype(str(font_file), sz)
+            return [f.getlength(ch) for ch in s]
+        return [sz * (0.35 if ch == " " else 0.72) for ch in s]
+
+    words = text.split()
+    lines = [text]
+    # two lines (first arched, second straight) when one arch would have to shrink the letters much
+    if len(words) > 1 and sum(measure(text, size)) > W * max_width * 0.92 / 0.85:
+        best = min(range(1, len(words)), key=lambda k: abs(len(" ".join(words[:k])) - len(" ".join(words[k:]))))
+        lines = [" ".join(words[:best]), " ".join(words[best:])]
+
+    out = []
+    top = lines[0]
+    sz = size
+    while sum(measure(top, sz)) > W * max_width * 0.92 and sz > 40:
+        sz = int(sz * 0.93)
+    adv = measure(top, sz)
+    total = sum(adv)
+    theta = math.radians(arc_deg) * min(1.0, total / (W * 0.75))  # short titles bend less
+    R = total / theta if theta > 0 else 1e9
+    cx = W / 2
+    cy_circle = center_y + R  # the arch's top is at center_y; the circle's centre is below it
+    pos = -total / 2
+    for ch, a in zip(top, adv):
+        mid = pos + a / 2
+        ang = mid / R  # radians from the top of the arch
+        x = cx + R * math.sin(ang)
+        y = cy_circle - R * math.cos(ang)
+        if ch != " ":
+            out.append((ch, x, y, -math.degrees(ang), sz))
+        pos += a
+    if len(lines) > 1:
+        sz2 = sz
+        while sum(measure(lines[1], sz2)) > W * max_width and sz2 > 40:
+            sz2 = int(sz2 * 0.93)
+        sag = R - R * math.cos(theta / 2)
+        out.append((lines[1], cx, center_y + sag + sz * 0.55 + sz2 * 0.75, 0.0, round(sz2 * 1.15)))
+    return out
+
+
 def build_film_ass(app: AppSettings, words: list[WordTiming], timings: list[SceneTiming], lines: list[tuple[str, bool]],
                    title: str, tagline: str, look: str) -> str:
     """Film captions in the period style: a big white title card over the opening shot, the white tagline over the
@@ -143,9 +209,11 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     if timings and title.strip():
         t0 = timings[0]
         end = min(t0.slot, app.film_title_seconds)
-        grow = r"{\fad(250,400)\fscx92\fscy92\t(0," + str(round(end * 1000)) + r",\fscx104\fscy104)}"
-        events.append(f"Dialogue: 2,{ass_time(t0.start)},{ass_time(t0.start + end)},Title,,0,0,0,,"
-                      f"{grow}{_clean(title.strip().upper())}")
+        font = _font_file(app.caption_fonts_dir, app.film_title_font)
+        for piece, x, y, rot, size in arch_title(_clean(title.strip().upper()), title_size, W, H * 0.36, font):
+            fx = (r"{\an5\pos(" + f"{x:.1f},{y:.1f}" + r")\frz" + f"{rot:.2f}" + r"\fs" + str(size) +
+                  r"\fad(250,400)\fscx94\fscy94\t(0," + str(round(end * 1000)) + r",\fscx102\fscy102)}")
+            events.append(f"Dialogue: 2,{ass_time(t0.start)},{ass_time(t0.start + end)},Title,,0,0,0,,{fx}{piece}")
     if timings and tagline.strip():
         tl = timings[-1]
         events.append(f"Dialogue: 2,{ass_time(tl.start + 0.3)},{ass_time(tl.start + tl.slot)},Tagline,,0,0,0,,"

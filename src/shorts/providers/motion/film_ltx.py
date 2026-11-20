@@ -27,6 +27,7 @@ class FilmLTXSettings(ProviderSettings):
     height: int = 1024  # coherent on 16 GB; 720x1280 took 3.5x longer for 10 s and the character drifted
     fps: int = 25
     max_seconds: int = 10
+    enhance: bool = False  # LTX's prompt enhancer: tested 2026-11-20, it replaced the keyframe (new actor, new place)
     lead_in: float = 0.5  # LTX holds the first frame a moment before moving: render this much extra and cut it
     negative: str = ("pc game, console game, video game, cartoon, childish, ugly, text, subtitles, watermark, "
                      "modern clothes, smartphone, distorted face, morphing, glow, glowing lights, light beams, "
@@ -58,7 +59,8 @@ class FilmLTX(MotionProvider):
         want = duration + s.lead_in
         seconds = max(1, min(s.max_seconds, math.ceil(want)))
         values = {"image": self._client.upload_image(image), "seed": seed, "width": s.width, "height": s.height,
-                  "fps": s.fps, "seconds": seconds, "negative": s.negative, "filename_prefix": "shorts/film"}
+                  "fps": s.fps, "seconds": seconds, "negative": s.negative, "filename_prefix": "shorts/film",
+                  "enhance": s.enhance}
         if audio is not None and self.lipsync_available:
             wf = template.load(s.lipsync_workflow)
             padded = out_path.with_name(out_path.stem + "_line.wav")  # the line starts after the lead-in we cut
