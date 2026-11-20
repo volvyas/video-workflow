@@ -50,6 +50,54 @@ class MusicSpec(BaseModel):
     key: Key = Field(default="A minor", description="Musical key")
 
 
+# ---------------------------------------------------------------- films (shorts film)
+FilmFormat = Literal["trailer", "story", "dialogue"]
+FilmLook = Literal["technicolor", "black_and_white"]
+ShotKind = Literal["dialogue", "action", "quiet"]
+VoiceType = Literal["narrator", "man_deep", "man_young", "man_british", "woman", "woman_british", "child", "creature"]
+VoiceEffect = Literal["none", "alien", "robot", "radio"]
+
+
+class CastMember(BaseModel):
+    id: str = Field(description="Short lowercase id used in shots, e.g. 'hero', 'alien', 'reporter'")
+    name: str = Field(description="Character name as said in the film, or a role like 'The Visitor'")
+    look: str = Field(description="Photorealistic appearance for a portrait: species/age/sex, face, hair, build, "
+                      "exact clothing and colors, in the 1950s-60s style. No real or famous people")
+    voice: VoiceType = Field(description="Voice type; 'creature' for monsters and aliens that speak")
+    voice_effect: VoiceEffect = Field(description="Effect on this character's voice ('alien' for otherworldly "
+                                      "beings, 'robot' for machines, 'radio' for a voice over a radio)")
+
+
+class FilmShot(BaseModel):
+    speaker: str = Field(description="'narrator' or the id of the cast member who speaks the line")
+    line: str = Field(description="The spoken words of this shot (narrator or character), max 16 words")
+    characters: list[str] = Field(description="Ids of cast members visible in the shot, at most 2 (can be empty)")
+    kind: ShotKind = Field(description="'dialogue' = the speaker talks on camera (close or medium shot, lip sync); "
+                           "'action' = something happens (movement, effects); 'quiet' = an atmospheric moment")
+    image_prompt: str = Field(description="The first frame: setting, composition, lighting, what each visible "
+                              "character does. Refer to characters only by their id in CAPITALS (e.g. HERO), "
+                              "never describe their faces or clothes. No signs, posters or written words")
+    action: str = Field(description="What moves during the shot, ONE simple continuous action; characters stay in "
+                        "frame; the camera move")
+    sound: str = Field(description="Sound effects and ambience of the shot (no speech), e.g. 'theremin hum, wind'")
+    camera: Camera
+    accent: str = Field(description="The one word of the line to stress visually, copied exactly; '' if none")
+
+
+class FilmScript(BaseModel):
+    title: str = Field(description="YouTube title, max 70 characters")
+    description: str = Field(description="YouTube description, 1-3 sentences plus hashtags")
+    tags: list[str]
+    format: FilmFormat
+    look: FilmLook
+    film_title: str = Field(description="The fictional film's title for the title card, in the era's style, e.g. "
+                            "'THEY CAME FROM BEYOND!'")
+    tagline: str = Field(description="Closing card text, e.g. 'COMING SOON TO A THEATER NEAR YOU' (max 8 words)")
+    cast: list[CastMember]
+    shots: list[FilmShot]
+    music: MusicSpec
+
+
 class Script(BaseModel):
     title: str = Field(description="YouTube title, max 70 characters, no clickbait lies")
     description: str = Field(description="YouTube description, 1-3 sentences plus hashtags")

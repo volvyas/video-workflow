@@ -53,7 +53,7 @@ class KokoroTTS(TTSProvider):
             self._pipeline = KPipeline(**{k: v for k, v in kwargs.items() if k in params and v is not None})
         return self._pipeline
 
-    def synthesize(self, text: str, out_path: Path) -> float:
+    def synthesize(self, text: str, out_path: Path, voice: Path | None = None) -> float:
         import numpy as np
 
         chunks = []

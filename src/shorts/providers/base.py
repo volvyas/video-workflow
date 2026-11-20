@@ -84,8 +84,9 @@ class TTSProvider(Provider):
     kind = "tts"
 
     @abstractmethod
-    def synthesize(self, text: str, out_path: Path) -> float:
-        """Write a WAV to out_path and return its duration in seconds."""
+    def synthesize(self, text: str, out_path: Path, voice: Path | None = None) -> float:
+        """Write a WAV to out_path and return its duration in seconds. `voice`: a sample to clone for this line
+        (providers that can't clone ignore it)."""
 
 
 class Aligner(Provider):
@@ -101,8 +102,10 @@ class ImageProvider(Provider):
 
     @abstractmethod
     def generate(
-        self, *, prompt: str, negative: str, width: int, height: int, seed: int, out_path: Path
-    ) -> Path: ...
+        self, *, prompt: str, negative: str, width: int, height: int, seed: int, out_path: Path,
+        refs: tuple[Path, ...] = (),
+    ) -> Path:
+        """`refs`: reference images to keep (characters); providers without reference support ignore them."""
 
 
 class MotionProvider(Provider):
@@ -119,6 +122,7 @@ class MotionProvider(Provider):
         seed: int,
         out_path: Path,
         accents: tuple[float, ...] = (),
+        audio: Path | None = None,
     ) -> Path:
         """Turn a still into a video clip of roughly `duration` seconds. `accents`: seconds from the clip start
         where the narration stresses a word (providers may sync a visual beat to them, or ignore them)."""

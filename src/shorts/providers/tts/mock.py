@@ -21,7 +21,7 @@ class MockTTS(TTSProvider):
     Settings = MockTTSSettings
     settings: MockTTSSettings
 
-    def synthesize(self, text: str, out_path: Path) -> float:
+    def synthesize(self, text: str, out_path: Path, voice: Path | None = None) -> float:
         sr = self.settings.sample_rate
         dur = max(1.0, len(text.split()) / self.settings.words_per_second)
         n = int(dur * sr)

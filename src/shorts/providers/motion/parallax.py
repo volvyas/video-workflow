@@ -219,7 +219,7 @@ class Parallax(MotionProvider):
 
     # ------------------------------------------------------------ render
     def animate(self, *, image: Path, prompt: str, camera: str, duration: float, seed: int, out_path: Path,
-                accents: tuple[float, ...] = ()) -> Path:
+                accents: tuple[float, ...] = (), audio: Path | None = None) -> Path:
         W, H, fps = self.app.video_width, self.app.video_height, self.app.video_fps
         bg, fg, share, (cx, cy) = self.layers(image, out_path.parent.parent / "layers")
         large = share > self.settings.large_subject

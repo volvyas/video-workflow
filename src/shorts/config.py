@@ -51,6 +51,21 @@ class AppSettings(BaseModel):
     style_guide: str = ""  # extra visual instructions for the script writer, set by style profiles
     negative_prompt: str = "text, watermark, logo, blurry, lowres, deformed, extra fingers"
 
+    # --- films (shorts film) ----------------------------------------------------
+    film_target_seconds: int = 55
+    film_image_provider: str = "klein"  # shots built from the cast portraits (reference images)
+    film_motion_provider: str = "film_ltx"  # LTX with sound / lip sync; quiet shots use MOTION_SECONDARY
+    film_portrait_width: int = 832
+    film_portrait_height: int = 1216
+    film_min_shot_seconds: float = 3.0  # short lines are followed by silence up to this shot length
+    film_clip_audio_db: float = -10.0  # LTX sound of action shots, relative to the voices (dB)
+    film_grade: bool = True  # era look: B&W or Technicolor grade, grain, gate weave
+    # voice type -> Kokoro preset used to make that character's voice sample (Chatterbox then clones it)
+    film_voices: str = ("man_deep=am_onyx,man_young=am_puck,man_british=bm_george,woman=af_bella,"
+                        "woman_british=bf_emma,child=af_sky,creature=am_fenrir")
+    film_voice_sample: str = ("Good evening. I have travelled a very long way to bring you this message, and I "
+                              "am afraid there is very little time left. Listen to me carefully.")
+
     # --- quality gates --------------------------------------------------------
     review_enabled: bool = True
     review_web_search: bool = True  # fact-check with web search when the LLM provider supports it

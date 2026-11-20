@@ -35,7 +35,7 @@ class KenBurns(MotionProvider):
     settings: KenBurnsSettings
 
     def animate(self, *, image: Path, prompt: str, camera: str, duration: float, seed: int, out_path: Path,
-                accents: tuple[float, ...] = ()) -> Path:
+                accents: tuple[float, ...] = (), audio: Path | None = None) -> Path:
         W, H, fps = self.app.video_width, self.app.video_height, self.app.video_fps
         src = Image.open(image).convert("RGB")
         iw, ih = src.size

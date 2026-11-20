@@ -31,7 +31,8 @@ class ComfyImage(ImageProvider):
     def describe(self) -> str:
         return f"comfyui:{self.settings.workflow.name}"
 
-    def generate(self, *, prompt: str, negative: str, width: int, height: int, seed: int, out_path: Path) -> Path:
+    def generate(self, *, prompt: str, negative: str, width: int, height: int, seed: int, out_path: Path,
+                 refs: tuple[Path, ...] = ()) -> Path:
         wf = template.fill(self._wf, {
             "prompt": prompt, "negative": negative, "seed": seed, "width": width, "height": height,
             "filename_prefix": "shorts/img",

@@ -62,7 +62,7 @@ class F5TTSProvider(TTSProvider):
             self._model = F5TTS(**_supported(F5TTS.__init__, kwargs))
         return self._model
 
-    def synthesize(self, text: str, out_path: Path) -> float:
+    def synthesize(self, text: str, out_path: Path, voice: Path | None = None) -> float:
         model = self._load()
         kwargs = dict(
             ref_file=str(self.settings.ref_audio), ref_text=self.settings.ref_text, gen_text=text,

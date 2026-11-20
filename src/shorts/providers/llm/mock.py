@@ -6,7 +6,7 @@ import re
 
 from pathlib import Path
 
-from shorts.models import Idea, IdeaBatch, ImageVerdict, Scene, SceneFix, SceneFixes, Script, ScriptReview
+from shorts.models import CastMember, FilmScript, FilmShot, MusicSpec, Idea, IdeaBatch, ImageVerdict, Scene, SceneFix, SceneFixes, Script, ScriptReview
 from shorts.providers.base import LLMProvider, ProviderError, ProviderSettings, T
 
 _CAMERAS = ["zoom_in", "pan_right", "zoom_out", "pan_left", "pan_up", "pan_down"]
@@ -49,6 +49,24 @@ class MockLLM(LLMProvider):
         if schema is ScriptReview:
             return ScriptReview(claims=[], score=self.settings.review_score, hook_score=self.settings.review_score,
                                 problems=[] if self.settings.review_score >= 7 else ["weak hook"])
+        if schema is FilmScript:
+            kinds = [("narrator", [], "action"), ("hero", ["hero"], "dialogue"), ("alien", ["alien", "hero"], "dialogue"),
+                     ("narrator", ["hero"], "quiet")]
+            shots = []
+            for i in range(self.settings.scenes):
+                spk, chars, kind = kinds[i % len(kinds)]
+                shots.append(FilmShot(speaker=spk, line=f"Shot {i + 1} line, they came from beyond the stars.",
+                                      characters=chars, kind=kind,
+                                      image_prompt=f"HERO and ALIEN in a desert at night, shot {i + 1}",
+                                      action="slow push-in", sound="theremin hum", camera=_CAMERAS[i % len(_CAMERAS)],
+                                      accent="beyond"))
+            return FilmScript(title="Mock film", description="A mock film. #shorts", tags=["film"], format="trailer",
+                              look="black_and_white", film_title="THEY CAME FROM BEYOND!", tagline="COMING SOON",
+                              cast=[CastMember(id="hero", name="Dr. Carter", look="a scientist in a lab coat",
+                                               voice="man_deep", voice_effect="none"),
+                                    CastMember(id="alien", name="The Visitor", look="a grey alien in silver",
+                                               voice="creature", voice_effect="alien")],
+                              shots=shots, music=MusicSpec(tags="orchestral, theremin", bpm=90, key="D minor"))
         if schema is SceneFixes:
             return SceneFixes(scenes=[SceneFix(scene=int(n), narration=f"Scene {n} now says something accurate instead.")
                                       for n in re.findall(r"^SCENE (\d+) TO FIX", prompt, re.M)])

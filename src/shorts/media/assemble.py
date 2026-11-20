@@ -117,20 +117,31 @@ def assemble(app: AppSettings, run: Run, clips: list[Path], *, out: Path | None 
     music = music_file(run)  # written by the music stage (generated or picked from MUSIC_DIR)
     if music:
         args += ["-stream_loop", "-1", "-i", music]
-    cuts = [t.start for t in timings[1:]]  # a whoosh on every scene change
-    sfx = pick_sfx(app, run.manifest.seed, len(cuts))
+    is_film = run.manifest.kind == "film"
+    cuts = [t.start for t in timings[1:]]  # a whoosh on every scene change (not in films)
+    sfx = [] if is_film else pick_sfx(app, run.manifest.seed, len(cuts))
     sfx_first_input = 3 if music else 2
     for f in sfx:
         args += ["-i", f]
+    sounds = []  # films: the LTX sound (effects, ambience) of action shots, under the voices
+    grade = ""
+    if is_film:
+        from shorts import film
 
-    vf = "[0:v]null[v]"
+        sounds = film.clip_sounds(run)
+        for clip, _, _ in sounds:
+            args += ["-i", clip]
+        if app.film_grade:
+            grade = film.grade_filter(film.load(run).look) + f",scale={app.video_width}:{app.video_height},setsar=1,"
+
+    vf = f"[0:v]{grade}null[v]"
     if app.captions_enabled:
         ass_path = run.path / "captions.ass"
         ass_path.write_text(build_ass(app, run.words(), script.scenes, timings), encoding="utf-8")
         sub = f"subtitles='{_filter_escape(ass_path.resolve())}'"
         if app.caption_fonts_dir and Path(app.caption_fonts_dir).is_dir():
             sub += f":fontsdir='{_filter_escape(Path(app.caption_fonts_dir).resolve())}'"
-        vf = f"[0:v]{sub}[v]"
+        vf = f"[0:v]{grade}{sub}[v]"
 
     loud = "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000"
     parts, mix = [], []
@@ -149,6 +160,17 @@ def assemble(app: AppSettings, run: Run, clips: list[Path], *, out: Path | None 
         parts.append(f"[{sfx_first_input + k}:a]{trim}aresample=48000,aformat=channel_layouts=mono,"
                      f"volume={p['gain']},adelay=delays={p['delay_ms']}:all=1[s{k}]")
         mix.append(f"[s{k}]")
+    if sounds:
+        voice_lufs = ffmpeg.loudness(run.path / "audio" / "voice.wav") or -20.0
+        first = sfx_first_input + len(sfx)
+        for k, (clip, start, dur) in enumerate(sounds):
+            lufs = ffmpeg.loudness(clip)
+            gain_db = max(-30.0, min(12.0, voice_lufs + app.film_clip_audio_db - lufs)) if lufs is not None else -6.0
+            parts.append(f"[{first + k}:a]atrim=duration={dur:.3f},asetpts=PTS-STARTPTS,aresample=48000,"
+                         f"aformat=channel_layouts=mono,afade=t=in:d=0.15,"
+                         f"afade=t=out:st={max(0.0, dur - 0.3):.3f}:d=0.3,"
+                         f"volume={10 ** (gain_db / 20):.4f},adelay=delays={round(start * 1000)}:all=1[c{k}]")
+            mix.append(f"[c{k}]")
     if len(mix) > 1:
         parts.append(f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:normalize=0,{loud}[a]")
     else:

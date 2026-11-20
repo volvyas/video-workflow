@@ -34,12 +34,14 @@ BUILTINS: dict[str, dict[str, str]] = {
     },
     "image": {
         "comfyui": "shorts.providers.image.comfyui:ComfyImage",
+        "klein": "shorts.providers.image.klein:KleinImage",
         "mock": "shorts.providers.image.mock:MockImage",
     },
     "motion": {
         "kenburns": "shorts.providers.motion.kenburns:KenBurns",
         "comfyui_i2v": "shorts.providers.motion.comfyui_i2v:ComfyI2V",
         "parallax": "shorts.providers.motion.parallax:Parallax",
+        "film_ltx": "shorts.providers.motion.film_ltx:FilmLTX",
         "mock": "shorts.providers.motion.mock:MockMotion",
     },
     "search": {

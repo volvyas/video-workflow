@@ -1,0 +1,5 @@
+Premise: $premise
+Format: $format
+Look: $look
+
+$history

@@ -46,7 +46,7 @@ class ComfyI2V(MotionProvider):
         return ((want - 1 + s.frame_step - 1) // s.frame_step) * s.frame_step + 1 if s.frame_step > 1 else want
 
     def animate(self, *, image: Path, prompt: str, camera: str, duration: float, seed: int, out_path: Path,
-                accents: tuple[float, ...] = ()) -> Path:
+                accents: tuple[float, ...] = (), audio: Path | None = None) -> Path:
         uploaded = self._client.upload_image(image)
         full_prompt = f"{prompt}, {self.settings.prompt_suffix}".strip(", ") if self.settings.prompt_suffix else prompt
         frames = self.frames_for(duration)

@@ -55,6 +55,12 @@ def run(args: list[str], *, quiet: bool = True) -> subprocess.CompletedProcess:
     return proc
 
 
+def has_audio(path: Path) -> bool:
+    """True if the media file has an audio stream."""
+    proc = subprocess.run([ffmpeg_bin(), "-hide_banner", "-i", str(path)], capture_output=True, text=True)
+    return "Audio:" in proc.stderr
+
+
 def duration(path: Path) -> float:
     path = Path(path)
     if path.suffix.lower() == ".wav":

@@ -1,0 +1,372 @@
+"""`shorts film`: short photorealistic 1950s-60s style sci-fi films (trailer, narrated story or dialogue).
+
+A film run is a normal run (`kind: film`) that reuses voice, align, music, storyboard and assembly. What differs:
+- script: the LLM writes film.json (format, look, cast, shots); script.json is derived from it for the rest of
+  the pipeline (one scene per shot, the shot's line as its narration);
+- review: skipped (fiction, nothing to fact-check);
+- cast: a photorealistic portrait per character (IMAGE_PROVIDER, e.g. Z-Image) and a voice sample per character
+  (a Kokoro preset, cloned per line by the Chatterbox TTS);
+- voice: each line in its speaker's voice (narrator = the default TTS voice), plus a voice effect
+  (alien, robot, radio);
+- images: each shot's first frame built from the portraits of the characters in it (FILM_IMAGE_PROVIDER=klein),
+  so faces and clothes stay the same across shots;
+- motion: dialogue shots lip-sync to the line, action shots get LTX motion with generated sound, quiet shots
+  use parallax;
+- assemble: the action shots' sound under the voices, no whooshes, and the era grade (B&W or Technicolor,
+  grain, gate weave).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+from pathlib import Path
+
+from shorts.context import Context
+from shorts.media import ffmpeg
+from shorts.models import FilmScript, Idea, Scene, Script
+from shorts.prompts import render
+from shorts.providers.base import ProviderError
+from shorts.run import Run
+
+log = logging.getLogger("shorts.film")
+
+FORMATS = ("trailer", "story", "dialogue")
+LOOKS = ("technicolor", "black_and_white")
+WORDS_PER_SECOND = 2.6
+SHOT_SECONDS = 4.6
+RETRIES = 2
+
+LOOK_PROMPT = ("1950s science fiction movie still, photorealistic, Technicolor color film, 35mm, fine film grain, "
+               "practical effects, vertical 9:16 frame, no text, no letters, no signs")
+PORTRAIT = ("1950s science fiction film still, photorealistic, {look}, upper body, facing the camera, plain grey "
+            "studio backdrop, Technicolor color film, 35mm, fine film grain, soft studio key light")
+NEGATIVE = ("cartoon, illustration, painting, 3d render, cgi, anime, text, letters, watermark, deformed, "
+            "extra fingers, bad anatomy, modern clothes")
+
+VOICE_EFFECTS = {
+    "alien": "aresample=24000,asetrate=24000*0.84,aresample=24000,atempo=1.19,aecho=0.7:0.6:35|70:0.35|0.2,"
+             "chorus=0.6:0.8:40:0.4:0.25:2",
+    "robot": "afftfilt=real='hypot(re,im)*cos(0)':imag='hypot(re,im)*sin(0)':win_size=512:overlap=0.75,"
+             "aecho=0.8:0.6:12:0.4",
+    "radio": "highpass=f=350,lowpass=f=3200,acompressor=threshold=0.1:ratio=6,volume=1.6",
+}
+
+
+# ------------------------------------------------------------ runs
+def is_film(run: Run) -> bool:
+    return run.manifest.kind == "film"
+
+
+def create(ctx: Context, premise: str, fmt: str = "auto", look: str = "auto") -> Run:
+    if fmt not in ("auto", *FORMATS):
+        raise ValueError(f"format must be auto, {', '.join(FORMATS)}")
+    if look not in ("auto", *LOOKS):
+        raise ValueError(f"look must be auto, {', '.join(LOOKS)}")
+    idea = Idea(title=premise[:60], hook="", angle=premise, why_it_works="")
+    run = Run.create(ctx.app.runs_dir, "film", idea, ctx.new_seed())
+    run.manifest.kind = "film"
+    run.save()
+    run.write_json("film_request.json", {"premise": premise, "format": fmt, "look": look})
+    return run
+
+
+def load(run: Run) -> FilmScript:
+    return FilmScript.model_validate_json((run.path / "film.json").read_text())
+
+
+def request(run: Run) -> dict:
+    return json.loads((run.path / "film_request.json").read_text())
+
+
+# ------------------------------------------------------------ script
+def _words(film: FilmScript) -> int:
+    return sum(len(s.line.split()) for s in film.shots)
+
+
+def problems(film: FilmScript, seconds: int) -> list[str]:
+    """What's wrong with a film script (empty = fine)."""
+    out = []
+    ids = {c.id for c in film.cast}
+    if not film.cast:
+        out.append("the cast is empty")
+    for i, s in enumerate(film.shots, 1):
+        if s.speaker != "narrator" and s.speaker not in ids:
+            out.append(f"shot {i}: speaker '{s.speaker}' is not 'narrator' or a cast id")
+        unknown = [c for c in s.characters if c not in ids]
+        if unknown:
+            out.append(f"shot {i}: characters {unknown} are not cast ids")
+        if len(s.characters) > 2:
+            out.append(f"shot {i}: {len(s.characters)} characters visible (max 2)")
+        if s.kind == "dialogue" and s.speaker not in s.characters:
+            out.append(f"shot {i}: a dialogue shot must show its speaker")
+        if len(s.line.split()) > 18:
+            out.append(f"shot {i}: line has {len(s.line.split())} words (max 16)")
+    lo, hi = int(seconds * WORDS_PER_SECOND * 0.8), int(seconds * WORDS_PER_SECOND * 1.1)
+    n = _words(film)
+    if not lo <= n <= hi:
+        out.append(f"the lines have {n} words in total; write {lo}-{hi}")
+    return out
+
+
+def to_script(film: FilmScript) -> Script:
+    """The pipeline's per-scene script: one scene per shot, the line as narration."""
+    scenes = []
+    last = len(film.shots) - 1
+    for i, s in enumerate(film.shots):
+        text = film.film_title if i == 0 else film.tagline if i == last else ""
+        scenes.append(Scene(narration=s.line, image_prompt=s.image_prompt, motion_prompt=s.action,
+                            camera=s.camera, on_screen_text=text, accent=s.accent))
+    return Script(title=film.title, description=film.description, tags=film.tags,
+                  visual_style=film.look.replace("_", " "), scenes=scenes, music=film.music)
+
+
+def write_script(ctx: Context, run: Run) -> FilmScript:
+    req = request(run)
+    seconds = ctx.app.film_target_seconds
+    shots = max(6, round(seconds / SHOT_SECONDS))
+    words = f"{int(seconds * WORDS_PER_SECOND * 0.85)}-{int(seconds * WORDS_PER_SECOND)}"
+    system = render("film_system", ctx.app.prompts_dir, seconds=seconds, words=words, shots=f"{shots - 1}-{shots + 1}")
+    base = render("film_user", ctx.app.prompts_dir, premise=req["premise"], format=req["format"], look=req["look"],
+                  history="")
+    llm = ctx.llm("script")
+    best, best_n, feedback = None, 10**6, ""
+    for attempt in range(RETRIES + 1):
+        film = llm.generate_json(system=system, prompt=base + feedback, schema=FilmScript)
+        film.shots = [s for s in film.shots if s.line.strip()]
+        if req["format"] != "auto":
+            film.format = req["format"]
+        if req["look"] != "auto":
+            film.look = req["look"]
+        issues = problems(film, seconds)
+        if len(issues) < best_n:
+            best, best_n = film, len(issues)
+        if not issues:
+            break
+        log.info("[%s] film script attempt %d: %s", run.id, attempt + 1, "; ".join(issues[:4]))
+        feedback = "\n\nYour previous answer had these problems, fix them all:\n- " + "\n- ".join(issues)
+    if best is None or not best.shots:
+        raise ProviderError("the film script has no shots")
+    _clean(best)
+    run.write_json("film.json", best)
+    run.write_json("script.json", to_script(best))
+    run.stage("script").notes.update({"format": best.format, "look": best.look, "shots": len(best.shots),
+                                      "cast": [c.id for c in best.cast], "problems": problems(best, seconds)})
+    return best
+
+
+def _clean(film: FilmScript) -> None:
+    """Repairs that don't need the LLM: unknown or extra characters dropped, dialogue without its speaker shown
+    becomes a voice-over (action)."""
+    ids = {c.id for c in film.cast}
+    for s in film.shots:
+        s.characters = [c for c in dict.fromkeys(s.characters) if c in ids][:2]
+        if s.speaker not in ids:
+            s.speaker = "narrator"
+        if s.kind == "dialogue" and s.speaker not in s.characters:
+            s.kind = "action"
+
+
+# ------------------------------------------------------------ cast
+def cast_dir(run: Run) -> Path:
+    return run.path / "cast"
+
+
+def portrait(run: Run, cid: str) -> Path:
+    return run.path / "cast" / f"{cid}.png"
+
+
+def voice_sample(run: Run, cid: str) -> Path:
+    return run.path / "cast" / f"{cid}_voice.wav"
+
+
+def _voice_map(ctx: Context) -> dict[str, str]:
+    return dict(kv.split("=", 1) for kv in ctx.app.film_voices.split(",") if "=" in kv)
+
+
+def make_cast(ctx: Context, run: Run) -> None:
+    film = load(run)
+    d = cast_dir(run)
+    d.mkdir(parents=True, exist_ok=True)
+    img = ctx.image()
+    for k, c in enumerate(film.cast):
+        out = portrait(run, c.id)
+        if not out.exists():
+            log.info("[%s] cast: portrait of %s", run.id, c.id)
+            img.generate(prompt=PORTRAIT.format(look=c.look), negative=NEGATIVE, width=ctx.app.film_portrait_width,
+                         height=ctx.app.film_portrait_height, seed=run.manifest.seed + 100 + k, out_path=out)
+    ctx.unload("image")
+    voices = _voice_map(ctx)
+    for c in film.cast:
+        out = voice_sample(run, c.id)
+        if out.exists():
+            continue
+        preset = voices.get(c.voice)
+        if not preset:
+            continue  # narrator type or unmapped: the default TTS voice
+        log.info("[%s] cast: voice sample for %s (%s = %s)", run.id, c.id, c.voice, preset)
+        _kokoro_sample(ctx, preset, ctx.app.film_voice_sample, out)
+    run.stage("cast").notes.update({"cast": {c.id: {"name": c.name, "voice": c.voice, "effect": c.voice_effect}
+                                             for c in film.cast}})
+
+
+def _kokoro_sample(ctx: Context, preset: str, text: str, out: Path) -> None:
+    """A clean sample of a Kokoro preset voice, which the cloning TTS then uses as the character's voice."""
+    if ctx.app.tts_provider == "mock":
+        ctx.tts().synthesize(text, out)
+        return
+    from shorts.config import Env
+    from shorts.registry import create
+
+    env = Env({**ctx.env.values, "TTS_KOKORO_VOICE": preset, "TTS_KOKORO_LANG_CODE": preset[0]})
+    k = create("tts", "kokoro", env)
+    try:
+        k.synthesize(text, out)
+    finally:
+        k.unload()
+
+
+def voice_for(run: Run, index: int) -> tuple[Path | None, str]:
+    """(voice sample to clone or None for the default voice, voice effect) for scene `index` of a film run."""
+    film = load(run)
+    if index >= len(film.shots):
+        return None, "none"
+    s = film.shots[index]
+    member = next((c for c in film.cast if c.id == s.speaker), None)
+    if member is None:
+        return None, "none"
+    sample = voice_sample(run, member.id)
+    return (sample if sample.exists() else None), member.voice_effect
+
+
+def apply_voice_effect(path: Path, effect: str) -> float:
+    chain = VOICE_EFFECTS.get(effect)
+    if not chain:
+        return ffmpeg.duration(path)
+    tmp = path.with_suffix(".fx.wav")
+    ffmpeg.run(["-i", path, "-af", chain, "-ac", "1", "-c:a", "pcm_s16le", tmp])
+    tmp.replace(path)
+    return ffmpeg.duration(path)
+
+
+# ------------------------------------------------------------ shots
+def shot_prompt(film: FilmScript, index: int) -> tuple[str, list[str]]:
+    """The keyframe prompt with character ids replaced by 'the ... from image N', and the reference ids in order."""
+    s = film.shots[index]
+    refs = list(s.characters)
+    names = {c.id: c for c in film.cast}
+    text = s.image_prompt
+    for cid, c in names.items():
+        pat = re.compile(rf"\b{re.escape(cid)}\b", re.IGNORECASE)
+        if cid in refs:
+            text = pat.sub(f"the character from image {refs.index(cid) + 1}", text)
+        else:
+            text = pat.sub(c.name, text)
+    keep = (" Keep each character's face, hair, body and clothes exactly as in their reference image."
+            if refs else "")
+    return f"{text}.{keep} {LOOK_PROMPT}.", refs
+
+
+def make_shots(ctx: Context, run: Run, only: set[int] | None = None) -> None:
+    film = load(run)
+    gen = ctx.provider("image", ctx.app.film_image_provider)
+    d = run.sub("images")
+    d.mkdir(parents=True, exist_ok=True)
+    for i in range(len(film.shots)):
+        out = run.scene_file("images", i, "png")
+        if out.exists() and not (only and i in only):
+            continue
+        prompt, refs = shot_prompt(film, i)
+        log.info("[%s] shot %d/%d (%s)", run.id, i + 1, len(film.shots), ", ".join(refs) or "no characters")
+        gen.generate(prompt=prompt, negative=NEGATIVE, width=ctx.app.image_width, height=ctx.app.image_height,
+                     seed=run.manifest.seed + i, out_path=out, refs=tuple(portrait(run, r) for r in refs))
+    gen.unload()
+
+
+# ------------------------------------------------------------ motion
+def default_motion(film: FilmScript, index: int) -> str:
+    """Storyboard motion choice for a shot that has none: dialogue/action -> 'ai' (LTX), quiet -> 'parallax'."""
+    return "parallax" if film.shots[index].kind == "quiet" else "ai"
+
+
+def motion_prompt(film: FilmScript, index: int) -> str:
+    s = film.shots[index]
+    who = ", ".join(next((c.name for c in film.cast if c.id == x), x) for x in s.characters)
+    return f"{s.action}{f' ({who})' if who else ''}. Sound: {s.sound}."
+
+
+def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dict[str, str]:
+    from shorts.stages.visuals import scene_accents, scene_file
+
+    film, script, timings = load(run), run.script(), run.timings()
+    primary = ctx.provider("motion", ctx.app.film_motion_provider)
+    secondary, fallback = ctx.motion(secondary=True), ctx.motion(fallback=True)
+    notes = run.stage("motion").notes
+    used: dict[str, str] = {}
+    errors: dict[str, str] = {}
+    sound: dict[str, bool] = {}
+    for i, (scene, t) in enumerate(zip(script.scenes, timings)):
+        existing = scene_file(run, "clips", i)
+        if existing and not (only and i in only):
+            used[str(i + 1)] = notes.get("providers", {}).get(str(i + 1), "existing")
+            sound[str(i + 1)] = notes.get("sound", {}).get(str(i + 1), False)
+            continue
+        if existing:
+            existing.unlink()
+        choice = run.stage("approve").notes.get("motion", {}).get(str(i + 1)) or default_motion(film, i)
+        chain = [p for p in {"ai": [primary, secondary], "parallax": [secondary]}.get(choice, []) + [fallback] if p]
+        shot = film.shots[i]
+        audio = run.scene_file("audio", i, "wav") if shot.kind == "dialogue" else None
+        out = run.scene_file("clips", i, "mp4")
+        for p in dict.fromkeys(chain):
+            try:
+                log.info("[%s] motion %d/%d via %s (%s)", run.id, i + 1, len(film.shots), p.describe(), shot.kind)
+                p.animate(image=run.scene_file("images", i, "png"), prompt=motion_prompt(film, i),
+                          camera=scene.camera, duration=t.slot, seed=run.manifest.seed + i, out_path=out,
+                          accents=scene_accents(run, scene, t.start, t.duration), audio=audio)
+                used[str(i + 1)] = p.describe()
+                sound[str(i + 1)] = p is primary and shot.kind == "action"
+                break
+            except Exception as e:  # noqa: BLE001 - try the next provider
+                log.warning("motion shot %d failed with %s: %s", i + 1, p.describe(), e)
+                errors[str(i + 1)] = f"{p.describe()}: {e}"
+        else:
+            raise RuntimeError(f"all motion providers failed for shot {i + 1}: {errors.get(str(i + 1))}")
+    notes.update({"providers": used, "errors": errors, "sound": sound})
+    return used
+
+
+# ------------------------------------------------------------ assembly
+def grade_filter(look: str) -> str:
+    """The era look: colour grade, grain, vignette and a slight gate weave (film moving in the projector)."""
+    weave = "crop=iw-16:ih-16:8+3*sin(n*0.83)+sin(n*2.1):8+3*cos(n*0.61)+sin(n*1.7)"
+    if look == "black_and_white":
+        grade = "hue=s=0,eq=contrast=1.28:brightness=-0.03:gamma=0.95,noise=alls=16:allf=t+u,vignette=PI/4.5"
+    else:
+        grade = ("eq=saturation=1.4:contrast=1.08:gamma=0.97,colorbalance=rs=0.06:gs=-0.01:bs=-0.05:rh=0.04:bh=-0.04,"
+                 "noise=alls=10:allf=t+u,vignette=PI/5")
+    return f"{grade},{weave}"
+
+
+def clip_sounds(run: Run) -> list[tuple[Path, float, float]]:
+    """(clip, start in the video, duration) for shots whose LTX sound goes into the mix."""
+    from shorts.stages.visuals import scene_file
+
+    sound = run.stage("motion").notes.get("sound", {})
+    out = []
+    for t in run.timings():
+        clip = scene_file(run, "clips", t.index)
+        if clip and sound.get(str(t.index + 1)) and ffmpeg.has_audio(clip):
+            out.append((clip, t.start, t.slot))
+    return out
+
+
+def summary_lines(run: Run) -> list[str]:
+    film = load(run)
+    rows = [f"{film.film_title} ({film.format}, {film.look}); cast: " +
+            ", ".join(f"{c.id}={c.name} [{c.voice}{'' if c.voice_effect == 'none' else '+' + c.voice_effect}]"
+                      for c in film.cast)]
+    for i, s in enumerate(film.shots, 1):
+        rows.append(f"{i:2}. [{s.kind}] {s.speaker}: {s.line}  | shows: {', '.join(s.characters) or '-'}")
+    return rows

@@ -20,7 +20,8 @@ class MockImage(ImageProvider):
     env_prefix = "IMAGE_MOCK_"
     Settings = MockImageSettings
 
-    def generate(self, *, prompt: str, negative: str, width: int, height: int, seed: int, out_path: Path) -> Path:
+    def generate(self, *, prompt: str, negative: str, width: int, height: int, seed: int, out_path: Path,
+                 refs: tuple[Path, ...] = ()) -> Path:
         rnd = random.Random(seed)
         c1 = [rnd.randint(20, 200) for _ in range(3)]
         c2 = [rnd.randint(20, 200) for _ in range(3)]

@@ -156,6 +156,28 @@ def make(
     _report(pipeline.execute(c, runs, stages), runs)
 
 
+@app.command("film")
+def film_cmd(
+    premise: Annotated[str, typer.Argument(help="What the film is about, e.g. 'a giant ant attacks a desert town'")],
+    format: Annotated[str, typer.Option("--format", "-f", help="trailer | story | dialogue | auto")] = "auto",
+    look: Annotated[str, typer.Option("--look", "-l", help="technicolor | black_and_white | auto")] = "auto",
+    until: Annotated[Optional[str], typer.Option(help="Stop after this stage (e.g. script, cast, images)")] = None,
+):
+    """Make a short photorealistic 1950s-60s style sci-fi film: trailer, narrated story or dialogue."""
+    from shorts import film, pipeline
+
+    c = ctx()
+    run = film.create(c, premise, format, look)
+    stages = pipeline.BUILD_STAGES
+    if until:
+        stages = stages[: stages.index(until) + 1]
+    status = pipeline.execute(c, [run], stages)
+    if (run.path / "film.json").exists():
+        for line in film.summary_lines(run):
+            typer.echo(line)
+    _report(status, [run])
+
+
 @app.command()
 def resume(
     runs: list[Path],

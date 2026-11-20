@@ -13,12 +13,13 @@ from pydantic import BaseModel, Field
 
 from shorts.models import Idea, Script, SceneTiming, WordTiming
 
-STAGES = ["script", "review", "voice", "align", "music", "images", "approve", "motion", "assemble", "upload"]
+STAGES = ["script", "review", "cast", "voice", "align", "music", "images", "approve", "motion", "assemble", "upload"]
 
 # files/folders each stage produces (relative to the run folder)
 OUTPUTS: dict[str, list[str]] = {
     "script": ["script.json", "script.original.json"],
     "review": ["review.json"],
+    "cast": ["cast"],
     "voice": ["audio", "timings.json"],
     "align": ["words.json"],
     "music": [f"music.{ext}" for ext in ("wav", "mp3", "flac", "m4a", "ogg", "aac")],
@@ -31,8 +32,9 @@ OUTPUTS: dict[str, list[str]] = {
 
 # stages whose outputs become stale when a stage is re-run
 DEPENDENTS: dict[str, list[str]] = {
-    "script": ["review", "voice", "align", "music", "images", "approve", "motion", "assemble", "upload"],
-    "review": ["voice", "align", "music", "images", "approve", "motion", "assemble", "upload"],
+    "script": ["review", "cast", "voice", "align", "music", "images", "approve", "motion", "assemble", "upload"],
+    "review": ["cast", "voice", "align", "music", "images", "approve", "motion", "assemble", "upload"],
+    "cast": ["voice", "align", "music", "images", "approve", "motion", "assemble", "upload"],
     "voice": ["align", "music", "approve", "assemble", "upload"],  # music length follows the narration
     "align": ["assemble", "upload"],
     "music": ["approve", "assemble", "upload"],
@@ -64,6 +66,7 @@ class Manifest(BaseModel):
     topic: str
     idea_id: str | None = None
     style_profile: str | None = None  # resume/redo use this style even if .env changed since
+    kind: str = "facts"  # facts (narrated fact video) | film (shorts film: cast, dialogue, retro sci-fi look)
     seed: int
     created_at: float = Field(default_factory=time.time)
     stages: dict[str, StageRecord] = Field(default_factory=dict)
@@ -159,7 +162,8 @@ class Run:
         """Re-run `name` from scratch: delete its outputs and those of dependent stages, mark them pending."""
         import shutil
 
-        for s in [name, *DEPENDENTS[name]]:
+        extra = ["motion"] if name in ("voice", "align") and self.manifest.kind == "film" else []  # lip sync
+        for s in dict.fromkeys([name, *DEPENDENTS[name], *extra]):
             if delete_outputs:
                 for rel in OUTPUTS[s]:
                     p = self.path / rel

@@ -42,7 +42,7 @@ class ComfyTTS(TTSProvider):
             raise ProviderError(f"reference audio not found: {self.settings.ref_audio} (set TTS_COMFY_REF_AUDIO; "
                                 f"{self.settings.workflow.name} clones a voice)")
         self._client = ComfyClient(app.comfy_url, app.comfy_timeout, app.comfy_poll_interval)
-        self._ref_name: str | None = None
+        self._ref_names: dict[Path, str] = {}
 
     def describe(self) -> str:
         return f"comfyui:{self.settings.workflow.name}"
@@ -51,17 +51,17 @@ class ComfyTTS(TTSProvider):
         if "ref_text" in template.placeholders(self._wf) and not self.settings.ref_text.strip():
             raise ProviderError("TTS_COMFY_REF_TEXT is empty but the workflow uses {{ref_text}}")
 
-    def _ref(self) -> str:
-        if self._ref_name is None:
-            data = self.settings.ref_audio.read_bytes()
-            digest = hashlib.sha1(data).hexdigest()[:10]
-            name = f"shorts_ref_{digest}{self.settings.ref_audio.suffix.lower()}"
-            self._ref_name = self._client.upload_image(self.settings.ref_audio, name=name)
-        return self._ref_name
+    def _ref(self, path: Path | None = None) -> str:
+        path = Path(path or self.settings.ref_audio)
+        if path not in self._ref_names:
+            digest = hashlib.sha1(path.read_bytes()).hexdigest()[:10]
+            name = f"shorts_ref_{digest}{path.suffix.lower()}"
+            self._ref_names[path] = self._client.upload_image(path, name=name)
+        return self._ref_names[path]
 
-    def synthesize(self, text: str, out_path: Path) -> float:
+    def synthesize(self, text: str, out_path: Path, voice: Path | None = None) -> float:
         wf = template.fill(self._wf, {
-            "text": text, "ref_audio": self._ref() if self._needs_ref else "", "ref_text": self.settings.ref_text,
+            "text": text, "ref_audio": self._ref(voice) if self._needs_ref else "", "ref_text": self.settings.ref_text,
             "seed": self.settings.seed, "speed": self.settings.speed, "exaggeration": self.settings.exaggeration,
             "cfg_weight": self.settings.cfg_weight, "filename_prefix": "shorts/voice",
         })

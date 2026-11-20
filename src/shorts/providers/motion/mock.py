@@ -10,6 +10,7 @@ from shorts.providers.base import MotionProvider, ProviderError, ProviderSetting
 
 class MockMotionSettings(ProviderSettings):
     fail: bool = False  # simulate a failing provider to test fallback
+    audio: bool = False  # add a tone track (like LTX's generated sound)
 
 
 class MockMotion(MotionProvider):
@@ -19,9 +20,11 @@ class MockMotion(MotionProvider):
     settings: MockMotionSettings
 
     def animate(self, *, image: Path, prompt: str, camera: str, duration: float, seed: int, out_path: Path,
-                accents: tuple[float, ...] = ()) -> Path:
+                accents: tuple[float, ...] = (), audio: Path | None = None) -> Path:
         if self.settings.fail:
             raise ProviderError("mock motion failure (MOTION_MOCK_FAIL=true)")
-        ffmpeg.run(["-loop", "1", "-i", image, "-t", f"{duration:.3f}", "-r", "16",
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", out_path])
+        tone = ["-f", "lavfi", "-i", f"sine=frequency=220:duration={duration:.3f}"] if self.settings.audio else []
+        ffmpeg.run(["-loop", "1", "-i", image, *tone, "-t", f"{duration:.3f}", "-r", "16",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
+                    *(["-c:a", "aac", "-shortest"] if tone else []), out_path])
         return out_path

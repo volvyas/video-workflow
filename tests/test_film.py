@@ -1,0 +1,96 @@
+"""`shorts film`: film script, cast, per-character voices, reference shots, motion per shot kind, film assembly."""
+
+import json
+
+import pytest
+
+from shorts import film, pipeline, storyboard
+from shorts.comfy.klein import klein_edit_graph
+from shorts.media import ffmpeg
+from shorts.models import FilmScript
+from test_pipeline_e2e import make_ctx
+
+FILM = dict(film_target_seconds=10, film_image_provider="mock", film_motion_provider="mock", motion_mock_audio="true",
+            motion_secondary="parallax", motion_parallax_cutout="mock", motion_parallax_fill="blur",
+            llm_mock_scenes=4, film_min_shot_seconds=1.0)
+
+
+def test_film_end_to_end(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    run = film.create(ctx, "a grey alien lands in a desert town", "trailer", "auto")
+    assert pipeline.execute(ctx, [run])[run.id] == "ok"
+    f = film.load(run)
+    assert run.manifest.kind == "film" and f.format == "trailer" and len(f.shots) == 4
+    # derived script: one scene per shot, title and tagline cards
+    sc = run.script().scenes
+    assert [s.narration for s in sc] == [s.line for s in f.shots]
+    assert sc[0].on_screen_text == "THEY CAME FROM BEYOND!" and sc[-1].on_screen_text == "COMING SOON"
+    # cast: portraits and voice samples (narrator type has none)
+    assert film.portrait(run, "hero").exists() and film.portrait(run, "alien").exists()
+    assert film.voice_sample(run, "hero").exists()
+    # voices: the alien line got the alien effect (pitched down = a longer file than the plain voice would be)
+    assert film.voice_for(run, 2) == (film.voice_sample(run, "alien"), "alien")
+    assert film.voice_for(run, 0) == (None, "none")
+    # motion: quiet -> parallax, others -> the film provider; action shots keep their sound
+    used = run.stage("motion").notes["providers"]
+    assert used["4"].startswith("parallax") and used["1"].startswith("mock")
+    assert run.stage("motion").notes["sound"] == {"1": True, "2": False, "3": False, "4": False}
+    assert [c.name for c, _, _ in film.clip_sounds(run)] == ["scene_01.mp4"]
+    assert run.final_video.exists() and ffmpeg.has_audio(run.final_video)
+    assert run.stage("review").status == "done" and not (run.path / "review.json").exists()
+
+
+def test_film_script_repairs_and_problems(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    f.shots[1].characters = ["hero", "ghost", "alien", "hero"]
+    f.shots[2].speaker = "nobody"
+    issues = film.problems(f, 10)
+    assert any("ghost" in i for i in issues) and any("nobody" in i for i in issues)
+    film._clean(f)
+    assert f.shots[1].characters == ["hero", "alien"] and f.shots[2].speaker == "narrator"
+    assert f.shots[2].kind == "action"  # a narrator line can't be a lip-synced dialogue shot
+
+
+def test_shot_prompt_uses_reference_numbers(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    f.shots[0].characters = ["alien"]
+    prompt, refs = film.shot_prompt(f, 0)
+    assert refs == ["alien"]
+    assert "the character from image 1" in prompt and "Dr. Carter" in prompt and "HERO" not in prompt
+
+
+def test_klein_graph_chains_every_reference():
+    g = klein_edit_graph(refs=["a.png", "b.png"], prompt="p", width=768, height=1344, seed=1)
+    assert g["guider"]["inputs"]["positive"] == ["rpos1", 0] and g["rpos1"]["inputs"]["conditioning"] == ["rpos0", 0]
+    assert g["rneg1"]["inputs"]["conditioning"] == ["rneg0", 0]
+    assert [g[f"load{i}"]["inputs"]["image"] for i in range(2)] == ["a.png", "b.png"]
+    assert "load0" not in klein_edit_graph(refs=[], prompt="p", width=64, height=64, seed=1)
+
+
+def test_revoicing_a_film_line_redoes_its_clip(tmp_path):
+    ctx = make_ctx(tmp_path, storyboard_approval="true", **FILM)
+    run = film.create(ctx, "a robot visits a diner")
+    pipeline.execute(ctx, [run])
+    storyboard.approve(run)
+    pipeline.execute(ctx, [run])
+    run.invalidate("voice")
+    assert not (run.path / "clips").exists()  # lip-synced clips depend on the voice in films
+
+
+@pytest.mark.parametrize("effect", ["alien", "robot", "radio"])
+def test_voice_effects_render(tmp_path, effect):
+    wav = tmp_path / "v.wav"
+    ffmpeg.run(["-f", "lavfi", "-i", "sine=frequency=200:duration=1", "-ac", "1", wav])
+    assert film.apply_voice_effect(wav, effect) == pytest.approx(1.0, abs=0.15)
+
+
+def test_grade_filters_are_valid(tmp_path):
+    src = tmp_path / "in.mp4"
+    ffmpeg.run(["-f", "lavfi", "-i", "testsrc=size=216x384:rate=10:duration=1", "-pix_fmt", "yuv420p", src])
+    for look in ("technicolor", "black_and_white"):
+        out = tmp_path / f"{look}.mp4"
+        ffmpeg.run(["-i", src, "-vf", film.grade_filter(look) + ",scale=216:384", out])
+        assert ffmpeg.duration(out) == pytest.approx(1.0, abs=0.15)
+    assert json.loads(json.dumps(film.LOOKS))
