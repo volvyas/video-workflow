@@ -30,9 +30,9 @@ class FilmLTXSettings(ProviderSettings):
     lead_in: float = 0.5  # LTX holds the first frame a moment before moving: render this much extra and cut it
     negative: str = ("pc game, console game, video game, cartoon, childish, ugly, text, subtitles, watermark, "
                      "modern clothes, smartphone, distorted face, morphing, glow, glowing lights, light beams, "
-                     "laser, energy, lens flare, CGI, digital effects, neon")
-    style: str = ("1950s science fiction film, photorealistic, 35mm film, practical special effects only (miniature "
-                  "models on wires, smoke, sparks, rubber suits), lit by ordinary film lights")
+                     "laser, energy, lens flare, CGI, digital effects, neon, sparks, fireworks, glitter, "
+                     "on-screen text, captions, names, title card, letters, words")
+    style: str = "1950s science fiction film, photorealistic, 35mm film, practical effects, lit by ordinary film lights"
 
 
 class FilmLTX(MotionProvider):

@@ -147,3 +147,13 @@ def test_reset_after_approval_keeps_clip_records(tmp_path):
     pipeline.execute(ctx, [run])
     notes = run.stage("motion").notes
     assert notes["sound"]["1"] is True and notes["providers"]["1"].startswith("mock")  # kept clip keeps its record
+
+
+def test_motion_prompt_has_no_names_or_text_actions(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    f.shots[0].action = "HERO waves at ALIEN"
+    p = film.motion_prompt(f, 0)
+    assert "Dr. Carter" not in p and "HERO" not in p and "the person waves at the alien" in p
+    f.shots[1].action = "Text fades in, holds, fades out."
+    assert "Text fades" not in film.motion_prompt(f, 1) and "subtle natural movement" in film.motion_prompt(f, 1)

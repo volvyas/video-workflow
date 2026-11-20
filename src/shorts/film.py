@@ -335,12 +335,24 @@ def default_motion(film: FilmScript, index: int) -> str:
     return "ai"
 
 
+_TEXT_WORDS = re.compile(r"\b(text|title|titles|caption|captions|subtitle|letters|words|lettering|credits|logo)\b",
+                         re.IGNORECASE)
+
+
 def motion_prompt(film: FilmScript, index: int) -> str:
+    """The video prompt: the shot's action and sound. Character names are left out (LTX writes them on screen),
+    and an action about text (titles fading in) becomes subtle movement: our captions add the text."""
     s = film.shots[index]
-    who = ", ".join(next((c.name for c in film.cast if c.id == x), x) for x in s.characters)
+    action = s.action.strip()
+    if _TEXT_WORDS.search(action):
+        action = "The scene holds; subtle natural movement, a slow camera push-in"
+    names = {c.id: c.name for c in film.cast}
+    for cid in names:  # ids written in capitals (ALIEN, HERO) -> neutral words
+        action = re.sub(rf"\b(?:the )?{re.escape(cid.upper())}\b",
+                        "the alien" if "alien" in cid.lower() else "the person", action)
     calm = " Subtle, natural movement only: breathing, blinking, small gestures, a slow camera move." \
         if s.kind == "quiet" else ""
-    return f"{s.action}{f' ({who})' if who else ''}.{calm} Sound: {s.sound}."
+    return f"{action.rstrip('. ')}.{calm} Sound: {s.sound.rstrip('. ')}. No text on screen."
 
 
 def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dict[str, str]:

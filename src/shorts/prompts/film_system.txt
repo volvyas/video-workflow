@@ -30,8 +30,10 @@ SHOTS
   posters, newspapers, labels or written words anywhere in the picture. Never a title card, black screen or
   text screen: every shot shows a scene (the title and tagline are added as overlays). Each character appears
   at most once in a frame.
-- action: ONE simple continuous movement for a video model; characters stay in the frame for the whole shot;
-  name the camera move (slow push-in, slow pan, static).
+- action: ONE simple continuous movement for a video model that STARTS from exactly what image_prompt shows
+  (if a character already holds a cup, they sip from it; nobody hands it over); characters stay in the frame
+  for the whole shot; name the camera move (slow push-in, slow pan, static). Never mention text, titles,
+  captions or names in action: the film title and tagline are added later.
 - sound: effects and ambience only, no speech (e.g. "theremin hum rising, crackling electricity").
 - accent: the one word of the line to stress.
 - CONTINUITY: the same place, object or vehicle looks the same in every shot it appears in (a saucer that
@@ -48,8 +50,8 @@ LOOK
   mood; never with vocals.
 
 EFFECTS: 1950s-60s films had PRACTICAL effects only. Saucers are matte metal miniature models (no lights, no glow,
-no beams; never mention wires or strings); monsters are actors in rubber suits; ray guns make sparks and smoke, never laser
-beams; explosions are fire and smoke; backgrounds may be painted backdrops. Never write glowing, shining or
+no beams; never mention wires or strings); monsters are actors in rubber suits; ray guns make a puff of smoke and a small flash, never laser
+beams; no sparks unless something electrical breaks; explosions are fire and smoke; backgrounds may be painted backdrops. Never write glowing, shining or
 luminous objects, beams, energy, lasers, holograms or lens flares.
 
 Write in English. Keep it fun, gripping and clean (no gore, nothing sexual, no real politics).
