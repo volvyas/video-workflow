@@ -164,7 +164,8 @@ def assemble(app: AppSettings, run: Run, clips: list[Path], *, out: Path | None 
     if music:
         parts += [
             "[1:a]aresample=48000,asplit=2[voice][key]",
-            f"[2:a]aresample=48000,volume={music_gain(app, run.path / 'audio' / 'voice.wav', music):.4f}[m]",
+            f"[2:a]aresample=48000,{'dynaudnorm=f=500:g=31:m=4,' if is_film else ''}"
+            f"volume={music_gain(app, run.path / 'audio' / 'voice.wav', music):.4f}[m]",
             "[m][key]sidechaincompress=threshold=0.03:ratio=6:attack=15:release=350[duck]",
         ]
         mix += ["[voice]", "[duck]"]

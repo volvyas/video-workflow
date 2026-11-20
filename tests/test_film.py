@@ -33,9 +33,9 @@ def test_film_end_to_end(tmp_path):
     assert film.voice_for(run, 0) == (film.voice_sample(run, "narrator"), "announcer")  # the deep trailer voice
     # motion: quiet -> parallax, others -> the film provider; action shots keep their sound
     used = run.stage("motion").notes["providers"]
-    assert used["4"].startswith("parallax") and used["1"].startswith("mock")
-    assert run.stage("motion").notes["sound"] == {"1": True, "2": False, "3": False, "4": False}
-    assert [c.name for c, _, _ in film.clip_sounds(run)] == ["scene_01.mp4"]
+    assert all(v.startswith("mock") for v in used.values())  # every film shot gets real motion
+    assert run.stage("motion").notes["sound"] == {"1": True, "2": False, "3": False, "4": True}  # not lip-synced ones
+    assert [c.name for c, _, _ in film.clip_sounds(run)] == ["scene_01.mp4", "scene_04.mp4"]
     assert run.final_video.exists() and ffmpeg.has_audio(run.final_video)
     assert run.stage("review").status == "done" and not (run.path / "review.json").exists()
 

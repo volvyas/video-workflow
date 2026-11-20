@@ -330,14 +330,17 @@ def make_shots(ctx: Context, run: Run, only: set[int] | None = None) -> None:
 
 # ------------------------------------------------------------ motion
 def default_motion(film: FilmScript, index: int) -> str:
-    """Storyboard motion choice for a shot that has none: dialogue/action -> 'ai' (LTX), quiet -> 'parallax'."""
-    return "parallax" if film.shots[index].kind == "quiet" else "ai"
+    """Storyboard motion choice for a shot that has none: every film shot gets real motion (LTX); parallax and
+    Ken Burns are only fallbacks (they read as a moving still, not as film)."""
+    return "ai"
 
 
 def motion_prompt(film: FilmScript, index: int) -> str:
     s = film.shots[index]
     who = ", ".join(next((c.name for c in film.cast if c.id == x), x) for x in s.characters)
-    return f"{s.action}{f' ({who})' if who else ''}. Sound: {s.sound}."
+    calm = " Subtle, natural movement only: breathing, blinking, drifting smoke, a slow camera move." \
+        if s.kind == "quiet" else ""
+    return f"{s.action}{f' ({who})' if who else ''}.{calm} Sound: {s.sound}."
 
 
 def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dict[str, str]:
@@ -370,7 +373,7 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
                           camera=scene.camera, duration=t.slot, seed=run.manifest.seed + i, out_path=out,
                           accents=scene_accents(run, scene, t.start, t.duration), audio=audio)
                 used[str(i + 1)] = p.describe()
-                sound[str(i + 1)] = p is primary and shot.kind == "action"
+                sound[str(i + 1)] = p is primary and shot.kind != "dialogue"  # lip sync audio = our voice line
                 break
             except Exception as e:  # noqa: BLE001 - try the next provider
                 log.warning("motion shot %d failed with %s: %s", i + 1, p.describe(), e)
