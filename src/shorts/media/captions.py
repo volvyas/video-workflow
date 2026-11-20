@@ -160,12 +160,45 @@ def arch_title(text: str, size: int, W: int, center_y: float, font_file=None, ma
     return out
 
 
+def fit_card(text: str, size: int, W: int, font_file, max_width: float = 0.88) -> tuple[list[str], int]:
+    """A title-card phrase on one line, or two balanced lines, at the biggest size up to `size` that fits."""
+    def width(s: str, sz: int) -> float:
+        if font_file is None:
+            return len(s) * sz * 0.62  # wide display fonts run about 0.6 em per capital
+        from PIL import ImageFont
+
+        return ImageFont.truetype(str(font_file), sz).getlength(s)
+
+    words = text.split()
+    options = [[text]]
+    if len(words) > 1:  # the split that makes the longer line shortest
+        k = min(range(1, len(words)), key=lambda j: max(width(" ".join(words[:j]), size),
+                                                         width(" ".join(words[j:]), size)))
+        options.append([" ".join(words[:k]), " ".join(words[k:])])
+    for lines in options:
+        if max(width(s, size) for s in lines) <= W * max_width:
+            return lines, size
+    lines = options[-1]
+    return lines, int(size * W * max_width / max(width(s, size) for s in lines))
+
+
+def promo_phrases(words: list[WordTiming]) -> list[list[WordTiming]]:
+    """The promo line in its spoken phrases: 'This winter...' / 'at a theater near you.'"""
+    out: list[list[WordTiming]] = [[]]
+    for w in words:
+        out[-1].append(w)
+        if w.word.endswith(("...", "\u2026", ",", ";", ":")):
+            out.append([])
+    return [p for p in out if p]
+
+
 def build_film_ass(app: AppSettings, words: list[WordTiming], timings: list[SceneTiming], lines: list[tuple[str, bool]],
-                   title: str, tagline: str, look: str) -> str:
+                   title: str, tagline: str, look: str, promo_index: int | None = None) -> str:
     """Film captions in the period style: a big white title card over the opening shot, the white tagline over the
     last shot, and plain white subtitles (narrator in italics) instead of the karaoke captions.
 
-    `lines`: (spoken text, is_narrator) per shot."""
+    `lines`: (spoken text, is_narrator) per shot. The promo shot (`promo_index`) gets title cards instead of
+    subtitles: each spoken phrase in big straight title letters that fly out of the screen at the viewer."""
     W, H = app.video_width, app.video_height
     k = W / 1080
     # period films used plain white lettering (sometimes outlined), never coloured titles or subtitles
@@ -185,14 +218,32 @@ ScaledBorderAndShadow: yes
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Sub,{app.film_sub_font},{sub_size},{white},{white},{black},&H64000000,0,0,0,0,100,100,0,0,1,{round(3 * k)},{round(2 * k)},2,{round(90 * k)},{round(90 * k)},{round(app.film_sub_margin * k)},1
 Style: Title,{app.film_title_font},{title_size},{title_fill},{title_fill},{title_edge},{shadow},0,0,0,0,100,100,{round(2 * k)},0,1,{round(9 * k)},{round(10 * k)},5,{round(60 * k)},{round(60 * k)},0,1
+Style: Promo,{app.film_title_font},{title_size},{title_fill},{title_fill},{title_edge},{shadow},0,0,0,0,100,100,{round(2 * k)},0,1,{round(8 * k)},{round(10 * k)},5,{round(50 * k)},{round(50 * k)},0,1
 Style: Tagline,{app.film_title_font},{tag_size},{title_fill},{title_fill},{title_edge},{shadow},0,0,0,0,100,100,{round(2 * k)},0,1,{round(6 * k)},{round(7 * k)},8,{round(70 * k)},{round(70 * k)},{round(330 * k)},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     events: list[str] = []
-    for (text, narrator), t in zip(lines, timings):
+    font = _font_file(app.caption_fonts_dir, app.film_title_font)
+    for n, ((text, narrator), t) in enumerate(zip(lines, timings)):
         shot_words = [w for w in words if t.start - 0.05 <= w.start < t.start + t.duration + 0.05]
+        if n == promo_index and shot_words:
+            phrases = promo_phrases(shot_words)
+            for j, ph in enumerate(phrases):
+                start = ph[0].start - 0.08  # the card lands with the first word
+                end = phrases[j + 1][0].start - 0.1 if j + 1 < len(phrases) else t.start + t.slot
+                card, size = fit_card(_clean(" ".join(w.word for w in ph).upper().rstrip(".,;:\u2026")),
+                                      round(app.film_title_size * 0.9 * k), W, font, max_width=0.78)  # fits at 112 %
+                ms = round((end - start) * 1000)
+                # thrown at the viewer: from small, faint and blurred to past full size in 0.3 s, a settle, then a
+                # slow drift on toward the audience
+                fx = (r"{\an5\pos(" + f"{W / 2:.0f},{H * 0.5:.0f}" + r")\fs" + str(size) +
+                      r"\fscx20\fscy20\blur8\alpha&H90&\t(0,300,\fscx112\fscy112\blur0\alpha&H00&)"
+                      r"\t(300,420,\fscx100\fscy100)\t(420," + str(ms) + r",\fscx108\fscy108)\fad(0,180)}")
+                card_text = "\\N".join(card)
+                events.append(f"Dialogue: 3,{ass_time(start)},{ass_time(end)},Promo,,0,0,0,,{fx}{card_text}")
+            continue
         chunks: list[list[WordTiming]] = []
         for w in shot_words:  # subtitle chunks of up to 7 words, broken after sentence ends
             if not chunks or len(chunks[-1]) >= 7 or chunks[-1][-1].word[-1:] in ".!?":
@@ -212,7 +263,6 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     if timings and title.strip():
         t0 = timings[0]
         end = min(t0.slot, app.film_title_seconds)
-        font = _font_file(app.caption_fonts_dir, app.film_title_font)
         for piece, x, y, rot, size in arch_title(_clean(title.strip().upper()), title_size, W, H * 0.36, font):
             fx = (r"{\an5\pos(" + f"{x:.1f},{y:.1f}" + r")\frz" + f"{rot:.2f}" + r"\fs" + str(size) +
                   r"\fad(250,400)\fscx94\fscy94\t(0," + str(round(end * 1000)) + r",\fscx102\fscy102)}")

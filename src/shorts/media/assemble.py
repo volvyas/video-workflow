@@ -166,7 +166,8 @@ def assemble(app: AppSettings, run: Run, clips: list[Path], *, out: Path | None 
             from shorts.media.captions import build_film_ass
 
             text = build_film_ass(app, run.words(), timings, [(s.line, s.speaker == "narrator") for s in f.shots],
-                                  f.film_title, f.tagline, f.look)
+                                  f.film_title, f.tagline, f.look,
+                                  promo_index=len(f.shots) - 1 if f.shots and film.is_promo(f.shots[-1]) else None)
         else:
             text = build_ass(app, run.words(), script.scenes, timings)
         ass_path.write_text(text, encoding="utf-8")

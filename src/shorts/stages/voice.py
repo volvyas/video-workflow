@@ -41,6 +41,8 @@ def synthesize(ctx: Context, run: Run, only: set[int] | None = None) -> list[Sce
                 sample, effect = film.voice_for(run, i, ctx.app.film_narrator_effect)
                 tts.synthesize(scene.narration.strip(), out, voice=sample)
                 dur = film.apply_voice_effect(out, effect)
+                if i == len(script.scenes) - 1 and film.is_promo(film.load(run).shots[i]):
+                    dur = film.promo_voice(out, ctx.app.film_promo_pause, ctx.app.film_promo_echo)
             else:
                 dur = tts.synthesize(scene.narration.strip(), out)
         else:

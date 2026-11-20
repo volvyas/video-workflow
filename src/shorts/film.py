@@ -313,6 +313,38 @@ def voice_for(run: Run, index: int, narrator_effect: str = "announcer") -> tuple
     return (sample if sample.exists() else None), member.voice_effect
 
 
+def promo_voice(path: Path, pause: float, echo: bool) -> float:
+    """The promo line as a trailer announcer says it: the pause after 'This winter...' made `pause` seconds long,
+    then (with `echo`) a hall echo that rings on after the last word. Rewrites `path`; returns the new duration."""
+    import numpy as np
+    import soundfile as sf
+
+    x, sr = sf.read(str(path), always_2d=True)
+    hop = int(sr * 0.02)
+    env = np.array([np.sqrt((x[k:k + hop] ** 2).mean()) for k in range(0, len(x) - hop, hop)])
+    if len(env) > 10 and pause > 0:
+        quiet = env < env.max() * 10 ** (-35 / 20)
+        lo, hi = int(len(env) * 0.15), int(len(env) * 0.8)  # the gap between the phrases, not the edges
+        best, run_start = (0, 0), None
+        for k in range(lo, hi + 1):
+            if k < hi and quiet[k]:
+                run_start = k if run_start is None else run_start
+            elif run_start is not None:
+                if k - run_start > best[1] - best[0]:
+                    best = (run_start, k)
+                run_start = None
+        gap = (best[1] - best[0]) * hop / sr
+        if best[1] > best[0] and gap < pause:
+            mid = (best[0] + best[1]) // 2 * hop
+            x = np.concatenate([x[:mid], np.zeros((int((pause - gap) * sr), x.shape[1])), x[mid:]])
+            sf.write(str(path), x, sr)
+    if echo:
+        tmp = path.with_name(path.stem + "_echo.wav")
+        ffmpeg.run(["-i", path, "-af", "apad=pad_dur=1.2,aecho=0.85:0.7:230|460|690:0.38|0.22|0.12", tmp])
+        tmp.replace(path)
+    return ffmpeg.duration(path)
+
+
 def apply_voice_effect(path: Path, effect: str) -> float:
     chain = VOICE_EFFECTS.get(effect)
     if not chain:

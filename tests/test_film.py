@@ -374,3 +374,40 @@ def test_motion_amount_tells_still_from_moving(tmp_path):
                 still])
     ffmpeg.run(["-f", "lavfi", "-i", "testsrc2=s=288x512:d=2:r=25", "-c:v", "libx264", "-pix_fmt", "yuv420p", moving])
     assert motion_amount(still) < 0.2 < 1.0 < motion_amount(moving)
+
+
+def test_promo_line_gets_flying_title_cards():
+    from types import SimpleNamespace
+
+    from shorts.media.captions import build_film_ass
+    from shorts.models import SceneTiming, WordTiming
+
+    app = SimpleNamespace(video_width=1080, video_height=1920, film_title_size=132, film_sub_font="Serif",
+                          film_title_font="Ultra", film_sub_margin=300, film_title_seconds=2.8,
+                          caption_fonts_dir=None)
+    t = [SceneTiming(index=0, start=0, duration=2, slot=3), SceneTiming(index=1, start=3, duration=3.5, slot=4.5)]
+    w = [WordTiming(word="Hello", start=0.1, end=0.5), WordTiming(word="This", start=3.1, end=3.3),
+         WordTiming(word="winter...", start=3.3, end=3.9), WordTiming(word="at", start=4.9, end=5.0),
+         WordTiming(word="a", start=5.0, end=5.1), WordTiming(word="theater", start=5.1, end=5.5),
+         WordTiming(word="near", start=5.5, end=5.8), WordTiming(word="you.", start=5.8, end=6.2)]
+    ass = build_film_ass(app, w, t, [("Hello", True), ("This winter... at a theater near you.", True)], "", "", "b",
+                         promo_index=1)
+    cards = [ln for ln in ass.splitlines() if ",Promo," in ln]
+    assert len(cards) == 2 and cards[0].endswith("THIS WINTER") and "THEATER" in cards[1]
+    assert r"\fscx20" in cards[0] and r"\t(0,300,\fscx112" in cards[0]  # flies out at the viewer
+    assert not [ln for ln in ass.splitlines() if ",Sub," in ln and "winter" in ln.lower()]  # no small subtitles
+
+
+def test_promo_voice_pause_and_echo(tmp_path):
+    import numpy as np
+    import soundfile as sf
+
+    sr = 24000
+    tone = 0.3 * np.sin(2 * np.pi * 200 * np.arange(int(0.8 * sr)) / sr)
+    x = np.concatenate([tone, np.zeros(int(0.25 * sr)), tone])  # "This winter" / short gap / "at a theater"
+    p = tmp_path / "promo.wav"
+    sf.write(p, x, sr)
+    d = film.promo_voice(p, 1.0, echo=False)
+    assert abs(d - (0.8 + 1.0 + 0.8)) < 0.08
+    d2 = film.promo_voice(p, 1.0, echo=True)  # the gap is long enough now; the echo adds a tail
+    assert d2 > d + 1.0
