@@ -583,19 +583,24 @@ def _render_scene(ctx: Context, run: Run, film: FilmScript, shots: list[int], ti
 
 
 def _animate_clean(ctx: Context, run: Run, p, i: int, out: Path, **kw) -> int:
-    """Render shot i; while the clip has burned-in text (LTX prints the spoken line as subtitles now and then),
-    render it again with another seed, up to FILM_TEXT_RETRIES times, and keep the cleanest take.
-    Returns the kept take's number of frames with text (0 = clean)."""
-    from shorts.media.textcheck import text_frames
+    """Render shot i; while the clip has burned-in text (LTX prints the spoken line as subtitles now and then) or
+    fades to black at the end, render it again with another seed, up to FILM_TEXT_RETRIES times, and keep the
+    cleanest take. Returns the kept take's defect score (frames with text, +1 for a fade-out; 0 = clean)."""
+    from shorts.media.textcheck import fades_out, text_frames
 
     best: tuple[int, Path] | None = None
     for attempt in range(1 + max(0, ctx.app.film_text_retries)):
         take = out if attempt == 0 else out.with_name(f"{out.stem}_take{attempt}{out.suffix}")
         p.animate(image=run.scene_file("images", i, "png"), out_path=take, seed=run.manifest.seed + i + 1000 * attempt,
                   **kw)
-        n = text_frames(take) if ctx.app.film_text_retries >= 0 and getattr(p, "speaks", False) else 0
-        if n:
-            log.warning("[%s] shot %d take %d has burned-in text (%d frames)", run.id, i + 1, attempt + 1, n)
+        n = 0
+        if ctx.app.film_text_retries >= 0 and getattr(p, "speaks", False):
+            n = text_frames(take)
+            if n:
+                log.warning("[%s] shot %d take %d has burned-in text (%d frames)", run.id, i + 1, attempt + 1, n)
+            if fades_out(take):
+                log.warning("[%s] shot %d take %d fades to black", run.id, i + 1, attempt + 1)
+                n += 1
         if best is None or n < best[0]:
             if best is not None and best[1] != take:
                 best[1].unlink(missing_ok=True)

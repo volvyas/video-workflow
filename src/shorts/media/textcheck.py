@@ -2,7 +2,7 @@
 
 Video models trained on subtitled films (LTX-2.3 and 2.5 do it in talking shots) sometimes print the spoken line
 as white text in the lower part of the frame. Text shows up as a row of tiny bright blobs (letters) in that band,
-which glare, sparkle and embers don't make.
+which glare, sparkle and embers don't make; and letters are white, flames orange.
 """
 
 from __future__ import annotations
@@ -16,9 +16,11 @@ from shorts.media import ffmpeg
 
 
 def _frames(path: Path, w: int = 288, h: int = 512) -> np.ndarray:
-    raw = subprocess.run([ffmpeg.ffmpeg_bin(), "-v", "error", "-i", str(path), "-vf", f"scale={w}:{h},format=gray",
+    """Per frame, the darkest of the three colour channels: high only where the picture is white (subtitles),
+    not where it is merely bright and coloured (flames, sunlit sand)."""
+    raw = subprocess.run([ffmpeg.ffmpeg_bin(), "-v", "error", "-i", str(path), "-vf", f"scale={w}:{h},format=rgb24",
                           "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
-    return np.frombuffer(raw, np.uint8).reshape(-1, h, w)
+    return np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3).min(axis=3)
 
 
 def _row_of_letters(band: np.ndarray) -> int:
@@ -50,3 +52,12 @@ def text_frames(path: Path) -> int:
     as clean (0)."""
     n = sum(_row_of_letters(f[200:470] > 225) >= 8 for f in _frames(path))
     return n if n >= MIN_FRAMES else 0
+
+
+def fades_out(path: Path) -> bool:
+    """True when the clip fades to black at its end (LTX-2.5 does it on calm closing shots): the last frames are
+    much darker than the clip's middle. A cut would then show black, then the next shot."""
+    fr = _frames(path, 72, 128).reshape(-1, 72 * 128).mean(axis=1)
+    if len(fr) < 10:
+        return False
+    return bool(fr[-3:].mean() < 0.35 * np.median(fr) and fr[-3:].mean() < 40)

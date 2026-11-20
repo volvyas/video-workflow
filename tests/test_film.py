@@ -323,3 +323,12 @@ def test_burned_in_subtitles_are_detected(tmp_path):
     clean = tmp_path / "clean.mp4"
     ffmpeg.run(["-i", clip, "-t", "0.36", "-c:v", "libx264", "-crf", "10", clean])
     assert text_frames(clean) == 0
+
+
+def test_fade_to_black_is_detected(tmp_path):
+    from shorts.media.textcheck import fades_out
+
+    clip, fade = tmp_path / "c.mp4", tmp_path / "f.mp4"
+    ffmpeg.run(["-f", "lavfi", "-i", "color=c=gray:s=288x512:d=3:r=25", "-c:v", "libx264", "-pix_fmt", "yuv420p", clip])
+    ffmpeg.run(["-i", clip, "-vf", "fade=t=out:st=2:d=0.8", "-c:v", "libx264", "-pix_fmt", "yuv420p", fade])
+    assert not fades_out(clip) and fades_out(fade)
