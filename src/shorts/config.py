@@ -69,6 +69,7 @@ class AppSettings(BaseModel):
     film_title_seconds: float = 2.8  # how long the title card stays over the opening shot
     film_sub_font: str = "Libre Baskerville"  # period subtitles; narrator in italics
     film_sub_margin: int = 300
+    film_line_lufs: float | None = -18.0  # every line (narrator, characters) at the same loudness; off = as made
     film_sting_dir: Path | None = Path("assets/sfx/bwong")  # hits on the first frame of scary shots (shot.sting)
     film_sting_db: float = -12.0  # loudness of each hit's loudest moment (before the final loudness normalisation)
     film_sting_lead: float = 1.5  # at most this much of a hit's build-up plays before the shot starts
@@ -164,7 +165,7 @@ class AppSettings(BaseModel):
 
     extra: dict[str, Any] = Field(default_factory=dict, exclude=True)
 
-    @field_validator("music_level_db", "sfx_level_db", mode="before")
+    @field_validator("music_level_db", "sfx_level_db", "film_line_lufs", mode="before")
     @classmethod
     def _off_means_none(cls, v):
         return None if isinstance(v, str) and v.strip().lower() in ("off", "none", "fixed") else v

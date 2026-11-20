@@ -343,3 +343,13 @@ def test_motion_prompt_never_asks_for_a_fade(tmp_path):
     assert "fade" not in p.lower() and p.startswith("The alien disappears into the horizon")
     f.shots[1].action = "The town fades out."
     assert film.motion_prompt(f, 1).startswith("The town recedes into the distance")
+
+
+def test_film_lines_are_leveled(tmp_path):
+    from shorts.stages.voice import _leveled
+
+    loud, quiet = tmp_path / "loud.wav", tmp_path / "quiet.wav"
+    for p, vol in ((loud, 0.5), (quiet, 0.12)):  # about -40 LUFS, like the quiet TTS narrator
+        ffmpeg.run(["-f", "lavfi", "-i", "sine=frequency=220:duration=3", "-af", f"volume={vol}", p])
+    a, b = ffmpeg.loudness(_leveled(loud, -18)), ffmpeg.loudness(_leveled(quiet, -18))
+    assert abs(a - -18) < 1.5 and abs(b - -18) < 1.5
