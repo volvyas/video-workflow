@@ -35,7 +35,8 @@ SHOTS
 - sound: effects and ambience only, no speech (e.g. "theremin hum rising, crackling electricity").
 - accent: the one word of the line to stress.
 - CONTINUITY: the same place, object or vehicle looks the same in every shot it appears in (a saucer that
-  crashed into a crater stays in that crater; night stays night unless time passes in the story). Repeat the
+  crashed into a crater stays in that crater; night stays night unless time passes in the story). Characters keep their costume exactly as cast in every
+  shot (a helmet stays on, a hat stays on): the shots are drawn from their portraits. Repeat the
   key details (where it is, time of day, its state) in each image_prompt, since every shot is drawn separately.
 - Vary shot sizes (wide, medium, close-up). Keep the story easy to follow with no prior context.
 
