@@ -32,7 +32,8 @@ class FilmLTXSettings(ProviderSettings):
     negative: str = ("pc game, console game, video game, cartoon, childish, ugly, text, subtitles, watermark, "
                      "modern clothes, smartphone, distorted face, morphing, glow, glowing lights, light beams, "
                      "laser, energy, lens flare, CGI, digital effects, neon, sparks, fireworks, glitter, "
-                     "on-screen text, captions, names, title card, letters, words")
+                     "on-screen text, captions, names, title card, letters, words, subtitles, burned-in subtitles, "
+                     "closed captions, lower third, typography")
     style: str = "1950s science fiction film, photorealistic, 35mm film, practical effects, lit by ordinary film lights"
 
 

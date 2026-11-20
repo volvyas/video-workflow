@@ -202,6 +202,9 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             chunks_text = [(t.start, t.start + t.duration, text.strip())]
         else:
             chunks_text = [(c[0].start, c[-1].end + 0.35, " ".join(w.word for w in c)) for c in chunks]
+            # never overlap the next chunk: libass would stack the newer one ABOVE the older one
+            chunks_text = [(s0, min(e0, chunks_text[k + 1][0]) if k + 1 < len(chunks_text) else e0, tx)
+                           for k, (s0, e0, tx) in enumerate(chunks_text)]
         for start, end, sub in chunks_text:
             style = r"{\i1}" if narrator else ""
             events.append(f"Dialogue: 0,{ass_time(start)},{ass_time(min(end, t.start + t.slot))},Sub,,0,0,0,,"

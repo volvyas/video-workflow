@@ -392,7 +392,8 @@ def talk_prompt(film: FilmScript, index: int) -> str:
     line = s.line.replace('"', "'")
     return (f"{scene.rstrip('. ')}. {speaker[0].upper() + speaker[1:]} looks ahead with the head up and says "
             f"{voice}: \"{line}\" Natural facial expressions and small gestures while speaking, lips moving with the "
-            f"words. The camera holds steady. Sound: {s.sound.rstrip('. ')}. No text on screen.")
+            f"words. The camera holds steady. Sound: {s.sound.rstrip('. ')}. The picture has no subtitles, no "
+            f"captions and no text of any kind; the words are only heard.")
 
 
 def speech_from_clip(ctx: Context, run: Run, i: int, clip: Path) -> float:

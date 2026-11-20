@@ -194,3 +194,17 @@ def test_dialogue_shots_speak_their_line(tmp_path):
     assert not any(notes["sound"][str(i + 1)] for i in dialogue)  # not mixed twice
     p = film.talk_prompt(f, dialogue[0])
     assert f'says in a deep, calm voice: "{f.shots[dialogue[0]].line}"' in p and "HERO" not in p
+
+
+def test_film_subtitle_chunks_never_overlap():
+    from shorts.config import AppSettings
+    from shorts.media.captions import build_film_ass
+    from shorts.models import SceneTiming, WordTiming
+
+    words = [WordTiming(word=w, start=k * 0.3, end=k * 0.3 + 0.25) for k, w in enumerate(
+        "one two three four five six seven eight nine ten eleven twelve thirteen".split())]
+    ass = build_film_ass(AppSettings(), words, [SceneTiming(index=0, start=0, duration=4.0, slot=4.5)],
+                         [(" ".join(w.word for w in words), True)], "", "", "technicolor")
+    subs = [line.split(",") for line in ass.splitlines() if ",Sub," in line]
+    assert len(subs) == 2
+    assert subs[0][2] <= subs[1][1]  # the first chunk ends before the second starts
