@@ -425,7 +425,7 @@ def damage_overlay(W: int, H: int, fps: int, amount: float = 1.0, seconds: float
                 d.line([(sc["x"], 0), (sc["x"] + rnd.uniform(-2, 2) * k, H)], fill=(255, 255, 255, a), width=sc["w"])
                 sc["life"] -= 1
             scratches = [sc for sc in scratches if sc["life"] > 0]
-            if rnd.random() < 0.3 * amount:  # a one-frame scratch on a single frame: short, within 30° of vertical
+            if rnd.random() < 0.1 * amount:  # a one-frame scratch on a single frame: short, within 30° of vertical
                 x, y = rnd.uniform(0, W), rnd.uniform(0, H)
                 length = rnd.uniform(80, 420) * k
                 ang = math.radians(rnd.uniform(-30, 30))
@@ -434,7 +434,7 @@ def damage_overlay(W: int, H: int, fps: int, amount: float = 1.0, seconds: float
                 c = 255 if light else rnd.randint(40, 90)
                 pts = [(x + dx * t / 4 + rnd.uniform(-1.5, 1.5) * k, y + dy * t / 4) for t in range(5)]
                 d.line(pts, fill=(c, c, c, rnd.randint(210, 255)), width=rnd.choice([2, 3, 3, 4]) * max(1, round(k)))
-            for _ in range(rnd.choices([0, 1, 2, 3, 5], [35, 30, 18, 12, 5])[0] if amount > 0 else 0):
+            for _ in range(rnd.choices([0, 1, 2, 3], [72, 20, 6, 2])[0] if amount > 0 else 0):
                 x, y = rnd.uniform(0, W), rnd.uniform(0, H)
                 g = rnd.randint(25, 80)
                 a = rnd.randint(190, 250)
