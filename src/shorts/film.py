@@ -40,9 +40,10 @@ SHOT_SECONDS = 6.5  # long takes: LTX at 576x1024 renders 10 s clips in ~70 s
 RETRIES = 2
 
 # 1950s-60s films had practical effects only: miniatures on wires, smoke, sparks, rubber suits, painted backdrops.
-PRACTICAL = ("any spacecraft is a matte unlit metal studio miniature, any creature is an actor in a rubber suit, "
-             "effects only where the scene calls for them and only practical ones like smoke or fire, everything lit "
-             "by ordinary film studio lights")
+# Don't name smoke, fire or suits here: the image model then adds smoke and fire to every shot and a man in a black
+# suit next to the monster.
+PRACTICAL = ("any spacecraft is a matte unlit metal studio miniature, any giant creature is a detailed practical "
+             "model, nothing glows, everything lit by ordinary film studio lights")
 LOOK_PROMPT = ("1950s science fiction movie still, photorealistic, Technicolor color film, 35mm, fine film grain, "
                f"{PRACTICAL}, vertical 9:16 frame, no text, no letters, no signs")
 PORTRAIT = ("1950s science fiction film still, photorealistic, {look}, upper body, facing the camera, plain grey "
