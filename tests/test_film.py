@@ -427,3 +427,12 @@ def test_talking_shots_never_hold_a_scream(tmp_path):
         assert "scream" not in p and "mouth open" not in p and "eyes wide with terror" in p
     assert "mouth is closed" in key
     assert "Right after the line:" in talk and "head jerks back, he turns away" in talk and "HERO" not in talk
+
+
+def test_a_tree_trunk_comparison_is_not_a_tree(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    f.shots[0].image_prompt = "A giant insect leg, as thick as a tree trunk, stands in the dirt."
+    assert "leaves" not in film.ambient_motion(f, 0)
+    f.shots[0].image_prompt = "A dirt road lined with trees."
+    assert "leaves" in film.ambient_motion(f, 0)

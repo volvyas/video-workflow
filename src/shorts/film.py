@@ -464,7 +464,7 @@ _AMBIENT = [  # things in the frame that should keep moving (LTX animates only w
     (r"\b(?:steam|mist|fog)\b", "the mist drifts"),
     (r"\bclouds?\b", "clouds move across the sky"),
     (r"\b(?:flag|banner|curtains?|laundry)\b", "the cloth flaps in the wind"),
-    (r"\b(?:trees?|palms?|grass|bushes)\b", "the leaves sway in the wind"),
+    (r"\b(?:trees?(?! trunk)|palms?|grass|bushes)\b", "the leaves sway in the wind"),
     (r"\b(?:sea|ocean|waves|river|lake)\b", "the water ripples"),
     (r"\b(?:crowd|townspeople|people)\b", "the people in the background move"),
 ]
