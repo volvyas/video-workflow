@@ -24,7 +24,7 @@ def test_film_end_to_end(tmp_path):
     # derived script: one scene per shot, title and tagline cards
     sc = run.script().scenes
     assert [s.narration for s in sc] == [s.line for s in f.shots]
-    assert sc[0].on_screen_text == "THEY CAME FROM BEYOND!" and sc[-1].on_screen_text == "COMING SOON"
+    assert sc[0].on_screen_text == "THEY CAME FROM BEYOND!" and sc[-1].on_screen_text == "NO ONE WAS READY"
     # cast: portraits and voice samples (narrator type has none)
     assert film.portrait(run, "hero").exists() and film.portrait(run, "alien").exists()
     assert film.voice_sample(run, "hero").exists()
@@ -128,7 +128,7 @@ def test_film_captions_title_and_subtitles(tmp_path):
     run = film.create(ctx, "a robot visits a diner")
     pipeline.execute(ctx, [run])
     ass = (run.path / "captions.ass").read_text()
-    assert "Style: Title,Ultra," in ass and "\\frz" in ass and "COMING SOON" in ass  # arched title, tagline
+    assert "Style: Title,Ultra," in ass and "\\frz" in ass and "NO ONE WAS READY" in ass  # arched title, tagline
     assert ",Sub,,0,0,0,,{\\i1}" in ass  # narrator lines in italics
     assert "\\c&H" not in ass.split("[Events]")[1].split("Title")[0]  # no karaoke word highlighting
 

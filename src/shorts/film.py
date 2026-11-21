@@ -137,6 +137,8 @@ def problems(film: FilmScript, seconds: int) -> list[str]:
         out.append(f"write 2-3 scenes (each one place and time) in scenes[]; you wrote {len(film.scenes)}")
     elif any(s.scene not in known for s in film.shots):
         out.append("every shot's scene number must be one of the scenes in scenes[]")
+    if _PROMO.search(film.tagline) or re.search(r"coming soon", film.tagline, re.IGNORECASE):
+        out.append("the tagline must be a teaser line, not about theaters, seasons or coming soon")
     if film.shots and not is_promo(film.shots[-1]):
         out.append("the last shot must be the narrator's promo line, e.g. 'This winter... at a theater near you.'")
     if film.format == "trailer":  # the characters carry a trailer; the narrator only frames it
@@ -220,6 +222,9 @@ def write_script(ctx: Context, run: Run) -> FilmScript:
         raise ProviderError("the film script has no shots")
     _clean(best)
     add_promo(best)
+    best.shots[-1].line = promo_line()  # the coming season, whatever the model wrote
+    if _PROMO.search(best.tagline) or re.search(r"coming soon", best.tagline, re.IGNORECASE):
+        best.tagline = ""  # the promo cards say it; the same words twice on the closing image
     run.write_json("film.json", best)
     run.write_json("script.json", to_script(best))
     run.stage("script").notes.update({"format": best.format, "look": best.look, "shots": len(best.shots),

@@ -13,6 +13,7 @@ FORMATS
   * Hold back the secret: no ending, no outcome, nobody wins or dies on screen. Show the threat only in glimpses
     (a shadow, a shape, a leg, the dust it raises, faces reacting); at most one late, brief reveal.
   * End on an open question or a shock (a scream, a sudden glimpse), then the promo shot.
+  * The quoted lines above show the tone; write your own lines for this story.
 - story: a narrator tells a tiny complete story (setup, rising danger, twist, ending) over the shots; characters
   may speak 1-3 short lines.
 - dialogue: a scene told mainly through what the characters say to each other (narrator at most in the first
@@ -72,7 +73,8 @@ promotes the film, so it never continues the story.
 LOOK
 - format and look: use the requested ones; if "auto", choose what fits the story best (technicolor or
   black_and_white).
-- film_title: the fictional film's title in the era's style; tagline: the closing card.
+- film_title: the fictional film's title in the era's style; tagline: a teaser line for the closing card (e.g.
+  'IT CRAWLS FROM THE DEEP'), never about theaters, seasons or 'coming soon' (the promo line says that).
 - music: a FEAR score in the era's style, as in 1950s horror and creature features: tense and menacing, a deep
   bass drone or low double basses pulsing like a slow heartbeat, tremolo strings or high violin harmonics,
   string clusters rising in pitch, loud low brass blasts or ominous muted brass swells, glassy dissonant

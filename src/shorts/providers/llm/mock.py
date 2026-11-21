@@ -64,7 +64,7 @@ class MockLLM(LLMProvider):
                                       action="slow push-in", sound="theremin hum", camera=_CAMERAS[i % len(_CAMERAS)],
                                       accent="beyond", sting=i == 2))
             return FilmScript(title="Mock film", description="A mock film. #shorts", tags=["film"], format="trailer",
-                              look="black_and_white", film_title="THEY CAME FROM BEYOND!", tagline="COMING SOON",
+                              look="black_and_white", film_title="THEY CAME FROM BEYOND!", tagline="NO ONE WAS READY",
                               cast=[CastMember(id="hero", name="Dr. Carter", look="a scientist in a lab coat",
                                                voice="man_deep", voice_effect="none"),
                                     CastMember(id="alien", name="The Visitor", look="a grey alien in silver",

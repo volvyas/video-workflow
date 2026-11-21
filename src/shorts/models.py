@@ -100,7 +100,8 @@ class FilmScript(BaseModel):
     look: FilmLook
     film_title: str = Field(description="The fictional film's title for the title card, in the era's style, e.g. "
                             "'THEY CAME FROM BEYOND!'")
-    tagline: str = Field(description="Closing card text, e.g. 'COMING SOON TO A THEATER NEAR YOU' (max 8 words)")
+    tagline: str = Field(description="Teaser line on the closing card, e.g. 'IT CRAWLS FROM THE DEEP' (max 8 words); "
+                         "never about theaters, seasons or 'coming soon' (the narrator's promo says that)")
     cast: list[CastMember]
     scenes: list[FilmScene] = Field(default_factory=list, description="2-3 scenes, each in one place and time")
     shots: list[FilmShot]
