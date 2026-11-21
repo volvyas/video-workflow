@@ -387,6 +387,10 @@ def scene_groups(film: FilmScript) -> list[list[int]]:
     return groups
 
 
+_OPEN_MOUTH = re.compile(r",?\s*(?:with (?:the |her |his )?)?mouth (?:wide )?open(?:ed)?(?: wide)?(?: in an? \w+)?"
+                         r"|,?\s*(?:mid-)?scream(?:ing|s)?\b", re.IGNORECASE)
+
+
 def shot_prompt(film: FilmScript, index: int) -> tuple[str, list[str]]:
     """The keyframe prompt with character ids replaced by 'the ... from image N', and the reference ids in order."""
     s = film.shots[index]
@@ -401,6 +405,9 @@ def shot_prompt(film: FilmScript, index: int) -> tuple[str, list[str]]:
             text = pat.sub(c.name, text)
     keep = (" Keep each character's face, hair, body and clothes exactly as in their reference image."
             if refs else "")
+    if s.kind == "dialogue":  # LTX falls back to the first frame's face after the line: never a frozen scream
+        text = _OPEN_MOUTH.sub("", text)
+        text = f"{text.rstrip(' ,.')}. The mouth is closed, a moment before speaking"
     setting = setting_of(film, index)
     where = f" Setting: {setting}." if setting else ""
     return f"{text.rstrip('. ')}.{where}{keep} {LOOK_PROMPT}.", refs
@@ -533,7 +540,7 @@ def talk_prompt(film: FilmScript, index: int) -> str:
     """Dialogue shots: LTX acts and speaks the line itself (natural face and body), from the first frame.
     The voice is converted to the character's cast voice afterwards, keeping the timing."""
     s = film.shots[index]
-    scene = s.image_prompt
+    scene = _OPEN_MOUTH.sub("", s.image_prompt)  # the line opens the mouth; a held scream comes back after it
     setting = setting_of(film, index)
     if setting:
         scene = f"{scene.rstrip('. ')}. {setting}"
@@ -542,9 +549,16 @@ def talk_prompt(film: FilmScript, index: int) -> str:
     speaker = _who(film, s.speaker)
     voice = VOICE_DESC.get(next((c.voice for c in film.cast if c.id == s.speaker), ""), "")
     line = s.line.replace('"', "'")
+    after = _FADE.sub("", _FADES_AWAY.sub("recedes into the distance", s.action)).strip(" ,.")
+    for c in film.cast:
+        after = re.sub(rf"\b(?:[Tt]he )?{re.escape(c.id.upper())}(?:'s)?\b",
+                       lambda m: _who(film, c.id) + ("'s" if m.group(0).endswith("'s") else ""), after)
+    # without something to do after the line, LTX snaps back to the first frame's expression and holds it
+    then = (f" Right after the line: {after[0].lower() + after[1:]}, the face keeps reacting." if after else
+            " After the line the face keeps reacting naturally.")
     return (f"{scene.rstrip('. ')}. {speaker[0].upper() + speaker[1:]} looks ahead with the head up and says "
             f"{voice}: \"{line}\" Natural facial expressions and small gestures while speaking, lips moving with the "
-            f"words. The camera holds steady.{ambient_motion(film, index)} Sound: {s.sound.rstrip('. ')}.")
+            f"words.{then} The camera holds steady.{ambient_motion(film, index)} Sound: {s.sound.rstrip('. ')}.")
 
 
 def speech_from_clip(ctx: Context, run: Run, i: int, clip: Path) -> float:

@@ -411,3 +411,19 @@ def test_promo_voice_pause_and_echo(tmp_path):
     assert abs(d - (0.8 + 1.0 + 0.8)) < 0.08
     d2 = film.promo_voice(p, 1.0, echo=True)  # the gap is long enough now; the echo adds a tail
     assert d2 > d + 1.0
+
+
+def test_talking_shots_never_hold_a_scream(tmp_path):
+    """LTX falls back to the first frame's face after the line: the keyframe has the mouth closed, and the
+    shot's action comes after the line."""
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    i = next(k for k, s in enumerate(f.shots) if s.kind == "dialogue")
+    f.shots[i].image_prompt = "Close-up of HERO's face, eyes wide with terror, mouth open in a scream. Dark street."
+    f.shots[i].action = "HERO's head jerks back, he turns away"
+    key, _ = film.shot_prompt(f, i)
+    talk = film.talk_prompt(f, i)
+    for p in (key, talk):
+        assert "scream" not in p and "mouth open" not in p and "eyes wide with terror" in p
+    assert "mouth is closed" in key
+    assert "Right after the line:" in talk and "head jerks back, he turns away" in talk and "HERO" not in talk
