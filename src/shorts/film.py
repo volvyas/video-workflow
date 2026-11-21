@@ -235,7 +235,7 @@ def write_script(ctx: Context, run: Run) -> FilmScript:
 
 def _clean(film: FilmScript) -> None:
     """Repairs that don't need the LLM: unknown or extra characters dropped, dialogue without its speaker shown
-    becomes a voice-over (action)."""
+    becomes a voice-over (action), a character's line with the character on screen becomes dialogue."""
     film.cast = [c for c in film.cast if c.id != "narrator" and c.voice != "narrator"]
     ids = {c.id for c in film.cast}
     for s in film.shots:
@@ -244,6 +244,9 @@ def _clean(film: FilmScript) -> None:
             s.speaker = "narrator"
         if s.kind == "dialogue" and s.speaker not in s.characters:
             s.kind = "action"
+        elif s.kind != "dialogue" and s.speaker in ids and s.speaker in s.characters:
+            s.kind = "dialogue"  # a character on screen saying their line: LTX animates them saying it (as a
+            # voice-over over an 'action' shot the face stayed frozen: the screaming reporter, 2026-11-21)
 
 
 # ------------------------------------------------------------ cast
