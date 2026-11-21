@@ -99,8 +99,8 @@ def _words(film: FilmScript) -> int:
 
 # share of the shot time that is spoken: trailers are short punchy lines over longer shots
 # thrillers: short tense lines over long takes, with silences (measured: the LLM writes ~65-90 words for 55 s)
-SPOKEN = {"trailer": 0.55, "story": 0.65, "dialogue": 0.75}
-MIN_CHARACTER_LINES = {"trailer": 2, "story": 1, "dialogue": 4}
+SPOKEN = {"trailer": 0.5, "story": 0.65, "dialogue": 0.75}
+MIN_CHARACTER_LINES = {"trailer": 4, "story": 1, "dialogue": 4}
 
 
 def word_range(fmt: str, seconds: int) -> tuple[int, int]:
@@ -139,6 +139,11 @@ def problems(film: FilmScript, seconds: int) -> list[str]:
         out.append("every shot's scene number must be one of the scenes in scenes[]")
     if film.shots and not is_promo(film.shots[-1]):
         out.append("the last shot must be the narrator's promo line, e.g. 'This winter... at a theater near you.'")
+    if film.format == "trailer":  # the characters carry a trailer; the narrator only frames it
+        told = [s for s in film.shots if s.speaker == "narrator" and not is_promo(s)]
+        if len(told) > 3:
+            out.append(f"a trailer has at most 3 narrator lines plus the promo; you wrote {len(told)}: give the "
+                       "other moments to the characters")
     lo, hi = word_range(film.format, seconds)
     n = _words(film)
     if not lo <= n <= hi:
