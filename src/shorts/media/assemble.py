@@ -198,9 +198,18 @@ def assemble(app: AppSettings, run: Run, clips: list[Path], *, out: Path | None 
     if sounds:
         voice_lufs = ffmpeg.loudness(run.path / "audio" / "voice.wav") or -20.0
         first = sfx_first_input + len(sfx)
+        levels = [ffmpeg.loudness(clip) for clip, _, _ in sounds]
+        known = [x for x in levels if x is not None]
+        common = voice_lufs + app.film_clip_audio_db - sum(known) / len(known) if known else None
         for k, (clip, start, dur) in enumerate(sounds):
-            lufs = ffmpeg.loudness(clip)
-            gain_db = max(-30.0, min(12.0, voice_lufs + app.film_clip_audio_db - lufs)) if lufs is not None else -6.0
+            lufs = levels[k]
+            if lufs is None:
+                gain_db = -6.0
+            elif app.film_clip_audio_natural and common is not None:  # a stomp stays louder than wind
+                gain_db = min(common, voice_lufs + app.film_clip_audio_max_db - lufs)
+            else:  # each shot's sound levelled to the same loudness
+                gain_db = voice_lufs + app.film_clip_audio_db - lufs
+            gain_db = max(-30.0, min(12.0, gain_db))
             parts.append(f"[{first + k}:a]atrim=duration={dur:.3f},asetpts=PTS-STARTPTS,aresample=48000,"
                          f"aformat=channel_layouts=mono,afade=t=in:d=0.15,"
                          f"afade=t=out:st={max(0.0, dur - 0.3):.3f}:d=0.3,"
@@ -230,6 +239,15 @@ def assemble(app: AppSettings, run: Run, clips: list[Path], *, out: Path | None 
     else:
         parts.append(f"[voice]{loud}[a]")
     af = ";".join(parts)
+    if is_film and app.film_static_loudness:  # mix once, then one gain for the whole film: loud moments stay loud
+        raw = seg_dir / "mix_raw.wav"
+        ffmpeg.run([*args, "-filter_complex", af.replace(f",{loud}[a]", "[a]").replace(f"{loud}[a]", "anull[a]"),
+                    "-map", "[a]", "-t", f"{total:.3f}", "-c:a", "pcm_s16le", "-ar", "48000", raw])
+        lufs = ffmpeg.loudness(raw)
+        gain = -14.0 - lufs if lufs is not None else 0.0
+        args += ["-i", raw]
+        n = sum(1 for a in args if a == "-i") - 1
+        af = f"[{n}:a]volume={gain:.2f}dB,alimiter=limit={10 ** (-1.5 / 20):.4f}:level=false,aresample=48000[a]"
 
     out = out or run.final_video
     out.parent.mkdir(parents=True, exist_ok=True)

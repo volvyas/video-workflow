@@ -81,6 +81,14 @@ class AppSettings(BaseModel):
     # films: how hard the effects (stings, the shots' own thuds and screeches) duck under the voices; the music ducks
     # at 8:1. 1 = no ducking. Ducking them as hard as the music buried them under long narration (2026-11-22)
     film_fx_duck_ratio: float = 2.5
+    # films: the shots' own sounds keep their natural loudness differences (one gain for all, so a stomp stays louder
+    # than wind) instead of each levelled to the same loudness; FILM_CLIP_AUDIO_DB sets their average under the voice,
+    # FILM_CLIP_AUDIO_MAX_DB caps the loudest relative to the voice
+    film_clip_audio_natural: bool = True
+    # films: the final loudness set with one fixed gain + a peak limiter (the single-pass loudnorm rode the volume
+    # and flattened every stomp, scream and sting back to the average, 2026-11-22)
+    film_static_loudness: bool = True
+    film_clip_audio_max_db: float = -2.0
     film_sting_db: float = -12.0  # loudness of each hit's loudest moment (before the final loudness normalisation)
     film_sting_lead: float = 1.5  # at most this much of a hit's build-up plays before the shot starts
     film_text_retries: int = 2  # re-render a shot with burned-in subtitles this often (-1 = don't check)
