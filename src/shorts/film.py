@@ -122,6 +122,10 @@ def problems(film: FilmScript, seconds: int) -> list[str]:
     need = MIN_CHARACTER_LINES.get(film.format, 1)
     if spoken < need:
         out.append(f"only {spoken} line(s) are spoken by characters; a {film.format} needs at least {need}")
+    if film.format == "trailer" and len(film.cast) > 1 and not any(
+            s.kind == "dialogue" and s.speaker in s.characters and len(s.characters) == 2 for s in film.shots):
+        out.append("no two-shot: at least one dialogue shot must show two characters, one speaking to the other "
+                   "who listens and reacts")  # the user's favourite shot type (2026-11-22)
     for i, s in enumerate(film.shots, 1):
         if s.speaker != "narrator" and s.speaker not in ids:
             out.append(f"shot {i}: speaker '{s.speaker}' is not 'narrator' or a cast id")

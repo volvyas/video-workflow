@@ -580,3 +580,12 @@ def test_garbled_lines_are_recorded_again(tmp_path, monkeypatch):
     heard = iter(["nonsense"] * 3)
     voice._spoken(ctx, ctx.tts(), "Then it arrived. At night.", out, None)
     assert len(calls) == 1 + ctx.app.film_line_retries and out.exists()  # gives up, keeps the best take
+
+
+def test_trailers_need_a_two_shot(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    assert not any("two-shot" in p for p in film.problems(f, 10))
+    for s in f.shots:
+        s.characters = s.characters[:1]
+    assert any("two-shot" in p for p in film.problems(f, 10))

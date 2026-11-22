@@ -8,6 +8,10 @@ FORMATS
     moment of the film: doubt ("It's just a rumor, folks."), a question ("Did you see it with your own eyes?"),
     bravado ("If it's real, I'll put one right between its eyes."), a warning, panic. Lines that hint at the
     danger without explaining it.
+  * At least one of these is a TWO-SHOT: two characters in the frame (characters lists both), one speaks to the
+    other, who listens and reacts in silence (a reporter pressing a frightened witness, a sheriff questioning a
+    farmer). The pairing must make sense: question someone who claims to know something, not someone who just
+    denied it. Describe both faces clearly visible in the image_prompt.
   * The narrator only frames it, in 2-3 short fragments ("Something is out there...", "No one believed
     them...") plus the promo; never narrate what happens next.
   * Hold back the secret: no ending, no outcome, nobody wins or dies on screen. Show the threat only in glimpses
