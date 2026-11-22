@@ -78,6 +78,9 @@ class AppSettings(BaseModel):
     film_promo_pause: float = 1.0  # silence after 'This winter...' in the promo line (seconds)
     film_promo_echo: bool = False  # the trailer echo (the user disliked it) on the promo line ('...near you ... you')
     film_sting_dir: Path | None = Path("assets/sfx/bwong")  # hits on the first frame of scary shots (shot.sting)
+    # films: how hard the effects (stings, the shots' own thuds and screeches) duck under the voices; the music ducks
+    # at 8:1. 1 = no ducking. Ducking them as hard as the music buried them under long narration (2026-11-22)
+    film_fx_duck_ratio: float = 2.5
     film_sting_db: float = -12.0  # loudness of each hit's loudest moment (before the final loudness normalisation)
     film_sting_lead: float = 1.5  # at most this much of a hit's build-up plays before the shot starts
     film_text_retries: int = 2  # re-render a shot with burned-in subtitles this often (-1 = don't check)
