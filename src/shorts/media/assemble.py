@@ -26,27 +26,33 @@ _SFX_WINDOW = 0.02  # seconds per envelope step
 
 
 @functools.lru_cache(maxsize=256)
-def _sfx_profile(path: str, mtime_ns: int) -> tuple[float, float]:
-    """(time of the loudest moment in seconds, RMS level of that moment in dB) for a sound effect."""
+def _sfx_profile(path: str, mtime_ns: int, attack_db: float = 0.0) -> tuple[float, float]:
+    """(time of the loudest moment in seconds, RMS level of that moment in dB) for a sound effect. With `attack_db`
+    the time is instead the attack: the first moment within that many dB of the loudest (a hit that stays loud for
+    seconds has its loudest moment somewhere in the middle)."""
     env = ffmpeg.envelope(Path(path), _SFX_WINDOW)
     if not env or max(env) <= 0:
         return 0.0, -120.0
     peak = max(env)
     i = env.index(peak)
+    if attack_db > 0:
+        floor = peak * 10 ** (-attack_db / 20)
+        i = next(k for k, v in enumerate(env) if v >= floor)
     return (i + 0.5) * _SFX_WINDOW, 20 * math.log10(peak)
 
 
 def sfx_plan(app: AppSettings, files: list[Path], cuts: list[float], *, level_db: float | None = None,
-             volume: float | None = None, max_lead: float | None = None) -> list[dict]:
+             volume: float | None = None, max_lead: float | None = None, attack_db: float = 0.0) -> list[dict]:
     """When and how loud to play each effect. With SFX_ALIGN=peak the loudest moment of the effect lands on the
     cut (whatever its leading silence or build-up), and SFX_LEVEL_DB levels every effect to the same loudness.
     The keyword arguments override those settings (film stings); `max_lead` caps how much of the build-up plays
-    before the cut (the rest is skipped, with a short fade-in)."""
+    before the cut (the rest is skipped, with a short fade-in); `attack_db` lands the attack on the cut instead of
+    the loudest moment (see `_sfx_profile`)."""
     level_db = app.sfx_level_db if level_db is None else level_db
     volume = app.sfx_volume if volume is None else volume
     plan = []
     for f, cut in zip(files, cuts):
-        peak_t, peak_db = _sfx_profile(str(f), f.stat().st_mtime_ns)
+        peak_t, peak_db = _sfx_profile(str(f), f.stat().st_mtime_ns, attack_db)
         lead = peak_t if app.sfx_align == "peak" or max_lead is not None else app.sfx_lead
         if max_lead is not None:
             lead = min(lead, max_lead)
@@ -135,7 +141,8 @@ def assemble(app: AppSettings, run: Run, clips: list[Path], *, out: Path | None 
 
         hits = film.stings(app, run, timings)
         sfx, cuts = [f for f, _ in hits], [t for _, t in hits]
-        plan_kw = {"level_db": app.film_sting_db, "volume": 1.0, "max_lead": app.film_sting_lead}
+        plan_kw = {"level_db": app.film_sting_db, "volume": 1.0, "max_lead": app.film_sting_lead,
+                   "attack_db": app.film_sting_attack_db}
     sfx_first_input = 3 if music else 2
     for f in sfx:
         args += ["-i", f]

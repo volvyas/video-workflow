@@ -97,6 +97,9 @@ class AppSettings(BaseModel):
     film_clip_audio_max_db: float = -2.0
     film_sting_db: float = -12.0  # loudness of each hit's loudest moment (before the final loudness normalisation)
     film_sting_lead: float = 1.5  # at most this much of a hit's build-up plays before the shot starts
+    film_sting_attack_db: float = 3.0  # a hit lands on its shot's cut by its attack (first moment within this many
+    # dB of its loudest), not by its loudest moment: bwong-1 stays loud ~4 s, its peak is mid-way, so it started at
+    # full volume 1.5 s before its shot (a "second scary sound" in the Mothman's shot 5, 2026-11-22). 0 = the peak
     film_text_retries: int = 2  # re-render a shot with burned-in subtitles this often (-1 = don't check)
     film_min_motion: float = 0.9  # action shots that move less than this (frame change) are re-rendered
     film_damage: float = 1.0  # print damage overlay: white scratches, gray dust (0 = off, 2 = twice as much)

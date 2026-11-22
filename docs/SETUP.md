@@ -507,8 +507,8 @@ and re-rendered with another seed up to `FILM_TEXT_RETRIES` times; the cleanest 
 the motion notes (`text`).
 
 **Stings**: shots the script marks `sting` (where something frightening starts; 2-4 per film) get a low orchestral
-hit from `FILM_STING_DIR` (`assets/sfx/bwong/`, 6 hits split from one recording) with its loudest moment on the
-shot's first frame and at most `FILM_STING_LEAD` s of build-up before it; each hit is used once before any repeats.
+hit from `FILM_STING_DIR` (`assets/sfx/bwong/`, 6 hits split from one recording) with its attack (the first moment within
+`FILM_STING_ATTACK_DB` dB of its loudest; 0 = the loudest moment) on the shot's first frame and at most `FILM_STING_LEAD` s of build-up before it; each hit is used once before any repeats.
 
 **Pauses and emotion in narrator lines**: each sentence is recorded on its own and joined with a pause:
 `FILM_SENTENCE_PAUSE` (0.35 s) after . ! ?, `FILM_ELLIPSIS_PAUSE` (0.8 s) after "...". Marks typed into the line (in

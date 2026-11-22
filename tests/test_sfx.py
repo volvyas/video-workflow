@@ -45,3 +45,17 @@ def test_gain_is_capped_for_near_silent_files(tmp_path):
     faint = _tone(tmp_path / "faint.wav", 0.0, 0.2, 0.01)  # about -55 dB
     (p,) = sfx_plan(make_ctx(tmp_path).app, [faint], [2.0])
     assert p["gain"] == pytest.approx(0.35 * 10 ** (24 / 20), rel=1e-3)
+
+
+def test_a_long_hit_lands_on_the_cut_by_its_attack(tmp_path):
+    # quiet for 1 s, then loud for 3 s with a slightly louder moment near the end (like bwong-1)
+    a = _tone(tmp_path / "a.wav", 1.0, 2.5, 0.5)
+    b = _tone(tmp_path / "b.wav", 3.5, 0.3, 0.6)
+    hit = tmp_path / "hit.wav"
+    ffmpeg.run(["-i", a, "-i", b, "-filter_complex", "amix=inputs=2:normalize=0", hit])
+    app = make_ctx(tmp_path).app
+    peak_t = _sfx_profile(str(hit), hit.stat().st_mtime_ns)[0]
+    assert peak_t > 3.4  # the loudest moment is late in the hit
+    (p,) = sfx_plan(app, [hit], [10.0], level_db=-12, volume=1.0, max_lead=1.5, attack_db=3.0)
+    assert p["delay_ms"] == pytest.approx(9000, abs=30)  # 1 s of quiet build-up, the loud part starts on the cut
+    assert p["skip"] == pytest.approx(0.0, abs=0.03)
