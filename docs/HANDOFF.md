@@ -28,15 +28,16 @@ The user reviews and approves them on the storyboard. Don't approve yourself. Re
   `storyboard.insert_shot`): off-screen Old Fisherman (voice am_michael sample) says "Miss, you're wasting your time
   here." while the reporter turns her head right; lines fixed for spelling and 1950s authenticity (the user asked
   for this check on every film). Backups: `scratch/film/lake_backup/`.
-- **THE DEAD FREQUENCY** `runs/2026-11-22_211740_the-signal-a-radio-operator-at-a-remote-1950s-ar` (black and white,
-  7 shots, only 50 words). Shot 3 moved indoors (scene number was wrong). To raise: shot 6 shows two Bigfoot-like
-  monsters fully in the windows (re-roll as a glimpse); lines use the copied examples ("folks", "Did you see it with
-  your own eyes?"); check texts for 1950s authenticity.
-- **THEY NEVER BLINK** `runs/20261122_the-new-neighbours-a-perfect-1950s-family-moves` (technicolor, 7 shots, 51
-  words; first run with the date-only folder name). Weak script, made before the copied-examples fix: generic lines,
-  only the father of the "perfect family" is cast, a farmer in a suburb, the reporter has a British voice, the father
-  has the `robot` voice effect (the user dislikes robotic voices), shot 4 shows the farmer twice (he looks at the
-  father, who isn't in `characters`). Suggest regenerating the script tomorrow (AI box on) rather than patching.
+- **THE DEAD FREQUENCY** `runs/2026-11-22_211740_the-signal-a-radio-operator-at-a-remote-1950s-ar` and
+  **THEY NEVER BLINK** `runs/20261122_the-new-neighbours-a-perfect-1950s-family-moves`: scripts **rewritten by hand**
+  on 2026-11-22 evening (the LLM ones copied the instruction examples, had a reporter at an arctic station, a farmer
+  in a suburb, a robot-voiced father, Bigfoots in full view). Signal: operator + young radioman Eddie (two-shot) +
+  an off-screen child "Voice" with the `radio` effect counting down, the shape on the ice only a far shadow, 62 words.
+  Neighbours: housewife Margaret, husband Frank (two-shot in the kitchen), Mr. Grant (two-shot at the fence, ends at
+  her door at night: "We've seen you watching."), 67 words. Both pass `problems()`. Cast, voice, align, music and
+  images were reset (pending): **next step with the AI box on: `uv run shorts resume <run>`** (stops at approve),
+  then contact-sheet the keyframes and listen to the Voice. Old versions: `scratch/film/signal_script1/`,
+  `scratch/film/neighbours_script1/`.
 
 New since this morning: `[pause N]` works in character lines; date-only film folders; backticks become apostrophes in
 narration edits; script LLM told shots' scene = the place shown, and not to copy the example lines (`problems()`
