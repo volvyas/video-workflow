@@ -589,3 +589,13 @@ def test_trailers_need_a_two_shot(tmp_path):
     for s in f.shots:
         s.characters = s.characters[:1]
     assert any("two-shot" in p for p in film.problems(f, 10))
+
+
+def test_a_custom_promo_line(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    with pytest.raises(ValueError):
+        film.create(ctx, "a moth man", promo="The Mothman is coming.")  # no theater
+    run = film.create(ctx, "a moth man", promo="The Mothman... Check your theater today!")
+    pipeline.execute(ctx, [run], ["script"])
+    last = film.load(run).shots[-1]
+    assert last.line == "The Mothman... Check your theater today!" and film.is_promo(last)

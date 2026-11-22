@@ -73,7 +73,11 @@ def is_film(run: Run) -> bool:
     return run.manifest.kind == "film"
 
 
-def create(ctx: Context, premise: str, fmt: str = "auto", look: str = "auto") -> Run:
+def create(ctx: Context, premise: str, fmt: str = "auto", look: str = "auto", promo: str = "") -> Run:
+    """`promo`: the narrator's closing line instead of the season one, e.g. "The Mothman... Check your theater
+    today!" (it must name the theater and a when: today, tonight, now, a season, soon)."""
+    if promo and not _PROMO.search(promo):
+        raise ValueError("the promo line must name the theater and when (today, tonight, now, a season, soon)")
     if fmt not in ("auto", *FORMATS):
         raise ValueError(f"format must be auto, {', '.join(FORMATS)}")
     if look not in ("auto", *LOOKS):
@@ -82,7 +86,8 @@ def create(ctx: Context, premise: str, fmt: str = "auto", look: str = "auto") ->
     run = Run.create(ctx.app.runs_dir, "film", idea, ctx.new_seed())
     run.manifest.kind = "film"
     run.save()
-    run.write_json("film_request.json", {"premise": premise, "format": fmt, "look": look})
+    run.write_json("film_request.json", {"premise": premise, "format": fmt, "look": look,
+                                         **({"promo": promo} if promo else {})})
     return run
 
 
@@ -159,8 +164,9 @@ def problems(film: FilmScript, seconds: int) -> list[str]:
     return out
 
 
-_PROMO = re.compile(r"\b(summer|winter|spring|fall|autumn|coming soon|soon)\b.*\b(theat(er|re)s?|cinemas?|screens?)\b"
-                    r"|\b(theat(er|re)s?|cinemas?)\b.*\b(summer|winter|spring|fall|autumn|soon)\b", re.IGNORECASE)
+_WHEN = r"summer|winter|spring|fall|autumn|coming soon|soon|today|tonight|now"
+_PROMO = re.compile(rf"\b({_WHEN})\b.*\b(theat(er|re)s?|cinemas?|screens?)\b"
+                    rf"|\b(theat(er|re)s?|cinemas?)\b.*\b({_WHEN})\b", re.IGNORECASE)
 
 
 def is_promo(shot) -> bool:
@@ -177,13 +183,13 @@ def promo_line(today=None) -> str:
     return f"This {season}... at a theater near you."
 
 
-def add_promo(film: FilmScript) -> None:
+def add_promo(film: FilmScript, line: str = "") -> None:
     """Append the promo shot when the script has none: the narrator over the film's closing image."""
     if not film.shots or is_promo(film.shots[-1]):
         return
     last = film.shots[-1]
     film.shots.append(last.model_copy(update={
-        "speaker": "narrator", "line": promo_line(), "kind": "quiet", "accent": "",
+        "speaker": "narrator", "line": line or promo_line(), "kind": "quiet", "accent": "",
         "action": "The scene holds; a slow camera push-in", "sound": last.sound}))
 
 
@@ -227,8 +233,8 @@ def write_script(ctx: Context, run: Run) -> FilmScript:
     if best is None or not best.shots:
         raise ProviderError("the film script has no shots")
     _clean(best)
-    add_promo(best)
-    best.shots[-1].line = promo_line()  # the coming season, whatever the model wrote
+    add_promo(best, req.get("promo", ""))
+    best.shots[-1].line = req.get("promo") or promo_line()  # the user's promo, or the coming season
     if _PROMO.search(best.tagline) or re.search(r"coming soon", best.tagline, re.IGNORECASE):
         best.tagline = ""  # the promo cards say it; the same words twice on the closing image
     run.write_json("film.json", best)

@@ -161,13 +161,16 @@ def film_cmd(
     premise: Annotated[str, typer.Argument(help="What the film is about, e.g. 'a giant ant attacks a desert town'")],
     format: Annotated[str, typer.Option("--format", "-f", help="trailer | story | dialogue | auto")] = "auto",
     look: Annotated[str, typer.Option("--look", "-l", help="technicolor | black_and_white | auto")] = "auto",
+    promo: Annotated[str, typer.Option("--promo", help="The narrator's closing line, e.g. 'The Mothman... Check "
+                                                       "your theater today!' (default: 'This <season>... at a "
+                                                       "theater near you.')")] = "",
     until: Annotated[Optional[str], typer.Option(help="Stop after this stage (e.g. script, cast, images)")] = None,
 ):
     """Make a short photorealistic 1950s-60s style sci-fi film: trailer, narrated story or dialogue."""
     from shorts import film, pipeline
 
     c = ctx()
-    run = film.create(c, premise, format, look)
+    run = film.create(c, premise, format, look, promo)
     stages = pipeline.BUILD_STAGES
     if until:
         stages = stages[: stages.index(until) + 1]
