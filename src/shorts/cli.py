@@ -241,8 +241,9 @@ def status(runs: Annotated[Optional[list[Path]], typer.Argument()] = None):
     if runs:
         rs = _runs(runs)
     else:
-        dirs = sorted((p for p in Path(c.app.runs_dir).glob("*") if (p / "manifest.json").exists()), reverse=True)
-        rs = [Run.open(p) for p in dirs[:15]]
+        dirs = [Run.open(p) for p in Path(c.app.runs_dir).glob("*") if (p / "manifest.json").exists()]
+        # newest first by creation time: film folders carry only the date, so names don't sort by time
+        rs = sorted(dirs, key=lambda r: r.manifest.created_at, reverse=True)[:15]
     icon = {"done": "✔", "failed": "✘", "running": "…", "pending": "·"}
     for r in rs:
         cells = " ".join(f"{s}:{icon.get(r.stage(s).status, '?')}" for s in STAGES)

@@ -81,8 +81,8 @@ class Run:
     # ------------------------------------------------------------ creation
     @classmethod
     def create(cls, runs_dir: Path, topic: str, idea: Idea, seed: int, idea_id: str | None = None,
-               style_profile: str | None = None) -> "Run":
-        stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
+               style_profile: str | None = None, stamp: str = "%Y-%m-%d_%H%M%S") -> "Run":
+        stamp = datetime.now().strftime(stamp)  # the folder name starts with it; a clash gets -2, -3...
         path = Path(runs_dir) / f"{stamp}_{slugify(idea.title)}"
         n = 2
         while path.exists():

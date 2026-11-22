@@ -83,7 +83,8 @@ def create(ctx: Context, premise: str, fmt: str = "auto", look: str = "auto", pr
     if look not in ("auto", *LOOKS):
         raise ValueError(f"look must be auto, {', '.join(LOOKS)}")
     idea = Idea(title=premise[:60], hook="", angle=premise, why_it_works="")
-    run = Run.create(ctx.app.runs_dir, "film", idea, ctx.new_seed())
+    # films: the date only (yyyymmdd), the user doesn't need the time in the folder name (2026-11-22)
+    run = Run.create(ctx.app.runs_dir, "film", idea, ctx.new_seed(), stamp="%Y%m%d")
     run.manifest.kind = "film"
     run.save()
     run.write_json("film_request.json", {"premise": premise, "format": fmt, "look": look,

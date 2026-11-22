@@ -144,7 +144,7 @@ def edit_narration(ctx: Context, run: Run, i: int, text: str) -> None:
     from shorts.stages import align, voice
     from shorts.stages.music import make_music, music_file
 
-    text = " ".join(text.split())
+    text = " ".join(text.split()).replace("`", "'")  # a backtick typed for an apostrophe ("I`m", "don`t")
     if not text:
         raise ValueError("narration can't be empty")
     script = run.script()

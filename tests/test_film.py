@@ -18,6 +18,8 @@ FILM = dict(film_target_seconds=10, film_image_provider="mock", film_motion_prov
 def test_film_end_to_end(tmp_path):
     ctx = make_ctx(tmp_path, **FILM)
     run = film.create(ctx, "a grey alien lands in a desert town", "trailer", "auto")
+    import re
+    assert re.match(r"\d{8}_[a-z]", run.id)  # films: the date only (yyyymmdd), no time
     assert pipeline.execute(ctx, [run])[run.id] == "ok"
     f = film.load(run)
     assert run.manifest.kind == "film" and f.format == "trailer" and len(f.shots) == 4
@@ -612,6 +614,8 @@ def test_storyboard_narration_edit_reaches_the_film(tmp_path):
     storyboard.edit_narration(ctx, run, 0, "It came from the sky... [pause 1] and it stayed.")
     assert film.load(run).shots[0].line == "It came from the sky... [pause 1] and it stayed."
     assert run.script().scenes[0].narration == film.load(run).shots[0].line
+    storyboard.edit_narration(ctx, run, 0, "I`m here. Don`t go.")  # a backtick typed for an apostrophe
+    assert film.load(run).shots[0].line == "I'm here. Don't go."
 
 
 def test_marks_in_character_lines_become_acting_directions(tmp_path):
