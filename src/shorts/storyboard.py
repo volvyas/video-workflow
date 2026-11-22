@@ -152,6 +152,12 @@ def edit_narration(ctx: Context, run: Run, i: int, text: str) -> None:
         return
     script.scenes[i].narration = text
     run.write_json("script.json", script)
+    from shorts import film
+
+    if film.is_film(run):  # films: the line also lives in film.json (subtitles, what LTX speaks)
+        f = film.load(run)
+        f.shots[i].line = text
+        run.write_json("film.json", f)
     voice.synthesize(ctx, run, only={i})
     align.align(ctx, run)
     total = sum(t.slot for t in run.timings())

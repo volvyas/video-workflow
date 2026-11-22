@@ -599,3 +599,14 @@ def test_a_custom_promo_line(tmp_path):
     pipeline.execute(ctx, [run], ["script"])
     last = film.load(run).shots[-1]
     assert last.line == "The Mothman... Check your theater today!" and film.is_promo(last)
+
+
+def test_storyboard_narration_edit_reaches_the_film(tmp_path):
+    from shorts import storyboard
+
+    ctx = make_ctx(tmp_path, storyboard_approval="true", **FILM)
+    run = film.create(ctx, "a robot visits a diner")
+    pipeline.execute(ctx, [run])
+    storyboard.edit_narration(ctx, run, 0, "It came from the sky... [pause 1] and it stayed.")
+    assert film.load(run).shots[0].line == "It came from the sky... [pause 1] and it stayed."
+    assert run.script().scenes[0].narration == film.load(run).shots[0].line
