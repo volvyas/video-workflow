@@ -238,7 +238,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 ms = round((end - start) * 1000)
                 # thrown at the viewer: from small, faint and blurred to past full size in 0.3 s, a settle, then a
                 # slow drift on toward the audience
-                fx = (r"{\an5\pos(" + f"{W / 2:.0f},{H * 0.5:.0f}" + r")\fs" + str(size) +
+                fx = (r"{\an5\pos(" + f"{W / 2:.0f},{H * app.film_promo_y:.0f}" + r")\fs" + str(size) +
                       r"\fscx20\fscy20\blur8\alpha&H90&\t(0,300,\fscx112\fscy112\blur0\alpha&H00&)"
                       r"\t(300,420,\fscx100\fscy100)\t(420," + str(ms) + r",\fscx108\fscy108)\fad(0,180)}")
                 card_text = "\\N".join(card)

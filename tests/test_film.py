@@ -382,7 +382,7 @@ def test_promo_line_gets_flying_title_cards():
     from shorts.media.captions import build_film_ass
     from shorts.models import SceneTiming, WordTiming
 
-    app = SimpleNamespace(video_width=1080, video_height=1920, film_title_size=132, film_sub_font="Serif",
+    app = SimpleNamespace(video_width=1080, video_height=1920, film_title_size=132, film_promo_y=0.76, film_sub_font="Serif",
                           film_title_font="Ultra", film_sub_margin=300, film_title_seconds=2.8,
                           caption_fonts_dir=None)
     t = [SceneTiming(index=0, start=0, duration=2, slot=3), SceneTiming(index=1, start=3, duration=3.5, slot=4.5)]

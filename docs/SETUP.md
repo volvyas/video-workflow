@@ -475,7 +475,8 @@ switched off so our prompt goes in as written). ~55 s per 4 s dialogue shot.
   period bandwidth (median pitch 124 Hz -> 87 Hz in a test).
 - **Titles and subtitles**: all lettering is plain white with a black outline (period films had no coloured titles); a big poster-style title card (`FILM_TITLE_FONT`, Ultra) over the opening shot
   (`FILM_TITLE_SECONDS`), the tagline over the last shot, and plain white serif subtitles (`FILM_SUB_FONT`),
-  narrator in italics, no karaoke highlighting.
+  narrator in italics, no karaoke highlighting. The promo line's flying title cards sit in the lower third
+  (`FILM_PROMO_Y`, the card's centre as a share of the height) so the last shot stays visible.
 - **Era look**: practical effects only (matte unlit miniature saucers, rubber suits, smoke and fire where the scene
   needs them; no glow, beams, lasers or lens flares) in the image, video and negative prompts; the final grade ages
   the print (faded colour or B&W, very slight softness, heavy grain, flicker, vignette, gate weave).

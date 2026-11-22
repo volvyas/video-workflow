@@ -80,6 +80,8 @@ class AppSettings(BaseModel):
     film_sub_margin: int = 300
     film_line_lufs: float | None = -18.0  # every line (narrator, characters) at the same loudness; off = as made
     film_promo_pause: float = 1.0  # silence after 'This winter...' in the promo line (seconds)
+    film_promo_y: float = 0.76  # promo title cards' centre, share of the height: the lower third, so the last
+    # shot's picture stays visible (they covered the Mothman's red eyes in the middle, 2026-11-22)
     film_promo_echo: bool = False  # the trailer echo (the user disliked it) on the promo line ('...near you ... you')
     film_sting_dir: Path | None = Path("assets/sfx/bwong")  # hits on the first frame of scary shots (shot.sting)
     # films: how hard the effects (stings, the shots' own thuds and screeches) duck under the voices; the music ducks
