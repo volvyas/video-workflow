@@ -524,7 +524,7 @@ def test_script_delivery_marks_only_where_the_narrator_performs_them(tmp_path):
     f.shots[d].line = "[loud] Run! [pause] Now!"
     film._clean(f)
     assert f.shots[n].line == "No one believed it... [pause 1.2] [loud] Fools! Too late."
-    assert f.shots[d].line == "Run! Now!"
+    assert f.shots[d].line == "[loud] Run! Now!"  # LTX acts it out; [pause] is dropped
 
 
 def test_storyboard_cast_edit_pick_and_add(tmp_path):
@@ -610,3 +610,16 @@ def test_storyboard_narration_edit_reaches_the_film(tmp_path):
     storyboard.edit_narration(ctx, run, 0, "It came from the sky... [pause 1] and it stayed.")
     assert film.load(run).shots[0].line == "It came from the sky... [pause 1] and it stayed."
     assert run.script().scenes[0].narration == film.load(run).shots[0].line
+
+
+def test_marks_in_character_lines_become_acting_directions(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    i = next(k for k, s in enumerate(f.shots) if s.kind == "dialogue")
+    f.shots[i].line = "No, I've seen it. [fear] It was big."
+    p = film.talk_prompt(f, i)
+    assert ': "No, I\'ve seen it." then softly, in a trembling, frightened voice: "It was big."' in p
+    assert "[fear]" not in p and "calm" not in p
+    f.shots[i].line = "[joy] We found it! [pause] [emotion 1.2] Look!"
+    film._clean(f)
+    assert f.shots[i].line == "[joy] We found it! Look!"  # LTX acts joy; pause and emotion are dropped

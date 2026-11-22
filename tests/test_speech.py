@@ -28,3 +28,10 @@ def test_marks_set_pause_and_delivery_of_the_next_sentence_only():
 
 def test_a_line_without_marks_is_one_piece_per_sentence():
     assert len(speech.pieces("Then it arrived.")) == 1
+
+
+def test_joy_and_fear_for_the_narrator():
+    p = speech.pieces("[joy] We found it! [fear] But where did it go?")
+    assert p[0].tone == "joy" and "pitch" in p[0].filter and p[0].gain_db > 0
+    assert p[1].tone == "fear" and "vibrato" in p[1].filter and p[1].gain_db < 0
+    assert speech.plain("[joy] We found it! [fear] But where?") == "We found it! But where?"

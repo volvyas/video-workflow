@@ -4,8 +4,10 @@
 
 - each sentence is spoken on its own, then joined with a pause: `sentence_pause` after . ! ?, `ellipsis_pause`
   after ... or …, or exactly what a [pause N] right after it says ([pause] alone = 0.8 s);
-- [loud], [soft], [slow] or [emotion N] change only the next sentence: louder and more intense, calmer and quieter,
-  slower, or the TTS's emotion intensity set to N (Chatterbox "exaggeration": 0.25 flat, 0.5 normal, 1.0+ dramatic).
+- [loud], [soft], [slow], [joy], [fear] or [emotion N] change only the next sentence: louder and more intense,
+  calmer and quieter, slower, joyful (livelier, pitch slightly up), frightened (quieter, a trembling voice), or the
+  TTS's emotion intensity set to N (Chatterbox "exaggeration": 0.25 flat, 0.5 normal, 1.0+ dramatic).
+- in characters' lines (LTX speaks them) the marks become acting directions in the video prompt (TONES).
 
 `plain()` strips the marks for captions, alignment and video prompts.
 """
@@ -15,15 +17,26 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-MARK = re.compile(r"\[\s*(pause|loud|soft|slow|emotion)(?:\s+(\d+(?:\.\d+)?))?\s*\]", re.IGNORECASE)
+MARK = re.compile(r"\[\s*(pause|loud|soft|slow|emotion|joy|fear)(?:\s+(\d+(?:\.\d+)?))?\s*\]", re.IGNORECASE)
 _SENTENCE = re.compile(r"(?<=[.!?…])[\"')\]]*\s+")
 DEFAULT_PAUSE = 0.8
 
-# style mark -> (gain dB, TTS settings); Chatterbox speeds up as exaggeration rises, a lower cfg_weight evens it out
+# style mark -> (gain dB, TTS settings, audio filter after the TTS); Chatterbox speeds up as exaggeration rises, a
+# lower cfg_weight evens it out. The TTS has no emotions of its own: joy and fear are approximated with effects
 STYLES = {
-    "loud": (4.0, {"exaggeration": 0.85, "cfg_weight": 0.3}),
-    "soft": (-4.0, {"exaggeration": 0.3}),
-    "slow": (0.0, {"cfg_weight": 0.25}),
+    "loud": (4.0, {"exaggeration": 0.85, "cfg_weight": 0.3}, ""),
+    "soft": (-4.0, {"exaggeration": 0.3}, ""),
+    "slow": (0.0, {"cfg_weight": 0.25}, ""),
+    "joy": (2.0, {"exaggeration": 0.7, "cfg_weight": 0.4}, "rubberband=pitch=1.04"),  # brighter, a smiling voice
+    "fear": (-3.0, {"exaggeration": 0.45, "cfg_weight": 0.4}, "vibrato=f=6.5:d=0.18"),  # quieter, the voice trembles
+}
+# how LTX is asked to act a character's line with that mark (it speaks those lines itself)
+TONES = {
+    "loud": "loudly, almost shouting",
+    "soft": "softly, almost whispering",
+    "slow": "slowly, weighing every word",
+    "joy": "joyfully, with a bright, smiling voice",
+    "fear": "softly, in a trembling, frightened voice",
 }
 
 
@@ -33,6 +46,8 @@ class Piece:
     pause: float = 0.0  # silence after this piece, seconds
     gain_db: float = 0.0
     tts: dict = field(default_factory=dict)  # TTS settings for this piece (exaggeration, cfg_weight)
+    filter: str = ""  # ffmpeg audio filter after the TTS (joy: pitch up, fear: vibrato)
+    tone: str = ""  # the mark that styles this piece (loud, soft, slow, joy, fear, emotion) or ""
 
 
 def plain(text: str) -> str:
@@ -48,7 +63,7 @@ def pieces(text: str, sentence_pause: float = 0.35, ellipsis_pause: float = 0.8)
     """The line cut into sentences, each with its pause after and its delivery."""
     out: list[Piece] = []
     marked: set[int] = set()  # pieces whose pause a [pause] mark set
-    style: tuple[float, dict] | None = None
+    style: tuple[str, float, dict, str] | None = None  # (mark, gain, tts, filter)
     pos = 0
     tokens: list[tuple[str, str | None, str | None]] = []  # ("text", chunk, None) or ("mark", name, value)
     for m in MARK.finditer(text):
@@ -63,9 +78,9 @@ def pieces(text: str, sentence_pause: float = 0.35, ellipsis_pause: float = 0.8)
                     out[-1].pause = float(b) if b else DEFAULT_PAUSE
                     marked.add(len(out) - 1)
             elif a == "emotion":
-                style = (0.0, {"exaggeration": float(b) if b else 0.8})
+                style = ("emotion", 0.0, {"exaggeration": float(b) if b else 0.8}, "")
             else:
-                style = STYLES[a]
+                style = (a, *STYLES[a])
             continue
         for sent in _SENTENCE.split(a or ""):
             sent = sent.strip()
@@ -73,8 +88,8 @@ def pieces(text: str, sentence_pause: float = 0.35, ellipsis_pause: float = 0.8)
                 continue
             ends = sent.rstrip("\"')]")
             pause = ellipsis_pause if ends.endswith(("...", "…")) else sentence_pause
-            gain, tts = style or (0.0, {})
-            out.append(Piece(sent, pause, gain, dict(tts)))
+            tone, gain, tts, flt = style or ("", 0.0, {}, "")
+            out.append(Piece(sent, pause, gain, dict(tts), flt, tone))
             style = None
     if out and len(out) - 1 not in marked:
         out[-1].pause = 0.0  # the scene gap follows the line

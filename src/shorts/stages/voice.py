@@ -74,11 +74,12 @@ def _record(ctx: Context, tts, text: str, out, sample, seed_offset: int = 0) -> 
         style = {**p.tts, **({"seed": base_seed + 1000 * seed_offset} if seed_offset else {})}
         kw = {"style": style} if styled and style else {}
         tts.synthesize(p.text, f, voice=sample, **kw)
-        if len(parts) > 1 or p.gain_db:  # each sentence's own silence off its ends, so the pause is what was asked
+        if len(parts) > 1 or p.gain_db or p.filter:  # trim each sentence's own silence, so the pause is as asked
             trim = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.03"
+            effect = f",{p.filter}" if p.filter else ""
             gain = f",volume={p.gain_db}dB,alimiter=limit=0.95:level=false" if p.gain_db else ""
             g = f.with_name(f.stem + "_g.wav")
-            ffmpeg.run(["-i", f, "-af", f"{trim},areverse,{trim},areverse{gain}", "-c:a", "pcm_s16le", g])
+            ffmpeg.run(["-i", f, "-af", f"{trim},areverse,{trim},areverse{effect}{gain}", "-c:a", "pcm_s16le", g])
             g.replace(f)
         files.append(f)
         gaps.append(p.pause)

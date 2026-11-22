@@ -255,7 +255,8 @@ def _clean(film: FilmScript) -> None:
             s.speaker = "narrator"
         # delivery marks: only the narrator's TTS performs them (LTX speaks characters' lines), and [emotion]
         # sounded weird to the user (2026-11-22): [pause] and [loud] stay
-        keep = ("pause", "loud") if s.speaker == "narrator" else ()
+        keep = ("pause", "loud", "soft", "slow", "joy", "fear") if s.speaker == "narrator" else (
+            "loud", "soft", "slow", "joy", "fear")  # LTX acts these out from the video prompt
         s.line = re.sub(r"\s{2,}", " ", MARK.sub(lambda m: m.group(0) if m.group(1).lower() in keep else " ",
                                                  s.line)).strip()
         if s.kind == "dialogue" and s.speaker not in s.characters:
@@ -570,6 +571,25 @@ def talk_prompt(film: FilmScript, index: int) -> str:
     speaker = _who(film, s.speaker)
     voice = VOICE_DESC.get(next((c.voice for c in film.cast if c.id == s.speaker), ""), "")
     line = plain(s.line).replace('"', "'")
+    from shorts.media.speech import TONES, pieces
+
+    parts = pieces(s.line)
+    if any(x.tone in TONES for x in parts):  # delivery marks become acting directions, sentence by sentence
+        said, cur = [], None
+        for x in parts:
+            tone = TONES.get(x.tone, "")
+            text = x.text.replace('"', "'")
+            if said and tone and tone != cur:
+                said.append(f'then {tone}: "{text}"')
+            elif said:
+                said[-1] = said[-1][:-1] + f' {text}"'
+            else:
+                said.append((f"{tone}: " if tone else ": ") + f'"{text}"')
+            cur = tone or cur
+        delivery = " ".join(said)
+        voice = voice.replace(", calm", "").replace("crisp", "clear")  # the base voice, not a mood fighting the mark
+    else:
+        delivery = f': "{line}"'
     after = _FADE.sub("", _FADES_AWAY.sub("recedes into the distance", s.action)).strip(" ,.")
     for c in film.cast:
         after = re.sub(rf"\b(?:[Tt]he )?{re.escape(c.id.upper())}(?:'s)?\b",
@@ -582,7 +602,7 @@ def talk_prompt(film: FilmScript, index: int) -> str:
     quiet = "".join(f" {w[0].upper() + w[1:]} only listens, mouth closed, reacting silently." for w in others)
     looks = f"looks at {next(iter(others))}" if others else "looks ahead with the head up"
     return (f"{scene.rstrip('. ')}. {speaker[0].upper() + speaker[1:]} {looks} and says "
-            f"{voice}: \"{line}\" Natural facial expressions and small gestures while speaking, lips moving with the "
+            f"{voice}{', ' if delivery[0] != ':' else ''}{delivery} Natural facial expressions and small gestures while speaking, lips moving with the "
             f"words.{quiet}{then} The camera holds steady.{ambient_motion(film, index)} Sound: {s.sound.rstrip('. ')}.")
 
 
