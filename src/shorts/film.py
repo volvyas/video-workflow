@@ -574,7 +574,10 @@ def speech_from_clip(ctx: Context, run: Run, i: int, clip: Path) -> float:
     raw = out.with_name(out.stem + "_ltx.wav")
     ffmpeg.run(["-i", clip, "-vn", "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", raw])
     length = ffmpeg.duration(raw)
-    if sample is not None and ctx.app.film_voice_convert:
+    f = load(run)
+    member = next((c for c in f.cast if c.id == f.shots[i].speaker), None)
+    keep = {v.strip() for v in ctx.app.film_keep_ltx_voice.split(",") if v.strip()}
+    if sample is not None and ctx.app.film_voice_convert and not (member and member.voice in keep):
         # The Chatterbox VC node caches conversions by the source's *length* (not its content), so two lines of the
         # same length came back as the same speech. A few samples of padding, unique per content, avoid that.
         import zlib

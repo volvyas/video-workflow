@@ -462,3 +462,28 @@ def test_two_people_in_a_talking_shot_only_one_speaks(tmp_path):
     assert "Every mouth is closed" in film.shot_prompt(f, i)[0]
     f.shots[i].characters = [f.shots[i].speaker]
     assert "only listens" not in film.talk_prompt(f, i)
+
+
+def test_women_keep_ltxs_own_voice(tmp_path, monkeypatch):
+    """The voice conversion made women sound robotic: their lines keep the voice LTX spoke them with."""
+    import shorts.comfy.client as client
+
+    ctx = make_ctx(tmp_path, motion_mock_speaks="true", film_voice_convert="false", **FILM)
+    run = film.create(ctx, "a robot visits a diner")
+    assert pipeline.execute(ctx, [run])[run.id] == "ok"
+    f = film.load(run)
+    i = next(k for k, s in enumerate(f.shots) if s.kind == "dialogue")
+    member = next(c for c in f.cast if c.id == f.shots[i].speaker)
+    film.voice_sample(run, member.id).write_bytes(film.voice_sample(run, "narrator").read_bytes()
+                                                  if film.voice_sample(run, "narrator").exists() else b"x")
+    monkeypatch.setattr(client.ComfyClient, "run", lambda *a, **k: (_ for _ in ()).throw(AssertionError("converted")))
+    monkeypatch.setattr(client.ComfyClient, "upload_image", lambda self, p: "x.wav")
+    ctx.app.film_voice_convert = True
+    clip = run.scene_file("clips", i, "mp4")
+    member.voice = "woman"
+    run.write_json("film.json", f)
+    assert film.speech_from_clip(ctx, run, i, clip) > 0  # no conversion
+    member.voice = "man_deep"
+    run.write_json("film.json", f)
+    with pytest.raises(AssertionError, match="converted"):
+        film.speech_from_clip(ctx, run, i, clip)  # men are still converted
