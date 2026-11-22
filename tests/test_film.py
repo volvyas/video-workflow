@@ -524,7 +524,7 @@ def test_script_delivery_marks_only_where_the_narrator_performs_them(tmp_path):
     f.shots[d].line = "[loud] Run! [pause] Now!"
     film._clean(f)
     assert f.shots[n].line == "No one believed it... [pause 1.2] [loud] Fools! Too late."
-    assert f.shots[d].line == "[loud] Run! Now!"  # LTX acts it out; [pause] is dropped
+    assert f.shots[d].line == "[loud] Run! [pause] Now!"  # LTX acts it out, the pause as a silent beat
 
 
 def test_storyboard_cast_edit_pick_and_add(tmp_path):
@@ -622,4 +622,8 @@ def test_marks_in_character_lines_become_acting_directions(tmp_path):
     assert "[fear]" not in p and "calm" not in p
     f.shots[i].line = "[joy] We found it! [pause] [emotion 1.2] Look!"
     film._clean(f)
-    assert f.shots[i].line == "[joy] We found it! Look!"  # LTX acts joy; pause and emotion are dropped
+    assert f.shots[i].line == "[joy] We found it! [pause] Look!"  # LTX acts joy and the pause; emotion is dropped
+    f.shots[i].line = "No, I've seen it. It was big. [pause 1.5] Bigger than the biggest bird."
+    p = film.talk_prompt(f, i)
+    assert (': "No, I\'ve seen it. It was big." then, after a long silent pause with the mouth closed, says: '
+            '"Bigger than the biggest bird."') in p and "[pause" not in p

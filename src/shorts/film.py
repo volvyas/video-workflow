@@ -254,9 +254,9 @@ def _clean(film: FilmScript) -> None:
         if s.speaker not in ids:
             s.speaker = "narrator"
         # delivery marks: only the narrator's TTS performs them (LTX speaks characters' lines), and [emotion]
-        # sounded weird to the user (2026-11-22): [pause] and [loud] stay
-        keep = ("pause", "loud", "soft", "slow", "joy", "fear") if s.speaker == "narrator" else (
-            "loud", "soft", "slow", "joy", "fear")  # LTX acts these out from the video prompt
+        # sounded weird to the user (2026-11-22): the rest stay. In characters' lines LTX acts them out from the
+        # video prompt, a [pause] as a silent beat between the sentences (the Mothman witness, 2026-11-22)
+        keep = ("pause", "loud", "soft", "slow", "joy", "fear")
         s.line = re.sub(r"\s{2,}", " ", MARK.sub(lambda m: m.group(0) if m.group(1).lower() in keep else " ",
                                                  s.line)).strip()
         if s.kind == "dialogue" and s.speaker not in s.characters:
@@ -487,7 +487,7 @@ _AMBIENT = [  # things in the frame that should keep moving (LTX animates only w
     (r"\bclouds?\b", "clouds move across the sky"),
     (r"\b(?:flag|banner|curtains?|laundry)\b", "the cloth flaps in the wind"),
     (r"\b(?:trees?(?! trunk)|palms?|grass|bushes)\b", "the leaves sway in the wind"),
-    (r"\b(?:sea|ocean|waves|river|lake)\b", "the water ripples"),
+    (r"\b(?:sea|ocean|waves|river(?! town)|lake)\b", "the water ripples"),  # "river town": no water in view
     (r"\b(?:crowd|townspeople|people)\b", "the people in the background move"),
 ]
 
@@ -573,19 +573,20 @@ def talk_prompt(film: FilmScript, index: int) -> str:
     line = plain(s.line).replace('"', "'")
     from shorts.media.speech import TONES, pieces
 
-    parts = pieces(s.line)
-    if any(x.tone in TONES for x in parts):  # delivery marks become acting directions, sentence by sentence
-        said, cur = [], None
+    parts = pieces(s.line, sentence_pause=0.0, ellipsis_pause=0.0)  # only a [pause] mark leaves a gap
+    if any(x.tone in TONES or x.pause for x in parts):  # marks become acting directions, sentence by sentence
+        said, cur, gap = [], None, 0.0
         for x in parts:
             tone = TONES.get(x.tone, "")
             text = x.text.replace('"', "'")
-            if said and tone and tone != cur:
-                said.append(f'then {tone}: "{text}"')
+            if said and (gap or (tone and tone != cur)):
+                beat = f", after a {'long ' if gap >= 1.2 else ''}silent pause with the mouth closed," if gap else ""
+                said.append(f'then{beat} {tone or "says"}: "{text}"')
             elif said:
                 said[-1] = said[-1][:-1] + f' {text}"'
             else:
                 said.append((f"{tone}: " if tone else ": ") + f'"{text}"')
-            cur = tone or cur
+            cur, gap = tone or cur, x.pause
         delivery = " ".join(said)
         voice = voice.replace(", calm", "").replace("crisp", "clear")  # the base voice, not a mood fighting the mark
     else:
