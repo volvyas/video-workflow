@@ -509,6 +509,18 @@ the motion notes (`text`).
 hit from `FILM_STING_DIR` (`assets/sfx/bwong/`, 6 hits split from one recording) with its loudest moment on the
 shot's first frame and at most `FILM_STING_LEAD` s of build-up before it; each hit is used once before any repeats.
 
+**Pauses and emotion in narrator lines**: each sentence is recorded on its own and joined with a pause:
+`FILM_SENTENCE_PAUSE` (0.35 s) after . ! ?, `FILM_ELLIPSIS_PAUSE` (0.8 s) after "...". Marks typed into the line (in
+the storyboard's narration box or `script.json`) change it; they're never shown or spoken:
+
+    No one believed it... [pause 1.2] [loud] Fools! You need to be prepared.
+
+- `[pause]` / `[pause 1.5]`: the silence after the sentence before it (0.8 s / exactly 1.5 s);
+- `[loud]`: the next sentence stronger and louder (Chatterbox exaggeration 0.85, +4 dB); `[soft]`: calmer and
+  quieter; `[slow]`: slower; `[emotion 0.9]`: Chatterbox exaggeration set directly (0.25 flat, 0.5 normal, 1+ wild).
+
+Characters' lines are spoken by LTX, so marks there are only removed, not performed.
+
 **YouTube**: realistic people and events made with AI need the "altered or synthetic content" label. The script
 writer is told never to depict real or famous people.
 

@@ -26,6 +26,7 @@ from pathlib import Path
 
 from shorts.context import Context
 from shorts.media import ffmpeg
+from shorts.media.speech import plain
 from shorts.models import FilmScript, Idea, Scene, Script
 from shorts.prompts import render
 from shorts.providers.base import ProviderError
@@ -95,7 +96,7 @@ def request(run: Run) -> dict:
 
 # ------------------------------------------------------------ script
 def _words(film: FilmScript) -> int:
-    return sum(len(s.line.split()) for s in film.shots)
+    return sum(len(plain(s.line).split()) for s in film.shots)
 
 
 # share of the shot time that is spoken: trailers are short punchy lines over longer shots
@@ -131,8 +132,8 @@ def problems(film: FilmScript, seconds: int) -> list[str]:
             out.append(f"shot {i}: {len(s.characters)} characters visible (max 2)")
         if s.kind == "dialogue" and s.speaker not in s.characters:
             out.append(f"shot {i}: a dialogue shot must show its speaker")
-        if len(s.line.split()) > 18:
-            out.append(f"shot {i}: line has {len(s.line.split())} words (max 16)")
+        if len(plain(s.line).split()) > 18:
+            out.append(f"shot {i}: line has {len(plain(s.line).split())} words (max 16)")
     known = {sc.scene for sc in film.scenes}
     if not 2 <= len(film.scenes) <= 3:
         out.append(f"write 2-3 scenes (each one place and time) in scenes[]; you wrote {len(film.scenes)}")
@@ -549,7 +550,7 @@ def talk_prompt(film: FilmScript, index: int) -> str:
         scene = re.sub(rf"\b(?:the )?{re.escape(c.id.upper())}\b", _who(film, c.id), scene)
     speaker = _who(film, s.speaker)
     voice = VOICE_DESC.get(next((c.voice for c in film.cast if c.id == s.speaker), ""), "")
-    line = s.line.replace('"', "'")
+    line = plain(s.line).replace('"', "'")
     after = _FADE.sub("", _FADES_AWAY.sub("recedes into the distance", s.action)).strip(" ,.")
     for c in film.cast:
         after = re.sub(rf"\b(?:[Tt]he )?{re.escape(c.id.upper())}(?:'s)?\b",
@@ -621,7 +622,7 @@ def scene_prompt(film: FilmScript, shots: list[int]) -> str:
             who = _who(film, s.speaker)
             voice = VOICE_DESC.get(next((c.voice for c in film.cast if c.id == s.speaker), ""), "")
             body = (f"{who[0].upper() + who[1:]} faces the camera with the head up and says {voice}: "
-                    f"\"{s.line.replace(chr(34), chr(39))}\", lips moving with the words")
+                    f"\"{plain(s.line).replace(chr(34), chr(39))}\", lips moving with the words")
         sound = f" Sound: {s.sound.rstrip('. ')}."
         if k == 0:
             parts.append(f"{frame}. {body}.{sound}" if body else f"{frame}.{sound}")
@@ -681,7 +682,7 @@ def _render_scene(ctx: Context, run: Run, film: FilmScript, shots: list[int], ti
     need = 0.0
     for i in shots:
         s = film.shots[i]
-        need += max(timings[i].slot, len(s.line.split()) / 2.4 + 1.8) if s.kind == "dialogue" else timings[i].slot
+        need += max(timings[i].slot, len(plain(s.line).split()) / 2.4 + 1.8) if s.kind == "dialogue" else timings[i].slot
     raw = run.sub("clips", f"scene_{shots[0] + 1:02d}_multishot.mp4")
     try:
         primary.animate(image=run.scene_file("images", shots[0], "png"), prompt=scene_prompt(film, shots),
@@ -786,7 +787,7 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
                 log.info("[%s] motion %d/%d via %s (%s)", run.id, i + 1, len(film.shots), p.describe(), shot.kind)
                 talking = shot.kind == "dialogue" and getattr(p, "speaks", False)
                 if talking:  # LTX acts and speaks the line; long enough for the words plus a breath
-                    need = max(t.slot, len(shot.line.split()) / 2.4 + 1.8)
+                    need = max(t.slot, len(plain(shot.line).split()) / 2.4 + 1.8)
                     kw = dict(prompt=talk_prompt(film, i), duration=need, speech=True)
                 else:
                     kw = dict(prompt=motion_prompt(film, i), duration=t.slot,

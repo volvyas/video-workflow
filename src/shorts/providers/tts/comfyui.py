@@ -59,11 +59,14 @@ class ComfyTTS(TTSProvider):
             self._ref_names[path] = self._client.upload_image(path, name=name)
         return self._ref_names[path]
 
-    def synthesize(self, text: str, out_path: Path, voice: Path | None = None) -> float:
+    def synthesize(self, text: str, out_path: Path, voice: Path | None = None, style: dict | None = None) -> float:
+        """`style` overrides exaggeration / cfg_weight for this text only (delivery marks like [loud])."""
+        style = style or {}
         wf = template.fill(self._wf, {
             "text": text, "ref_audio": self._ref(voice) if self._needs_ref else "", "ref_text": self.settings.ref_text,
-            "seed": self.settings.seed, "speed": self.settings.speed, "exaggeration": self.settings.exaggeration,
-            "cfg_weight": self.settings.cfg_weight, "filename_prefix": "shorts/voice",
+            "seed": self.settings.seed, "speed": self.settings.speed,
+            "exaggeration": style.get("exaggeration", self.settings.exaggeration),
+            "cfg_weight": style.get("cfg_weight", self.settings.cfg_weight), "filename_prefix": "shorts/voice",
         })
         got = self._client.run(wf, out_path, kind="audio")
         if got != out_path:  # e.g. SaveAudio writes FLAC: convert to the WAV the pipeline expects

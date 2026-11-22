@@ -487,3 +487,29 @@ def test_women_keep_ltxs_own_voice(tmp_path, monkeypatch):
     run.write_json("film.json", f)
     with pytest.raises(AssertionError, match="converted"):
         film.speech_from_clip(ctx, run, i, clip)  # men are still converted
+
+
+def test_delivery_marks_are_heard_not_seen(tmp_path):
+    from shorts.media.speech import plain
+
+    ctx = make_ctx(tmp_path, **FILM)
+    run = film.create(ctx, "a robot visits a diner")
+    pipeline.execute(ctx, [run], ["script", "review", "cast"])
+    script = run.script()
+    i = next(k for k, s in enumerate(film.load(run).shots) if s.speaker == "narrator")
+    script.scenes[i].narration = "It came at night... [pause 1.5] [loud] Fools! Nobody listened."
+    run.write_json("script.json", script)
+    from shorts.stages import align, voice
+
+    voice.synthesize(ctx, run)
+    one = ffmpeg.duration(run.scene_file("audio", i, "wav"))
+    script.scenes[i].narration = plain(script.scenes[i].narration)
+    run.write_json("script.json", script)
+    voice.synthesize(ctx, run, only={i})
+    # both are said sentence by sentence; the mark makes the pause after "..." 1.5 s instead of 0.8 s
+    assert one - ffmpeg.duration(run.scene_file("audio", i, "wav")) == pytest.approx(0.7, abs=0.1)
+    script.scenes[i].narration = "It came at night... [pause 1.5] [loud] Fools! Nobody listened."
+    run.write_json("script.json", script)
+    voice.synthesize(ctx, run, only={i})
+    words = [w.word for w in align.align(ctx, run)]
+    assert not any("[" in w or "pause" in w.lower() for w in words)

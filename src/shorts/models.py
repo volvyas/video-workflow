@@ -124,7 +124,9 @@ class Script(BaseModel):
 
     @property
     def narration(self) -> str:
-        return " ".join(s.narration.strip() for s in self.scenes)
+        from shorts.media.speech import plain
+
+        return " ".join(plain(s.narration) for s in self.scenes)
 
 
 Verdict = Literal["correct", "incorrect", "unverifiable", "opinion"]

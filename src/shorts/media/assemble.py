@@ -164,8 +164,9 @@ def assemble(app: AppSettings, run: Run, clips: list[Path], *, out: Path | None 
 
             f = film.load(run)
             from shorts.media.captions import build_film_ass
+            from shorts.media.speech import plain
 
-            text = build_film_ass(app, run.words(), timings, [(s.line, s.speaker == "narrator") for s in f.shots],
+            text = build_film_ass(app, run.words(), timings, [(plain(s.line), s.speaker == "narrator") for s in f.shots],
                                   f.film_title, f.tagline, f.look,
                                   promo_index=len(f.shots) - 1 if f.shots and film.is_promo(f.shots[-1]) else None)
         else:

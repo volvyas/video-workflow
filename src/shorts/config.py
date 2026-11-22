@@ -62,6 +62,9 @@ class AppSettings(BaseModel):
     film_grade: bool = True  # era look: B&W or Technicolor grade, grain, gate weave
     film_voice_convert: bool = True  # dialogue: convert LTX's voice to the character's cast voice (Chatterbox VC)
     film_vc_workflow: Path = Path("workflows/vc_chatterbox.json")
+    # narrator lines: each sentence recorded on its own, joined with these pauses (seconds); [pause N] overrides
+    film_sentence_pause: float = 0.35
+    film_ellipsis_pause: float = 0.8  # after "..." (a trailer beat)
     # voice types that keep LTX's own voice (the conversion made women sound robotic, whatever the sample; 2026-11-22)
     film_keep_ltx_voice: str = "woman,woman_british"
     film_narrator_voice: str = "am_onyx"  # Kokoro preset for the narrator's sample (deep); "" = the default TTS voice
