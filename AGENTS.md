@@ -1,0 +1,128 @@
+# AGENTS.md: briefing for AI assistants working on this repo
+
+Read this first, then `docs/HANDOFF.md` (what's in progress right now). Deeper docs: `docs/SETUP.md` (install,
+models, every film setting), `docs/ARCHITECTURE.md` (design), `docs/TASKS.md` (history of work).
+
+## What this is
+
+`shorts` is an automated YouTube Shorts pipeline (Python 3.12, `uv`, CLI `uv run shorts …`). Two products:
+
+- **Fact videos** (`shorts make "<topic>"`): ideas → script → web fact-check/review → voice → captions → images →
+  motion (Ken Burns / parallax / LTX) → `final.mp4`.
+- **Films** (`shorts film "<premise>"`): 1950s-60s photorealistic sci-fi **trailers** (also `story`, `dialogue`
+  formats). Cast portraits → keyframes (FLUX.2 klein with portrait references) → LTX-2.5 video with its own sound →
+  aged-print grade, title card, subtitles, music, stings → `final.mp4`. **This is where current work happens.**
+
+Stages: `script, review, cast, voice, align, music, images, approve, motion, assemble, upload`
+(`src/shorts/run.py`). Each run is a folder in `runs/<date>_<slug>/` with `manifest.json`, `film.json` (films: the
+source of truth for shots, cast, lines), `script.json` (per-scene view used by the generic stages), `audio/`,
+`images/`, `clips/`, `cast/`, `timings.json`, `words.json`, `final.mp4`.
+
+## Machines
+
+- **Laptop (Linux, this repo)**: the orchestrator. ffmpeg from `imageio_ffmpeg` (there's no system ffmpeg; use
+  `shorts.media.ffmpeg.ffmpeg_bin()`), faster-whisper on the 4 GB laptop GPU, Kokoro for voice samples.
+- **AI box (Windows, RTX 5070 Ti 16 GB)**: llama-swap serving Qwen3.8-27B (the LLM) and ComfyUI portable at
+  `E:\ComfyUI`. It handles images, LTX video, Chatterbox TTS + voice conversion, ACE-Step music and TTS Audio Suite
+  (IndexTTS-2.5, Step Audio EditX). The user turns it on and off, so check it before GPU/LLM work:
+  `curl $COMFY_URL/system_stats` and the LLM URL's `/models`. Its IP lives only in `.env`.
+
+## Working rules (from the user, durable)
+
+- **Never put the AI box IP, the user's email or personal details in the repo** or in any external request.
+- **No paid / separately billed APIs.** Local models only (Claude provider exists but isn't the default).
+- **No Docker or extra servers on the AI box.** Solve things in project code or as ComfyUI custom nodes.
+- **Every provider must stay swappable via `.env`.** New behaviour gets a setting in `src/shorts/config.py` with the
+  reason in a comment, plus a line in `.env` and `docs/SETUP.md` when it's user-facing.
+- **Quality over speed.** Slow renders are fine.
+- **Don't approve storyboards yourself.** The user reviews on the storyboard page and approves. Bring runs to the
+  `approve` gate and stop.
+- **Commit only after green tests**, gated on pytest's exit code (a `| tail` once hid a failure):
+  `uv run pytest -q 2>&1 | tail -1; rc=${PIPESTATUS[0]}; [ $rc -eq 0 ] && git commit …`.
+  Commit messages say what changed for the films and why, and end with the Co-Authored-By line the session asks for.
+  Don't commit `.env`.
+- **Restart the storyboard server after any change to `src/shorts`**: an old server mixed old config with new code
+  and lost the user's edits. Use `kill $(pgrep -f "[b]in/shorts storyboard")` then
+  `nohup uv run shorts storyboard > scratch/storyboard.log 2>&1 &`. The `[b]` stops pgrep from matching your own
+  shell, which kills the command (exit 144).
+- **Don't rewrite a run's `script.json`/`film.json` while the user is editing it** on the storyboard page
+  (http://localhost:8765/). Re-read both files and change only the fields you mean to change. Never rebuild
+  `script.json` wholesale with `film.to_script()` during their session.
+- **Look before reporting.** Tile keyframes/clips into a contact sheet (ffmpeg `xstack`/`tile`) and Read the image.
+  Transcribe final audio with whisper. Measure motion/text with `shorts.media.textcheck`. The user notices continuity
+  slips, stray text, wrong props, frozen shots.
+- Keep backups before destructive edits to a finished run (`scratch/film/…`). Give the user full paths.
+- The user writes in English and is not a native speaker. Sometimes Ukrainian words come in. Answer in English.
+
+## The user's taste (films): see memory/`shorts-film-preferences` for detail
+
+Thriller tone, trailers that **tease**: characters carry it, the narrator only frames, no ending, the monster in
+glimpses, and at least one **two-shot** (their favourite: one speaks, the other reacts silently). Practical effects
+only: nothing glows, no beams or sparks. Eyes may *reflect* light. Aged print look. Plain white text. A deep 1950s
+announcer narrator. Real motion in every shot. Fear score without drums. Stings ("bwong") on scary shots. The promo
+line at the end ("This winter... [1 s] at a theater near you." or a custom `--promo`) as flying title cards, no echo.
+Women's lines keep LTX's own voice (voice conversion made them robotic). They liked `[pause 1.2] [loud] Fools!`
+narrator delivery. `[emotion N]` and effect-based joy/fear sounded fake.
+
+## Hard-won technical knowledge (films)
+
+LTX-2.5 (`workflows/film_action_ltx25.json`, 576×1024 then 2× latent upscale, ≤20 s per shot):
+- Mentioning "subtitles"/"text" in the prompt **causes** burned-in text. `textcheck.text_frames` detects it and
+  `_animate_clean` re-renders (`FILM_TEXT_RETRIES`).
+- It obeys "fade to black" literally (fades are stripped, and `fades_out` is checked).
+- It animates only what the prompt names. Background motion comes from `ambient_motion()`. A camera-only action means
+  a frozen picture. Mid-action keyframes freeze. `motion_amount` < `FILM_MIN_MOTION` triggers a retake.
+- A character line spoken off-screen keeps the face frozen, so an on-screen speaker's shot is always `dialogue`
+  (LTX speaks the line, then `speech_from_clip`).
+- After the line, LTX snaps back to the keyframe's expression. So dialogue keyframes have the mouth closed, and the
+  shot's action follows the line in `talk_prompt`.
+- Two people in a talking shot: the listener is told "only listens, mouth closed". This only works when `_who()` nouns
+  differ ("the man" / "the woman").
+- It invents things it can't see (a hidden truck got wheels too close together). Long takes drift: the camera
+  wanders off. Trim with ffmpeg if needed.
+- Same seed + prompt + keyframe gives an identical clip.
+
+Keyframes (klein): every shot copies face/hair/**clothes** from the cast portrait. Fix props (badges, hats) in the
+**portrait/look**, not in the shot prompt (two sheriff stars came from the portrait). The style line `PRACTICAL` must
+not name smoke/fire/suits: they then appear everywhere. Big camera moves reveal garbled signs.
+
+Audio (`src/shorts/media/assemble.py`, films):
+- Voices: TTS lines are leveled to `FILM_LINE_LUFS`. The music ducks hard under the voice. Effects (stings + shot
+  sounds) duck lightly (`FILM_FX_DUCK_RATIO`). Shot sounds keep their natural loudness differences
+  (`FILM_CLIP_AUDIO_NATURAL`).
+- The final loudness is one **fixed gain + limiter** (`FILM_STATIC_LOUDNESS`). The old single-pass `loudnorm` rode
+  the volume and flattened every stomp and sting.
+- Narrator lines are recorded sentence by sentence with pauses. Delivery marks live in `src/shorts/media/speech.py`:
+  `[pause N] [loud] [soft] [slow] [joy] [fear] [emotion N]`. They're stripped from captions/alignment. In character
+  lines they become LTX acting directions.
+- Every recorded line is transcribed **without** a text hint and re-recorded on mismatch (`FILM_LINE_CHECK`).
+  Chatterbox once returned a cached mix of an older version of a line.
+- Chatterbox VC caches by input length: pad sources with unique samples (done in `speech_from_clip`).
+
+## Commands you'll use
+
+```bash
+uv run pytest -q                                   # ~145 tests, ~2 min, all mock providers
+uv run shorts film "<premise>" -f trailer -l technicolor --promo "The X... Check your theater today!"
+uv run shorts storyboard                           # review page on :8765
+uv run shorts resume runs/<run> [--force assemble] # run path FIRST, then --force
+uv run shorts approve <run-id>
+uv run shorts comfy pull-ltx                       # refresh the LTX workflow from ComfyUI
+```
+
+Python helpers: `film.load(run)`, `film.make_shots(ctx, run, only={i})`, `film.generate_motion(ctx, run, only={i})`,
+`storyboard.reroll/pick/edit_narration/edit_motion_prompt/edit_cast/add_cast`, `voice.synthesize(ctx, run, only=…)`
++ `align.align(ctx, run)`, `assemble(app, run, clips, out=…)` for A/B mixes (`app.model_copy(update={...})`).
+Context: `Context(Env.load(Path(".env")))`, `Run.open(Path(run_dir))`. Shot indices in code are 0-based. The user
+counts from 1.
+
+## Where things are
+
+- `src/shorts/film.py`: everything film: prompts (`shot_prompt`, `motion_prompt`, `talk_prompt`), script checks
+  (`problems`, `_clean`), cast, motion with retries, stings, grade.
+- `src/shorts/prompts/film_system.txt`: the script LLM's instructions (formats, trailer rules, marks, two-shot).
+- `src/shorts/storyboard*.py`, `storyboard.html`: review page and API (scenes, cast panel, music, approve).
+- `src/shorts/media/`: `assemble.py` (mix + render), `captions.py` (title/promo cards), `speech.py` (delivery marks),
+  `textcheck.py` (burned-in text, fades, motion).
+- `workflows/`: ComfyUI API workflows with `{{placeholders}}`.
+- `assets/sfx/bwong/`: stings. `NEXT-IDEAS.md`: film ideas backlog. `scratch/`: experiments and backups (not product).

@@ -12,6 +12,7 @@ uv run shorts check
 uv run shorts make "black holes" -n 3
 ```
 
+- [AGENTS.md](AGENTS.md): briefing for AI assistants (rules, knowledge, commands); [docs/HANDOFF.md](docs/HANDOFF.md): work in progress
 - [docs/SETUP.md](docs/SETUP.md): installation, which models to download, ComfyUI workflows
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): design, provider interfaces, run folders
 - [docs/TASKS.md](docs/TASKS.md): task breakdown and status
