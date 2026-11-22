@@ -19,12 +19,11 @@ storyboard page. They have **not approved** it yet, so don't approve it yourself
 - Cast: reporter (man_young), local (man_deep), witness (woman, old), photographer Ruth Dalton (woman, added on
   request: "two journalists talking to each other in the forest"). Shots 2, 4 and 6 are two-shots.
 - Shot 7: the user re-rolled the Mothman figure and edited prompts themselves. Don't overwrite their prompts.
-- Points to raise before rendering:
-  - shot 1's line is "It's an owl, for sure.[soft] don`t be ridiculous". There's no space before `[soft]`, and the
-    backtick should be an apostrophe ("don't").
-  - shot 2 has `[pause 1.5]` in a character line. LTX speaks character lines, so `_clean`/`talk_prompt` drop
-    `[pause]` there (only loud/soft/slow/joy/fear become acting directions). Tell the user, or add pause support to
-    `talk_prompt` ("then, after a pause, …").
+- Done 2026-11-22 evening: shot 1 line fixed ("It's an owl, for sure. [soft] Don't be ridiculous."), title/tag typo
+  MOHTHMAN fixed, shot 8 accent "summer" -> "Mothman". `[pause N]` in character lines is now a silent beat in the
+  LTX prompt (commit 4b870f4). Backup of the run files before these edits: `scratch/film/mothman_backup/`.
+- Raised with the user, not changed: shot 5 keyframe shows the wings spread wide and the body in plain view (prompt
+  says closed wings, half hidden by bushes); shots 2 and 4 keyframes have the speaker's mouth open.
 - When the user approves, it renders via the storyboard. Afterwards check every shot: motion, burned-in text, fades,
   the right speaker in two-shots, speech transcript, effects loud enough.
 
