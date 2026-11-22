@@ -556,9 +556,12 @@ def talk_prompt(film: FilmScript, index: int) -> str:
     # without something to do after the line, LTX snaps back to the first frame's expression and holds it
     then = (f" Right after the line: {after[0].lower() + after[1:]}, the face keeps reacting." if after else
             " After the line the face keeps reacting naturally.")
+    others = dict.fromkeys(w for c in s.characters if c != s.speaker and (w := _who(film, c)) != speaker)
+    # two people in the frame: LTX lets either one speak unless told who stays silent
+    quiet = "".join(f" {w[0].upper() + w[1:]} only listens, mouth closed, reacting silently." for w in others)
     return (f"{scene.rstrip('. ')}. {speaker[0].upper() + speaker[1:]} looks ahead with the head up and says "
             f"{voice}: \"{line}\" Natural facial expressions and small gestures while speaking, lips moving with the "
-            f"words.{then} The camera holds steady.{ambient_motion(film, index)} Sound: {s.sound.rstrip('. ')}.")
+            f"words.{quiet}{then} The camera holds steady.{ambient_motion(film, index)} Sound: {s.sound.rstrip('. ')}.")
 
 
 def speech_from_clip(ctx: Context, run: Run, i: int, clip: Path) -> float:

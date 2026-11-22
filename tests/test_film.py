@@ -448,3 +448,15 @@ def test_storyboard_edits_a_shots_motion(tmp_path):
     assert run.script().scenes[0].motion_prompt == "The robot slowly turns its head toward the door."
     assert film.load(run).shots[0].action == "The robot slowly turns its head toward the door."
     assert not run.is_done("approve")  # needs a new approval
+
+
+def test_two_people_in_a_talking_shot_only_one_speaks(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    i = next(k for k, s in enumerate(f.shots) if s.kind == "dialogue")
+    other = next(c for c in f.cast if c.id != f.shots[i].speaker and film._who(f, c.id) != film._who(f, f.shots[i].speaker))
+    f.shots[i].characters = [f.shots[i].speaker, other.id]
+    p = film.talk_prompt(f, i)
+    assert f"{film._who(f, other.id).capitalize()} only listens, mouth closed" in p
+    f.shots[i].characters = [f.shots[i].speaker]
+    assert "only listens" not in film.talk_prompt(f, i)
