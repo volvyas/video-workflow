@@ -24,7 +24,8 @@ def _leveled(path, lufs: float):
 
 
 def match(expected: str, heard: str) -> float:
-    """Share of the expected words heard, in order (0-1)."""
+    """Share of the expected words heard, in order (0-1). Extra words count against it too: the TTS once repeated
+    the end of a line ("...until it returned, until it returned", the Mothman, 2026-11-22) and every word was heard."""
     import difflib
     import re
 
@@ -32,7 +33,8 @@ def match(expected: str, heard: str) -> float:
     b = re.findall(r"[a-z0-9']+", heard.lower().replace("’", "'"))
     if not a:
         return 1.0
-    return sum(m.size for m in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks()) / len(a)
+    hit = sum(m.size for m in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks())
+    return hit / max(len(a), len(b))
 
 
 def _spoken(ctx: Context, tts, text: str, out, sample) -> None:

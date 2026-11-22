@@ -562,6 +562,8 @@ def test_garbled_lines_are_recorded_again(tmp_path, monkeypatch):
     assert voice.match("No one believed it... [pause 1.2] [loud] Fools!", "No one believed it. Fools.") == 1.0
     assert voice.match("Then it arrived. At night, when the town fell asleep.",
                        "when the town fell asleep, a strange noise by the street") < 0.85
+    assert voice.match("No one believed the legend... [pause 1.2] until it returned.",
+                       "No one believed the legend until it returned, until it returned.") < 0.85
 
     ctx = make_ctx(tmp_path, **FILM)
     heard = iter(["when the town fell asleep by the street", "Then it", "Then it arrived. At night."])
