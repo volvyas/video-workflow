@@ -96,6 +96,10 @@ class Aligner(Provider):
     def align(self, audio: Path, text: str) -> list["WordTiming"]:
         """Return word timings (seconds, relative to the start of `audio`)."""
 
+    def transcribe(self, audio: Path) -> str | None:
+        """What the audio says, heard without knowing the expected text; None when this aligner can't listen."""
+        return None
+
 
 class ImageProvider(Provider):
     kind = "image"

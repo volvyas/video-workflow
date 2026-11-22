@@ -97,6 +97,18 @@ class FasterWhisperAligner(Aligner):
             heard = self._transcribe(samples, text)
         return map_onto_script(text.split(), heard)
 
+    def transcribe(self, audio: Path) -> str | None:
+        samples = _load_16k(audio)
+        try:  # no initial_prompt: hinting the expected text would hide a garbled recording
+            segments, _ = self._load().transcribe(samples, language=self.settings.language, beam_size=5)
+            return " ".join(s.text.strip() for s in segments)
+        except RuntimeError as e:
+            if self.settings.device == "cpu":
+                raise
+            self.log.warning("faster-whisper on GPU failed (%s); falling back to CPU", e)
+            self.settings.device, self.settings.compute_type, self._model = "cpu", "int8", None
+            return self.transcribe(audio)
+
     def unload(self) -> None:
         self._model = None
 

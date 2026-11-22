@@ -64,7 +64,7 @@ class ComfyTTS(TTSProvider):
         style = style or {}
         wf = template.fill(self._wf, {
             "text": text, "ref_audio": self._ref(voice) if self._needs_ref else "", "ref_text": self.settings.ref_text,
-            "seed": self.settings.seed, "speed": self.settings.speed,
+            "seed": style.get("seed", self.settings.seed), "speed": self.settings.speed,
             "exaggeration": style.get("exaggeration", self.settings.exaggeration),
             "cfg_weight": style.get("cfg_weight", self.settings.cfg_weight), "filename_prefix": "shorts/voice",
         })

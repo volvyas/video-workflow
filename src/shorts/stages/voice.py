@@ -23,16 +23,56 @@ def _leveled(path, lufs: float):
     return level
 
 
+def match(expected: str, heard: str) -> float:
+    """Share of the expected words heard, in order (0-1)."""
+    import difflib
+    import re
+
+    a = re.findall(r"[a-z0-9']+", speech.plain(expected).lower().replace("’", "'"))
+    b = re.findall(r"[a-z0-9']+", heard.lower().replace("’", "'"))
+    if not a:
+        return 1.0
+    return sum(m.size for m in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks()) / len(a)
+
+
 def _spoken(ctx: Context, tts, text: str, out, sample) -> None:
+    """A film line, recorded and then checked by ear: re-recorded with another seed while what's heard doesn't
+    match the text (the TTS once returned a garbled mix of an older version of the line); the best take is kept."""
+    import shutil
+
+    app = ctx.app
+    best: tuple[float, object] | None = None
+    for attempt in range(1 + max(0, app.film_line_retries)):
+        _record(ctx, tts, text, out, sample, seed_offset=attempt)
+        if app.film_line_check <= 0:
+            return
+        heard = ctx.aligner().transcribe(out)
+        if heard is None:  # this aligner can't listen
+            return
+        score = match(text, heard)
+        if best is None or score > best[0]:
+            keep = out.with_name(out.stem + "_best.wav")
+            shutil.copy(out, keep)
+            best = (score, keep)
+        if score >= app.film_line_check:
+            break
+        log.warning("line heard as %r (%.0f%% of the words); recording it again", heard, score * 100)
+    if best is not None:
+        best[1].replace(out)
+
+
+def _record(ctx: Context, tts, text: str, out, sample, seed_offset: int = 0) -> None:
     """A film line sentence by sentence, joined with controlled pauses, each with its delivery marks."""
     import inspect
 
     parts = speech.pieces(text, ctx.app.film_sentence_pause, ctx.app.film_ellipsis_pause)
     styled = "style" in inspect.signature(tts.synthesize).parameters
+    base_seed = getattr(getattr(tts, "settings", None), "seed", 0) or 0
     files, gaps = [], []
     for k, p in enumerate(parts):
         f = out.with_name(f"{out.stem}_p{k}.wav")
-        kw = {"style": p.tts} if styled and p.tts else {}
+        style = {**p.tts, **({"seed": base_seed + 1000 * seed_offset} if seed_offset else {})}
+        kw = {"style": style} if styled and style else {}
         tts.synthesize(p.text, f, voice=sample, **kw)
         if len(parts) > 1 or p.gain_db:  # each sentence's own silence off its ends, so the pause is what was asked
             trim = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.03"

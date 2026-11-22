@@ -554,3 +554,29 @@ def test_storyboard_cast_edit_pick_and_add(tmp_path):
     assert new == "eddie_cole" and film.portrait(run, new).exists()
     assert storyboard.add_cast(ctx, run, name="Eddie Cole", look="x", voice="man_young") == "eddie_cole2"
     assert not run.is_done("approve")
+
+
+def test_garbled_lines_are_recorded_again(tmp_path, monkeypatch):
+    from shorts.stages import voice
+
+    assert voice.match("No one believed it... [pause 1.2] [loud] Fools!", "No one believed it. Fools.") == 1.0
+    assert voice.match("Then it arrived. At night, when the town fell asleep.",
+                       "when the town fell asleep, a strange noise by the street") < 0.85
+
+    ctx = make_ctx(tmp_path, **FILM)
+    heard = iter(["when the town fell asleep by the street", "Then it", "Then it arrived. At night."])
+    calls = []
+
+    class Ear:
+        def transcribe(self, audio):
+            calls.append(audio)
+            return next(heard)
+
+    monkeypatch.setattr(ctx, "aligner", lambda: Ear())
+    out = tmp_path / "line.wav"
+    voice._spoken(ctx, ctx.tts(), "Then it arrived. At night.", out, None)
+    assert len(calls) == 3 and out.exists()  # two bad takes, the third is right
+    calls.clear()
+    heard = iter(["nonsense"] * 3)
+    voice._spoken(ctx, ctx.tts(), "Then it arrived. At night.", out, None)
+    assert len(calls) == 1 + ctx.app.film_line_retries and out.exists()  # gives up, keeps the best take

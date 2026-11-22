@@ -64,6 +64,10 @@ class AppSettings(BaseModel):
     film_vc_workflow: Path = Path("workflows/vc_chatterbox.json")
     # narrator lines: each sentence recorded on its own, joined with these pauses (seconds); [pause N] overrides
     film_sentence_pause: float = 0.35
+    # each recorded line is transcribed and compared with its text; below this share of matching words it's recorded
+    # again with another seed, up to FILM_LINE_RETRIES times, keeping the best (shot 6 once came back garbled)
+    film_line_check: float = 0.85
+    film_line_retries: int = 2
     film_ellipsis_pause: float = 0.8  # after "..." (a trailer beat)
     # voice types that keep LTX's own voice (the conversion made women sound robotic, whatever the sample; 2026-11-22)
     film_keep_ltx_voice: str = "woman,woman_british"
