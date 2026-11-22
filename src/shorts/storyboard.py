@@ -178,6 +178,65 @@ def edit_narration(ctx: Context, run: Run, i: int, text: str) -> None:
         log.warning("history update failed for %s: %s", run.id, e)
 
 
+def _shift_shot_files(run: Run, first: int) -> None:
+    """Renumber every per-shot file and note from 0-based shot `first` on one place up (a shot is inserted there)."""
+    import re
+
+    pat = re.compile(r"^scene_(\d{2})(.*)$")
+    for d in ("images", "images/candidates", "audio", "clips", "preview/clips", "segments"):
+        folder = run.path / d
+        if not folder.is_dir():
+            continue
+        found = [(int(m.group(1)), m.group(2), p) for p in folder.iterdir() if p.is_file() and (m := pat.match(p.name))]
+        for n, rest, p in sorted(found, key=lambda x: -x[0]):  # from the end, so no name is taken yet
+            if n - 1 >= first:
+                p.rename(folder / f"scene_{n + 1:02d}{rest}")
+
+    def shift(d: dict) -> dict:  # notes keyed by the 1-based shot number
+        return {(str(int(k) + 1) if k.isdigit() and int(k) - 1 >= first else k): v for k, v in d.items()}
+
+    for stage, keys in (("images", ("rerolls",)), ("motion", ("providers", "sound", "text", "spoken")),
+                        ("approve", ("motion",))):
+        notes = run.stage(stage).notes
+        for k in keys:
+            if isinstance(notes.get(k), dict):
+                notes[k] = shift(notes[k])
+    run.save()
+
+
+def insert_shot(ctx: Context, run: Run, after: int, shot: Any) -> int:
+    """Films: a new shot right after 0-based shot `after` (e.g. an off-screen character answering, cut to the
+    listener). Later shots move one place up with their images, audio and clips; the new shot gets its line
+    recorded, the timings and music refitted, and its first frame made. Returns the new shot's 0-based index."""
+    from shorts import film
+    from shorts.media import ffmpeg
+    from shorts.models import FilmShot
+    from shorts.stages import align, voice
+    from shorts.stages.music import make_music, music_file
+
+    new = after + 1
+    f = film.load(run)
+    shot = FilmShot.model_validate(shot if isinstance(shot, dict) else shot.model_dump())
+    _shift_shot_files(run, new)
+    film._clean(f.model_copy(update={"shots": [shot]}))  # repair only the new shot (the user's lines stay as written)
+    f.shots.insert(new, shot)
+    run.write_json("film.json", f)
+    script = run.script()  # only the new scene is added: the user's edits in the others stay as they are
+    script.scenes.insert(new, film.to_script(f).scenes[new])
+    run.write_json("script.json", script)
+    voice.synthesize(ctx, run, only={new})
+    align.align(ctx, run)
+    total = sum(t.slot for t in run.timings())
+    music = music_file(run)
+    if ctx.app.music_provider == "comfyui" and (music is None or ffmpeg.duration(music) < total):
+        make_music(ctx, run)
+    film.make_shots(ctx, run, only={new})
+    run.stage("review").notes["stale"] = True
+    run.save()
+    _reset_after_approval(run)
+    return new
+
+
 def recheck_facts(ctx: Context, run: Run) -> dict:
     """Fact-check the current script again (no rewrite). Appended to review.json as a 'recheck' round."""
     from shorts.stages.review import bad_claims, judge_script

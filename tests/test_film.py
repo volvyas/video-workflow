@@ -633,3 +633,26 @@ def test_marks_in_character_lines_become_acting_directions(tmp_path):
     p = film.talk_prompt(f, i)
     assert (': "No, I\'ve seen it. It was big." then, after a long silent pause with the mouth closed, says: '
             '"Bigger than the biggest bird."') in p and "[pause" not in p
+
+
+def test_storyboard_insert_shot_moves_the_later_shots(tmp_path):
+    from shorts import storyboard
+
+    ctx = make_ctx(tmp_path, storyboard_approval="true", **FILM)
+    run = film.create(ctx, "a robot visits a diner")
+    pipeline.execute(ctx, [run])
+    f = film.load(run)
+    n = len(f.shots)
+    who = f.cast[0].id
+    second = run.scene_file("images", 1, "png").read_bytes()
+    lines = [s.line for s in f.shots]
+    i = storyboard.insert_shot(ctx, run, 0, {"scene": f.shots[0].scene, "speaker": who, "line": "Miss, go home.",
+                                             "characters": [], "kind": "action",
+                                             "image_prompt": "Close-up of a woman listening", "action": "she turns",
+                                             "sound": "wind", "camera": "zoom_in", "accent": ""})
+    f = film.load(run)
+    assert i == 1 and len(f.shots) == n + 1 and len(run.script().scenes) == n + 1
+    assert [s.line for s in f.shots] == [lines[0], "Miss, go home.", *lines[1:]]
+    assert run.scene_file("images", 2, "png").read_bytes() == second  # the old shot 2 is now shot 3
+    assert run.scene_file("images", 1, "png").exists() and run.scene_file("audio", n, "wav").exists()
+    assert len(run.timings()) == n + 1 and run.script().scenes[1].narration == "Miss, go home."
