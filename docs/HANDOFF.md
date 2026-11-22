@@ -24,8 +24,11 @@ storyboard page. They have **not approved** it yet, so don't approve it yourself
   LTX prompt (commit 4b870f4). Backup of the run files before these edits: `scratch/film/mothman_backup/`.
 - Raised with the user, not changed: shot 5 keyframe shows the wings spread wide and the body in plain view (prompt
   says closed wings, half hidden by bushes); shots 2 and 4 keyframes have the speaker's mouth open.
-- When the user approves, it renders via the storyboard. Afterwards check every shot: motion, burned-in text, fades,
-  the right speaker in two-shots, speech transcript, effects loud enough.
+- Approved and rendered 2026-11-22 20:05; fixed and re-assembled 20:11: `final.mp4` in the run (not uploaded).
+  Shot 3's narrator take said "until it returned" twice (re-recorded; `voice.match` now penalises extra words).
+  Clip 3 wiped to unrelated footage at 4.1 s: kept the first 4 s slowed to 5.3 s (original clip and first render in
+  `scratch/film/mothman_render1/`). Waiting for the user's verdict: shot 2's pause came out ~3 s; shots 4 and 6 end
+  with the camera drifting to empty forest.
 
 ## Open experiment: emotional narrator voice
 
