@@ -458,5 +458,7 @@ def test_two_people_in_a_talking_shot_only_one_speaks(tmp_path):
     f.shots[i].characters = [f.shots[i].speaker, other.id]
     p = film.talk_prompt(f, i)
     assert f"{film._who(f, other.id).capitalize()} only listens, mouth closed" in p
+    assert f"looks at {film._who(f, other.id)} and says" in p
+    assert "Every mouth is closed" in film.shot_prompt(f, i)[0]
     f.shots[i].characters = [f.shots[i].speaker]
     assert "only listens" not in film.talk_prompt(f, i)

@@ -407,7 +407,8 @@ def shot_prompt(film: FilmScript, index: int) -> tuple[str, list[str]]:
             if refs else "")
     if s.kind == "dialogue":  # LTX falls back to the first frame's face after the line: never a frozen scream
         text = _OPEN_MOUTH.sub("", text)
-        text = f"{text.rstrip(' ,.')}. The mouth is closed, a moment before speaking"
+        closed = "Every mouth is closed" if len(refs) > 1 else "The mouth is closed"
+        text = f"{text.rstrip(' ,.')}. {closed}, a moment before speaking"
     setting = setting_of(film, index)
     where = f" Setting: {setting}." if setting else ""
     return f"{text.rstrip('. ')}.{where}{keep} {LOOK_PROMPT}.", refs
@@ -559,7 +560,8 @@ def talk_prompt(film: FilmScript, index: int) -> str:
     others = dict.fromkeys(w for c in s.characters if c != s.speaker and (w := _who(film, c)) != speaker)
     # two people in the frame: LTX lets either one speak unless told who stays silent
     quiet = "".join(f" {w[0].upper() + w[1:]} only listens, mouth closed, reacting silently." for w in others)
-    return (f"{scene.rstrip('. ')}. {speaker[0].upper() + speaker[1:]} looks ahead with the head up and says "
+    looks = f"looks at {next(iter(others))}" if others else "looks ahead with the head up"
+    return (f"{scene.rstrip('. ')}. {speaker[0].upper() + speaker[1:]} {looks} and says "
             f"{voice}: \"{line}\" Natural facial expressions and small gestures while speaking, lips moving with the "
             f"words.{quiet}{then} The camera holds steady.{ambient_motion(film, index)} Sound: {s.sound.rstrip('. ')}.")
 
