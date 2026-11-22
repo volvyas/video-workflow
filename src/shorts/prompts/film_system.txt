@@ -34,7 +34,8 @@ SCENES
   setting). In a trailer the scenes are different moments of the film (the town by day, the desert at dusk,
   the street at night). Within a scene the shots are cut together like a real film scene (wide, closer, reaction), so the
   action flows across the cuts. The last scene ends with the promo shot.
-- Every shot has its scene number. Write each scene's setting once in scenes[].
+- Every shot has its scene number. Write each scene's setting once in scenes[]. A shot's scene is the place its
+  picture shows: the setting is added to the shot's picture, so a lake shot in the office scene shows an office.
 
 SHOTS
 - $shots shots. Each shot is ONE camera setup lasting 5-9 seconds, with ONE line (max 16 words) said by the
