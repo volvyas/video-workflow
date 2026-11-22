@@ -62,7 +62,8 @@ class CastMember(BaseModel):
     id: str = Field(description="Short lowercase id used in shots, e.g. 'hero', 'alien', 'reporter'")
     name: str = Field(description="Character name as said in the film, or a role like 'The Visitor'")
     look: str = Field(description="Photorealistic appearance for a portrait: species/age/sex, face, hair, build, "
-                      "exact clothing and colors, in the 1950s-60s style. No real or famous people")
+                      "exact clothing and colors, in the 1950s-60s style. Badges, emblems and insignia with their count "
+                      "and place ('a single silver star badge over the left pocket'). No real or famous people")
     voice: VoiceType = Field(description="Voice type; 'creature' for monsters and aliens that speak")
     voice_effect: VoiceEffect = Field(description="Effect on this character's voice ('alien' for otherworldly "
                                       "beings, 'robot' for machines, 'radio' for a voice over a radio)")
