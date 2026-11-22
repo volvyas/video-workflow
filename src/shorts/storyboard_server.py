@@ -186,6 +186,29 @@ class Storyboard:
                 storyboard.set_motion(run, i, body["mode"])
                 return 200, {"ok": True}
             return 404, {"error": f"unknown scene action {action}"}
+        if rest[:1] == ["cast"]:  # films: the characters (portrait, look, voice)
+            if rest[1:] == ["add"]:
+                name, look, voice = body["name"], body["look"], body.get("voice", "man_deep")
+                return 202, submit("gpu", run.id, "add character",
+                                   lambda: storyboard.add_cast(ctx, self.run(run.id), name=name, look=look, voice=voice))
+            if len(rest) != 3:
+                return 404, {"error": "unknown cast action"}
+            cid, act = rest[1], rest[2]
+            if act == "edit":
+                name, look, voice = body.get("name"), body.get("look"), body.get("voice")
+                again = bool(body.get("new_portrait"))
+                return 202, submit("gpu", run.id, f"cast:{cid}", lambda: storyboard.edit_cast(
+                    ctx, self.run(run.id), cid, name=name, look=look, voice=voice, new_portrait=again))
+            if act == "pick":
+                storyboard.pick_portrait(run, cid, body["candidate"])
+                return 200, {"ok": True}
+            if act == "reroll_shots":
+                shots = [int(n) - 1 for n in body.get("shots") or [i + 1 for i in storyboard.cast_shots(run, cid)]]
+                for i in shots:
+                    submit("gpu", run.id, "reroll", (lambda i=i: storyboard.reroll(ctx, self.run(run.id), i)),
+                           scene=i + 1)
+                return 202, {"ok": True, "shots": [i + 1 for i in shots]}
+            return 404, {"error": f"unknown cast action {act}"}
         action = rest[0] if rest else ""
         if action == "music":
             tags, bpm, key = body.get("tags"), body.get("bpm"), body.get("key")

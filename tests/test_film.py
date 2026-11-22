@@ -525,3 +525,32 @@ def test_script_delivery_marks_only_where_the_narrator_performs_them(tmp_path):
     film._clean(f)
     assert f.shots[n].line == "No one believed it... [pause 1.2] [loud] Fools! Too late."
     assert f.shots[d].line == "Run! Now!"
+
+
+def test_storyboard_cast_edit_pick_and_add(tmp_path):
+    from shorts import storyboard
+
+    ctx = make_ctx(tmp_path, storyboard_approval="true", **FILM)
+    run = film.create(ctx, "a robot visits a diner")
+    pipeline.execute(ctx, [run])
+    cid = film.load(run).cast[0].id
+    old = film.portrait(run, cid).read_bytes()
+    cast = storyboard.summary(run)["cast"]
+    assert cast[0]["id"] == cid and cast[0]["portrait"] and "woman" in cast[0]["voices"]
+
+    storyboard.edit_cast(ctx, run, cid, name="Major Kane", look="A tall man in a grey suit with one silver pin.", seed=7)
+    c = film.load(run).cast[0]
+    assert c.name == "Major Kane" and c.look.startswith("A tall man")
+    (cand,) = storyboard.cast_candidates(run, cid)
+    assert cand.read_bytes() == old and film.portrait(run, cid).read_bytes() != old
+    storyboard.pick_portrait(run, cid, cand.name)
+    assert film.portrait(run, cid).read_bytes() == old
+
+    storyboard.approve(run)
+    storyboard.edit_cast(ctx, run, cid, name="Major Kane")  # nothing changed: no new portrait, still approved
+    assert len(storyboard.cast_candidates(run, cid)) == 1 and run.is_done("approve")
+
+    new = storyboard.add_cast(ctx, run, name="Eddie Cole", look="A young ranch hand, red bandana.", voice="man_young")
+    assert new == "eddie_cole" and film.portrait(run, new).exists()
+    assert storyboard.add_cast(ctx, run, name="Eddie Cole", look="x", voice="man_young") == "eddie_cole2"
+    assert not run.is_done("approve")

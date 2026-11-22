@@ -276,14 +276,11 @@ def make_cast(ctx: Context, run: Run) -> None:
     film = load(run)
     d = cast_dir(run)
     d.mkdir(parents=True, exist_ok=True)
-    img = ctx.image()
     for k, c in enumerate(film.cast):
         out = portrait(run, c.id)
         if not out.exists():
             log.info("[%s] cast: portrait of %s", run.id, c.id)
-            img.generate(prompt=(CREATURE_PORTRAIT if _is_creature(c) else PORTRAIT).format(look=c.look),
-                         negative=NEGATIVE, width=ctx.app.film_portrait_width,
-                         height=ctx.app.film_portrait_height, seed=run.manifest.seed + 100 + k, out_path=out)
+            make_portrait(ctx, c, out, run.manifest.seed + 100 + k)
     ctx.unload("image")
     voices = _voice_map(ctx)
     narrator = voice_sample(run, "narrator")
@@ -301,6 +298,13 @@ def make_cast(ctx: Context, run: Run) -> None:
         _kokoro_sample(ctx, preset, ctx.app.film_voice_sample, out)
     run.stage("cast").notes.update({"cast": {c.id: {"name": c.name, "voice": c.voice, "effect": c.voice_effect}
                                              for c in film.cast}})
+
+
+def make_portrait(ctx: Context, c, out: Path, seed: int) -> Path:
+    """The character's reference portrait from their look; every shot with them is drawn from it."""
+    return ctx.image().generate(prompt=(CREATURE_PORTRAIT if _is_creature(c) else PORTRAIT).format(look=c.look),
+                                negative=NEGATIVE, width=ctx.app.film_portrait_width,
+                                height=ctx.app.film_portrait_height, seed=seed, out_path=out)
 
 
 def _kokoro_sample(ctx: Context, preset: str, text: str, out: Path) -> None:

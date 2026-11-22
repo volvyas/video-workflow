@@ -225,6 +225,100 @@ def edit_motion_prompt(run: Run, i: int, text: str) -> None:
     _reset_after_approval(run)
 
 
+# ------------------------------------------------------------ film cast
+def cast_candidates(run: Run, cid: str) -> list[Path]:
+    d = run.path / "cast" / "candidates"
+    return sorted(d.glob(f"{cid}_*.png"), key=lambda p: p.stat().st_mtime) if d.is_dir() else []
+
+
+def cast_shots(run: Run, cid: str) -> list[int]:
+    """0-based shots that show the character (drawn from their portrait)."""
+    from shorts import film
+
+    return [i for i, s in enumerate(film.load(run).shots) if cid in s.characters]
+
+
+def _keep_portrait(run: Run, cid: str) -> None:
+    from shorts import film
+
+    cur = film.portrait(run, cid)
+    if cur.exists():
+        cur.replace(run.sub("cast", "candidates", f"{cid}_{time.time_ns()}.png"))
+
+
+def edit_cast(ctx: Context, run: Run, cid: str, *, name: str | None = None, look: str | None = None,
+              voice: str | None = None, new_portrait: bool = False, seed: int | None = None) -> None:
+    """Change a character. A new look (or `new_portrait`) makes a new portrait, the old one kept as a candidate;
+    a new voice type makes a new voice sample. The shots that show the character are not re-rolled here (pick which
+    with `reroll_cast_shots`)."""
+    from shorts import film
+    from shorts.models import CastMember
+
+    f = film.load(run)
+    c = next((m for m in f.cast if m.id == cid), None)
+    if c is None:
+        raise KeyError(f"no character {cid}")
+    named = name is not None and name.strip() and name.strip() != c.name
+    if named:
+        c.name = name.strip()
+    looked = look is not None and look.strip() and " ".join(look.split()) != " ".join(c.look.split())
+    if looked:
+        c.look = look.strip()
+    voiced = voice is not None and voice and voice != c.voice
+    if voiced:
+        c.voice = CastMember.model_validate({**c.model_dump(), "voice": voice}).voice
+    run.write_json("film.json", f)
+    if looked or new_portrait:
+        tmp = run.sub("cast", "candidates", f"{cid}_new.png")
+        film.make_portrait(ctx, c, tmp, seed if seed is not None else random.randint(0, 2**31 - 1))
+        ctx.unload("image")
+        _keep_portrait(run, cid)
+        tmp.replace(film.portrait(run, cid))
+    if voiced:
+        film.voice_sample(run, cid).unlink(missing_ok=True)
+        film.make_cast(ctx, run)
+    if named or looked or voiced or new_portrait:  # nothing changed: a finished film stays finished
+        _reset_after_approval(run)
+
+
+def add_cast(ctx: Context, run: Run, *, name: str, look: str, voice: str, cid: str | None = None) -> str:
+    """A new character (portrait and voice sample made now); put them into shots by editing the shots."""
+    import re as _re
+
+    from shorts import film
+    from shorts.models import CastMember
+
+    f = film.load(run)
+    cid = _re.sub(r"[^a-z0-9]+", "_", (cid or name).lower()).strip("_") or "character"
+    base, k = cid, 2
+    while any(m.id == cid for m in f.cast) or cid == "narrator":
+        cid, k = f"{base}{k}", k + 1
+    f.cast.append(CastMember(id=cid, name=name.strip(), look=look.strip(), voice=voice, voice_effect="none"))
+    run.write_json("film.json", f)
+    film.make_cast(ctx, run)
+    _reset_after_approval(run)
+    return cid
+
+
+def pick_portrait(run: Run, cid: str, candidate_name: str) -> None:
+    from shorts import film
+
+    cand = run.path / "cast" / "candidates" / Path(candidate_name).name
+    if not cand.exists() or not cand.name.startswith(f"{cid}_"):
+        raise FileNotFoundError(f"no portrait candidate {candidate_name} for {cid}")
+    chosen = cand.with_name(f"{cid}_picking.png")
+    cand.replace(chosen)
+    _keep_portrait(run, cid)
+    chosen.replace(film.portrait(run, cid))
+    _reset_after_approval(run)
+
+
+def reroll_cast_shots(ctx: Context, run: Run, shots: list[int]) -> None:
+    """New first frames for these 0-based shots (e.g. after a character's new portrait)."""
+    for i in shots:
+        reroll(ctx, run, i)
+
+
 def motion_choice(run: Run, i: int) -> str | None:
     return run.stage("approve").notes.get("motion", {}).get(str(i + 1))
 
@@ -277,6 +371,25 @@ def build_preview(ctx: Context, run: Run) -> Path:
 
 
 # ---------------------------------------------------------------- what the page shows
+def _cast_summary(run: Run) -> list[dict]:
+    from typing import get_args
+
+    from shorts import film
+    from shorts.models import VoiceType
+
+    if not film.is_film(run) or not (run.path / "film.json").exists():
+        return []
+    f = film.load(run)
+    out = []
+    for c in f.cast:
+        p = film.portrait(run, c.id)
+        out.append({"id": c.id, "name": c.name, "look": c.look, "voice": c.voice, "voices": list(get_args(VoiceType)),
+                    "portrait": _rel(run, p) if p.exists() else None, "mtime": p.stat().st_mtime if p.exists() else 0,
+                    "candidates": [_rel(run, x) for x in cast_candidates(run, c.id)],
+                    "shots": [i + 1 for i, s in enumerate(f.shots) if c.id in s.characters]})
+    return out
+
+
 def summary(run: Run) -> dict[str, Any]:
     from shorts.stages.music import music_file
 
@@ -318,7 +431,7 @@ def summary(run: Run) -> dict[str, Any]:
         "narration": script.narration if script else "", "visual_style": script.visual_style if script else "",
         "music": {"file": _rel(run, music) if music else None, "mtime": music.stat().st_mtime if music else 0,
                   **(script.music.model_dump() if script else {})},
-        "review": review, "scenes": scenes,
+        "review": review, "scenes": scenes, "cast": _cast_summary(run),
         "preview": _rel(run, preview_path(run)) if preview_path(run).exists() else None,
         "preview_mtime": preview_path(run).stat().st_mtime if preview_path(run).exists() else 0,
         "final": _rel(run, run.final_video) if run.final_video.exists() and run.is_done("assemble") else None,
