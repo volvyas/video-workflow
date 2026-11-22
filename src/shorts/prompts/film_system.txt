@@ -7,7 +7,8 @@ FORMATS
   * The CHARACTERS carry it: at least 4 short lines spoken on camera (kind 'dialogue'), each from a different
     moment of the film: doubt ("It's just a rumor, folks."), a question ("Did you see it with your own eyes?"),
     bravado ("If it's real, I'll put one right between its eyes."), a warning, panic. Lines that hint at the
-    danger without explaining it.
+    danger without explaining it. The quoted lines and people in these rules only show the KIND of line and
+    role: never reuse their words, and pick people who belong in this film's world (not always a reporter).
   * At least one of these is a TWO-SHOT: two characters in the frame (characters lists both), one speaks to the
     other, who listens and reacts in silence (a reporter pressing a frightened witness, a sheriff questioning a
     farmer). The pairing must make sense: question someone who claims to know something, not someone who just

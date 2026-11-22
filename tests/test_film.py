@@ -656,3 +656,12 @@ def test_storyboard_insert_shot_moves_the_later_shots(tmp_path):
     assert run.scene_file("images", 2, "png").read_bytes() == second  # the old shot 2 is now shot 3
     assert run.scene_file("images", 1, "png").exists() and run.scene_file("audio", n, "wav").exists()
     assert len(run.timings()) == n + 1 and run.script().scenes[1].narration == "Miss, go home."
+
+
+def test_lines_copied_from_the_prompt_examples_are_a_problem(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    f.shots[0].line = "No one believed them... [pause 1.2] until it came."
+    assert any("example from the instructions" in p for p in film.problems(f, 30))
+    f.shots[0].line = "Nobody listened to the old men."
+    assert not any("example from the instructions" in p for p in film.problems(f, 30))

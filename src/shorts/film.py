@@ -116,6 +116,16 @@ def word_range(fmt: str, seconds: int) -> tuple[int, int]:
     return int(target * 0.85), int(target * 1.15)
 
 
+# example lines in film_system.txt: the LLM copied them word for word into every trailer (lake, signal and neighbours
+# all had "Did you see it with your own eyes?" and "No one believed them...", 2026-11-22)
+EXAMPLE_LINES = ("it's just a rumor folks", "did you see it with your own eyes", "put one right between its eyes",
+                 "something is out there", "no one believed them", "no one believed it", "you need to be prepared")
+
+
+def _line_words(text: str) -> str:
+    return " ".join(re.findall(r"[a-z']+", plain(text).lower().replace("\u2019", "'")))
+
+
 def problems(film: FilmScript, seconds: int) -> list[str]:
     """What's wrong with a film script (empty = fine)."""
     out = []
@@ -142,6 +152,9 @@ def problems(film: FilmScript, seconds: int) -> list[str]:
             out.append(f"shot {i}: {len(s.characters)} characters visible (max 2)")
         if s.kind == "dialogue" and s.speaker not in s.characters:
             out.append(f"shot {i}: a dialogue shot must show its speaker")
+        copied = next((e for e in EXAMPLE_LINES if e in _line_words(s.line)), None)
+        if copied and not is_promo(s):
+            out.append(f"shot {i}: '{copied}' is an example from the instructions; write this film's own words")
         if len(plain(s.line).split()) > 18:
             out.append(f"shot {i}: line has {len(plain(s.line).split())} words (max 16)")
     known = {sc.scene for sc in film.scenes}
