@@ -26,7 +26,7 @@ from pathlib import Path
 
 from shorts.context import Context
 from shorts.media import ffmpeg
-from shorts.media.speech import plain
+from shorts.media.speech import MARK, plain
 from shorts.models import FilmScript, Idea, Scene, Script
 from shorts.prompts import render
 from shorts.providers.base import ProviderError
@@ -243,6 +243,11 @@ def _clean(film: FilmScript) -> None:
         s.characters = [c for c in dict.fromkeys(s.characters) if c in ids][:2]
         if s.speaker not in ids:
             s.speaker = "narrator"
+        # delivery marks: only the narrator's TTS performs them (LTX speaks characters' lines), and [emotion]
+        # sounded weird to the user (2026-11-22): [pause] and [loud] stay
+        keep = ("pause", "loud") if s.speaker == "narrator" else ()
+        s.line = re.sub(r"\s{2,}", " ", MARK.sub(lambda m: m.group(0) if m.group(1).lower() in keep else " ",
+                                                 s.line)).strip()
         if s.kind == "dialogue" and s.speaker not in s.characters:
             s.kind = "action"
         elif s.kind != "dialogue" and s.speaker in ids and s.speaker in s.characters:

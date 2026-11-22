@@ -78,7 +78,8 @@ class FilmScene(BaseModel):
 class FilmShot(BaseModel):
     scene: int = Field(default=0, description="Number of the scene this shot belongs to")
     speaker: str = Field(description="'narrator' or the id of the cast member who speaks the line")
-    line: str = Field(description="The spoken words of this shot (narrator or character), max 16 words")
+    line: str = Field(description="The spoken words of this shot (narrator or character), max 16 words; narrator "
+                      "lines may hold delivery marks [pause N] and [loud]")
     characters: list[str] = Field(description="Ids of cast members visible in the shot, at most 2 (can be empty)")
     kind: ShotKind = Field(description="'dialogue' = the speaker talks on camera (close or medium shot, lip sync); "
                            "'action' = something happens (movement, effects); 'quiet' = an atmospheric moment")

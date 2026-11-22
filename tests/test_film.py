@@ -513,3 +513,15 @@ def test_delivery_marks_are_heard_not_seen(tmp_path):
     voice.synthesize(ctx, run, only={i})
     words = [w.word for w in align.align(ctx, run)]
     assert not any("[" in w or "pause" in w.lower() for w in words)
+
+
+def test_script_delivery_marks_only_where_the_narrator_performs_them(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    n = next(k for k, s in enumerate(f.shots) if s.speaker == "narrator")
+    d = next(k for k, s in enumerate(f.shots) if s.kind == "dialogue")
+    f.shots[n].line = "No one believed it... [pause 1.2] [loud] Fools! [emotion 1.2] Too late."
+    f.shots[d].line = "[loud] Run! [pause] Now!"
+    film._clean(f)
+    assert f.shots[n].line == "No one believed it... [pause 1.2] [loud] Fools! Too late."
+    assert f.shots[d].line == "Run! Now!"

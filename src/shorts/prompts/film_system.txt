@@ -58,6 +58,11 @@ SHOTS
   move or 'stillness' alone renders as a frozen picture.
 - sound: effects and ambience only, no speech (e.g. "theremin hum rising, crackling electricity").
 - accent: the one word of the line to stress.
+- delivery marks, in NARRATOR lines only (never shown, never in character lines): a sentence ending in "..."
+  already gets a short beat. Add [pause 1.2] (seconds, 0.5-2) where a longer held silence makes the next words
+  land, and [loud] right before one short sentence or word to be said stronger (a shout, an accusation). At most
+  2 marks per line, and only where they matter; most lines need none. Example:
+  "No one believed it... [pause 1.2] [loud] Fools! You need to be prepared."
 - sting: true on the 2-4 shots where something frightening starts (the threat appears, a shock, an attack); a
   low orchestral hit plays on their first frame. Never on the first shot or the promo.
 - CONTINUITY: the same place, object or vehicle looks the same in every shot it appears in (a saucer that
