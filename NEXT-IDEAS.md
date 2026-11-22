@@ -9,4 +9,6 @@ Ideas for `shorts film` trailers (1950s-60s photorealistic sci-fi thrillers, pra
 ## Made
 
 - **They Came From the Sand!** (giant ant, desert town): trailer, scheduled on YouTube 2026-11-22.
-- **The Mothman: myth or true?**: trailer, in progress 2026-11-22.
+- **The Mothman: myth or true?**: trailer, finished 2026-11-22.
+- **The Lake Beneath**, **The Dead Frequency**, **They Never Blink**: trailers from the three ideas above, at the
+  storyboard 2026-11-22.

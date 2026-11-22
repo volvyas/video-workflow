@@ -10,25 +10,37 @@ Updated 2026-11-22. Update this file at the end of a working session. Facts that
   content" flag set. The uploaded file is probably the 13:03 mix. The louder-effects mix the user liked later is
   `scratch/film/trailer_G_louder_effects.mp4` (its levels are now the `.env` defaults). Ask how it performed.
 
-## In progress: THE MOTHMAN trailer
+## Done: THE MOTHMAN trailer
 
-Run: `runs/2026-11-22_141103_the-mothman-myth-or-true-1966-a-small-river-town` (technicolor, custom promo
-"The Mothman... Check your theater today!"). The storyboard state is **draft**: the user is still editing it on the
-storyboard page. They have **not approved** it yet, so don't approve it yourself.
+`runs/2026-11-22_141103_the-mothman-myth-or-true-1966-a-small-river-town/Mothman.mp4` (the user renamed final.mp4;
+they like it "for now"). Fixes made after the render: shot 3 narrator take repeated words (re-recorded), clip 3 cut to
+unrelated footage at 4.1 s (first 4 s slowed to 5.3 s), promo cards moved to the lower third (FILM_PROMO_Y), shot 5
+re-rolled by the user with a quiet sound prompt, stings now land by their attack (FILM_STING_ATTACK_DB). Backups:
+`scratch/film/mothman_render1/`.
 
-- Cast: reporter (man_young), local (man_deep), witness (woman, old), photographer Ruth Dalton (woman, added on
-  request: "two journalists talking to each other in the forest"). Shots 2, 4 and 6 are two-shots.
-- Shot 7: the user re-rolled the Mothman figure and edited prompts themselves. Don't overwrite their prompts.
-- Done 2026-11-22 evening: shot 1 line fixed ("It's an owl, for sure. [soft] Don't be ridiculous."), title/tag typo
-  MOHTHMAN fixed, shot 8 accent "summer" -> "Mothman". `[pause N]` in character lines is now a silent beat in the
-  LTX prompt (commit 4b870f4). Backup of the run files before these edits: `scratch/film/mothman_backup/`.
-- Raised with the user, not changed: shot 5 keyframe shows the wings spread wide and the body in plain view (prompt
-  says closed wings, half hidden by bushes); shots 2 and 4 keyframes have the speaker's mouth open.
-- Approved and rendered 2026-11-22 20:05; fixed and re-assembled 20:11: `final.mp4` in the run (not uploaded).
-  Shot 3's narrator take said "until it returned" twice (re-recorded; `voice.match` now penalises extra words).
-  Clip 3 wiped to unrelated footage at 4.1 s: kept the first 4 s slowed to 5.3 s (original clip and first render in
-  `scratch/film/mothman_render1/`). Waiting for the user's verdict: shot 2's pause came out ~3 s; shots 4 and 6 end
-  with the camera drifting to empty forest.
+## In progress: three new trailers (all at the approve gate, not approved; AI box off until 2026-11-23)
+
+The user reviews and approves them on the storyboard. Don't approve yourself. Renders happen 2026-11-23.
+
+- **THE LAKE BENEATH** `runs/2026-11-22_205854_something-in-the-lake-a-1950s-fishing-town-where` (technicolor,
+  9 shots). Reworked with the user: shot 6 is now townspeople coming back out of the lake (premise "swimmers come back
+  different", not a monster); the swimmer has a "drowned man" portrait, no voice effect; new shot 3 (inserted with
+  `storyboard.insert_shot`): off-screen Old Fisherman (voice am_michael sample) says "Miss, you're wasting your time
+  here." while the reporter turns her head right; lines fixed for spelling and 1950s authenticity (the user asked
+  for this check on every film). Backups: `scratch/film/lake_backup/`.
+- **THE DEAD FREQUENCY** `runs/2026-11-22_211740_the-signal-a-radio-operator-at-a-remote-1950s-ar` (black and white,
+  7 shots, only 50 words). Shot 3 moved indoors (scene number was wrong). To raise: shot 6 shows two Bigfoot-like
+  monsters fully in the windows (re-roll as a glimpse); lines use the copied examples ("folks", "Did you see it with
+  your own eyes?"); check texts for 1950s authenticity.
+- **THEY NEVER BLINK** `runs/20261122_the-new-neighbours-a-perfect-1950s-family-moves` (technicolor, 7 shots, 51
+  words; first run with the date-only folder name). Weak script, made before the copied-examples fix: generic lines,
+  only the father of the "perfect family" is cast, a farmer in a suburb, the reporter has a British voice, the father
+  has the `robot` voice effect (the user dislikes robotic voices), shot 4 shows the farmer twice (he looks at the
+  father, who isn't in `characters`). Suggest regenerating the script tomorrow (AI box on) rather than patching.
+
+New since this morning: `[pause N]` works in character lines; date-only film folders; backticks become apostrophes in
+narration edits; script LLM told shots' scene = the place shown, and not to copy the example lines (`problems()`
+flags copies).
 
 ## Open experiment: emotional narrator voice
 
