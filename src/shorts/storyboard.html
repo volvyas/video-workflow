@@ -235,7 +235,8 @@ function sceneCard(s, busy) {
           <button class="${s.motion === "still" ? "on" : ""}" onclick="motion(${s.n}, 'still')" title="pan/zoom, no GPU">Still</button>
         </span>
       </div>
-      <div class="small">motion: ${esc(s.motion_prompt)}</div>
+      <textarea id="m-${s.n}" rows="3" title="what moves in this scene's video">${esc(s.motion_prompt)}</textarea>
+      <button onclick="motionPrompt(${s.n})" ${busy ? "disabled" : ""} title="save what happens in the video; the clip is made again at render">Save motion</button>
     </div></div>`;
 }
 
@@ -247,6 +248,7 @@ const reroll = n => act(() => api(`${R()}/scene/${n}/reroll`, {prompt: $("#p-" +
 const narration = n => act(() => api(`${R()}/scene/${n}/narration`, {text: $("#n-" + n).value}), `Scene ${n}: re-recording the voice`);
 const recheck = () => act(() => api(`${R()}/recheck`, {}), "Fact-check queued");
 const pick = (n, c) => act(async () => { await api(`${R()}/scene/${n}/pick`, {candidate: c}); await openRun(cur); }, `Scene ${n}: candidate selected`);
+const motionPrompt = n => act(async () => { await api(`${R()}/scene/${n}/motion_prompt`, {text: $("#m-" + n).value}); await openRun(cur); }, `Scene ${n}: motion saved, the clip is made again at render`);
 const motion = (n, mode) => act(async () => { await api(`${R()}/scene/${n}/motion`, {mode}); await openRun(cur); });
 const music = () => act(() => api(`${R()}/music`, {tags: $("#mtags").value, bpm: +$("#mbpm").value, key: $("#mkey").value}), "Music queued");
 const reveal = rel => act(() => api(`${R()}/reveal`, {file: rel}), "Opening the folder…");

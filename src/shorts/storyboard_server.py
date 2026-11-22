@@ -179,6 +179,9 @@ class Storyboard:
             if action == "pick":
                 storyboard.pick(run, i, body["candidate"])
                 return 200, {"ok": True}
+            if action == "motion_prompt":
+                storyboard.edit_motion_prompt(run, i, body["text"])
+                return 200, {"ok": True}
             if action == "motion":
                 storyboard.set_motion(run, i, body["mode"])
                 return 200, {"ok": True}

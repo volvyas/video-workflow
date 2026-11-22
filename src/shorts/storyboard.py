@@ -207,6 +207,24 @@ def set_motion(run: Run, i: int, mode: str) -> None:
     run.save()
 
 
+def edit_motion_prompt(run: Run, i: int, text: str) -> None:
+    """Change what happens in scene i's video (films: the shot's action). Its clip is dropped and made again."""
+    from shorts import film
+
+    text = text.strip()
+    script = run.script()
+    if not text or text == script.scenes[i].motion_prompt:
+        return
+    script.scenes[i].motion_prompt = text
+    run.write_json("script.json", script)
+    if film.is_film(run):
+        f = film.load(run)
+        f.shots[i].action = text
+        run.write_json("film.json", f)
+    _drop_clip(run, i)
+    _reset_after_approval(run)
+
+
 def motion_choice(run: Run, i: int) -> str | None:
     return run.stage("approve").notes.get("motion", {}).get(str(i + 1))
 

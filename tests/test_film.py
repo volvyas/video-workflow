@@ -436,3 +436,15 @@ def test_a_tree_trunk_comparison_is_not_a_tree(tmp_path):
     assert "leaves" not in film.ambient_motion(f, 0)
     f.shots[0].image_prompt = "A dirt road lined with trees."
     assert "leaves" in film.ambient_motion(f, 0)
+
+
+def test_storyboard_edits_a_shots_motion(tmp_path):
+    from shorts import storyboard
+
+    ctx = make_ctx(tmp_path, storyboard_approval="true", **FILM)
+    run = film.create(ctx, "a robot visits a diner")
+    pipeline.execute(ctx, [run])
+    storyboard.edit_motion_prompt(run, 0, "The robot slowly turns its head toward the door.")
+    assert run.script().scenes[0].motion_prompt == "The robot slowly turns its head toward the door."
+    assert film.load(run).shots[0].action == "The robot slowly turns its head toward the door."
+    assert not run.is_done("approve")  # needs a new approval
