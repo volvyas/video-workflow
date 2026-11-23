@@ -8,7 +8,11 @@ Updated 2026-11-22. Update this file at the end of a working session. Facts that
   `runs/2026-11-21_151941_a-giant-ant-attacks-a-small-desert-town-at-first/They-Came-From-The-Sand.mp4`.
   The user scheduled it on YouTube themselves (premiere 2 AM EET = 7 PM US Eastern) with the "altered or synthetic
   content" flag set. The uploaded file is probably the 13:03 mix. The louder-effects mix the user liked later is
-  `scratch/film/trailer_G_louder_effects.mp4` (its levels are now the `.env` defaults). Ask how it performed.
+  `scratch/film/trailer_G_louder_effects.mp4` (its levels are now the `.env` defaults). Result on 2026-11-23
+  morning: 0 views (Shorts, public, not for kids, checks green, own view counts: no feed reach yet on the new
+  channel). The user posted it to a horror film Facebook group and has another Short scheduled for 2026-11-23. Ask
+  for Analytics → Reach → "Shown in feed" after 48 h: 0 = not tested yet (keep uploading); >0 with few views = rework
+  the opening second (e.g. open on the scariest shot, title card a beat later).
 
 ## Done: THE MOTHMAN trailer
 
