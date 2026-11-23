@@ -91,6 +91,9 @@ class FilmShot(BaseModel):
     sound: str = Field(description="Sound effects and ambience of the shot (no speech), e.g. 'theremin hum, wind'")
     camera: Camera
     accent: str = Field(description="The one word of the line to stress visually, copied exactly; '' if none")
+    continues: bool = Field(default=False, description="True only when this shot goes on from the previous one "
+                            "without a cut (same place and moment, e.g. the listener's reply): its first frame is "
+                            "the previous shot's last frame")
     sting: bool = Field(default=False, description="True when this shot starts a scary moment (the threat appears, a shock, an attack): a low orchestral hit plays on its first frame. 2-4 shots per film, never the first or the promo shot")
 
 

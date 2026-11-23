@@ -706,3 +706,38 @@ def test_the_lead_in_cut_stops_before_the_voice():
     voice = np.where((t >= 0.18) & (t < 1.5), 0.3 * np.sin(2 * np.pi * 440 * t), 0.0)
     assert abs(onset((hum + voice).astype(np.float32), rate) - 0.18) < 0.03
     assert onset(np.zeros(rate, np.float32), rate) is None
+
+
+def test_a_continuing_shot_starts_from_the_previous_clips_last_frame(tmp_path):
+    import os
+
+    from PIL import Image
+
+    from shorts.media import ffmpeg
+
+    ctx = make_ctx(tmp_path, **FILM)
+    run = film.create(ctx, "a robot visits a diner")
+    key = run.scene_file("images", 1, "png")
+    key.parent.mkdir(parents=True, exist_ok=True)
+    Image.new("RGB", (96, 160), "black").save(key)
+    os.utime(key, (1, 1))
+    prev = run.scene_file("clips", 0, "mp4")
+    prev.parent.mkdir(parents=True, exist_ok=True)
+    # 1 s of red then 1 s of white: the last frame is white
+    ffmpeg.run(["-f", "lavfi", "-i", "color=c=red:s=192x320:d=1", "-f", "lavfi", "-i", "color=c=white:s=192x320:d=1",
+                "-filter_complex", "[0:v][1:v]concat=n=2:v=1[v]", "-map", "[v]", "-pix_fmt", "yuv420p", prev])
+    assert film._continue_from(run, 1)
+    with Image.open(key) as im:
+        assert im.size == (96, 160) and im.convert("L").getpixel((48, 80)) > 200
+    assert len(list((run.path / "images" / "candidates").glob("scene_02_*.png"))) == 1  # the old one is kept
+    assert not film._continue_from(run, 1)  # up to date: nothing to do
+
+
+def test_continues_needs_a_previous_shot_in_the_same_scene(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    f.shots[0].continues = True
+    f.shots[1].continues = True
+    f.shots[1].scene = f.shots[0].scene + 1
+    film._clean(f)
+    assert not f.shots[0].continues and not f.shots[1].continues

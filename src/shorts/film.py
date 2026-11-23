@@ -263,7 +263,9 @@ def _clean(film: FilmScript) -> None:
     becomes a voice-over (action), a character's line with the character on screen becomes dialogue."""
     film.cast = [c for c in film.cast if c.id != "narrator" and c.voice != "narrator"]
     ids = {c.id for c in film.cast}
-    for s in film.shots:
+    for k, s in enumerate(film.shots):
+        if s.continues and (k == 0 or film.shots[k - 1].scene != s.scene):
+            s.continues = False  # nothing to continue from
         s.characters = [c for c in dict.fromkeys(s.characters) if c in ids][:2]
         if s.speaker not in ids:
             s.speaker = "narrator"
@@ -632,7 +634,7 @@ def talk_prompt(film: FilmScript, index: int) -> str:
     if _STILL.search(s.action):  # an inhuman stillness (the lake's swimmer, 2026-11-23): the usual gestures and
         # "the face keeps reacting" would undo it
         acting = ("Only the lips move with the words; the head, face and body stay unnaturally still, no "
-                  "gestures, no breathing, no blinking.")
+                  "gestures, no breathing, no blinking, while everything around keeps moving.")
         then = f" Right after the line: {after[0].lower() + after[1:]}." if after else " After the line no one moves."
     text = (f"{scene.rstrip('. ')}. {speaker[0].upper() + speaker[1:]} {looks} and says "
             f"{voice}{', ' if delivery[0] != ':' else ''}{delivery} {acting}{quiet}{then} The camera holds steady."
@@ -776,6 +778,34 @@ def _render_scene(ctx: Context, run: Run, film: FilmScript, shots: list[int], ti
         raw.unlink(missing_ok=True)
 
 
+def _continue_from(run: Run, i: int) -> bool:
+    """A shot that continues the previous one without a cut (the user wants those seamless, 2026-11-23) starts
+    from the previous clip's last frame. Made again whenever that clip is newer. True when the frame changed."""
+    prev = run.scene_file("clips", i - 1, "mp4")
+    key = run.scene_file("images", i, "png")
+    if not prev.exists() or (key.exists() and key.stat().st_mtime >= prev.stat().st_mtime):
+        return False
+    size = ""
+    if key.exists():
+        from PIL import Image
+
+        with Image.open(key) as im:
+            size = f",scale={im.width}:{im.height}:flags=lanczos"
+        _keep_old_keyframe(run, i)
+    ffmpeg.run(["-sseof", "-0.08", "-i", prev, "-frames:v", "1", "-vf", f"format=rgb24{size}", "-update", "1", key])
+    log.info("[%s] shot %d starts from the last frame of shot %d", run.id, i + 1, i)
+    return True
+
+
+def _keep_old_keyframe(run: Run, i: int) -> None:
+    import time
+
+    key = run.scene_file("images", i, "png")
+    d = run.path / "images" / "candidates"
+    d.mkdir(parents=True, exist_ok=True)
+    key.replace(d / f"{key.stem}_{time.time_ns()}.png")
+
+
 def _animate_clean(ctx: Context, run: Run, p, i: int, out: Path, **kw) -> int:
     """Render shot i; while the clip has burned-in text (LTX prints the spoken line as subtitles now and then) or
     fades to black at the end, render it again with another seed, up to FILM_TEXT_RETRIES times, and keep the
@@ -796,6 +826,11 @@ def _animate_clean(ctx: Context, run: Run, p, i: int, out: Path, **kw) -> int:
                 log.warning("[%s] shot %d take %d has burned-in text (%d frames)", run.id, i + 1, attempt + 1, n)
             if fades_out(take):
                 log.warning("[%s] shot %d take %d fades to black", run.id, i + 1, attempt + 1)
+                n += 1
+            cut = find_cuts(take, 2)
+            if cut:  # LTX cut to another picture by itself (the lake's shots 2 and 6 ended on a new place)
+                log.warning("[%s] shot %d take %d cuts to another picture at %.1f s", run.id, i + 1, attempt + 1,
+                            cut[0])
                 n += 1
             m = motion_amount(take)
             if run_still_check and m < ctx.app.film_min_motion:
@@ -849,6 +884,9 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
         existing = scene_file(run, "clips", i)
         if str(i + 1) in used:  # made by a multishot scene above
             continue
+        if film.shots[i].continues and i > 0 and _continue_from(run, i) and existing:
+            existing.unlink()  # its first frame changed: the clip is made again
+            existing = None
         if existing and not (only and i in only):
             used[str(i + 1)] = notes.get("providers", {}).get(str(i + 1), "existing")
             sound[str(i + 1)] = notes.get("sound", {}).get(str(i + 1), False)
