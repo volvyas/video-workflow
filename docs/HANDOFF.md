@@ -69,7 +69,11 @@ one.**
 - **THE BLUE STREETCAR** `runs/20261123_the-blue-streetcar-…` (Tom and Jane): shot 6 re-made (Jane was inside the
   streetcar).
 
-**THE DEAD FREQUENCY**: the user finds the child/woman countdown voice doesn't match the big creature and is thinking
+**THE DEAD FREQUENCY** (2026-11-23 night): shots 2 and 3 swapped at the user's request (the countdown now comes right
+before Eddie's "Then who's counting?"; voice.wav and timings rebuilt from the swapped files; backup
+`scratch/film/signal_before_swap/`), and shot 3's line is `[statics-1] Ten... nine... eight...` (new sound tags,
+the user's static in `assets/sfx/tags/`). Test mix: `scratch/film/signal_statics_test.mp4`. Waiting for the user's
+approve (re-assembles from the existing clips). The user finds the child/woman countdown voice doesn't match the big creature and is thinking
 about new lines. Options offered: A) it counts in the operator's own voice (it learned to talk by listening), B) a
 deep voice answering their call, C) keep the child and explain it. Wait for their decision.
 
