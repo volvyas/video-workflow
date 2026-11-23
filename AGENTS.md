@@ -37,8 +37,10 @@ source of truth for shots, cast, lines), `script.json` (per-scene view used by t
 - **Quality over speed.** Slow renders are fine.
 - **Don't approve storyboards yourself.** The user reviews on the storyboard page and approves. Bring runs to the
   `approve` gate and stop.
-- **Commit only after green tests**, gated on pytest's exit code (a `| tail` once hid a failure):
-  `uv run pytest -q 2>&1 | tail -1; rc=${PIPESTATUS[0]}; [ $rc -eq 0 ] && git commit …`.
+- **Commit code only after green tests**, gated on pytest's exit code (a `| tail` once hid a failure):
+  `uv run pytest -q 2>&1 | tail -1; rc=${PIPESTATUS[0]}; [ $rc -eq 0 ] && git commit …`. The full suite (~2 min)
+  is needed only when the commit changes code (`src/`, `tests/`, `workflows/`). While working, run just the related
+  tests (`-k …`). Commits of only docs, notes or assets (`AGENTS.md`, `docs/`, `NEXT-IDEAS.md`) need no tests.
   Commit messages say what changed for the films and why, and end with the Co-Authored-By line the session asks for.
   Don't commit `.env`.
 - **Restart the storyboard server after any change to `src/shorts`**: an old server mixed old config with new code
