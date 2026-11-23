@@ -9,7 +9,8 @@
   TTS's emotion intensity set to N (Chatterbox "exaggeration": 0.25 flat, 0.5 normal, 1.0+ dramatic).
 - in characters' lines (LTX speaks them) the marks become acting directions in the video prompt (TONES).
 - any other [name] is a sound tag (films): the sound file `name` from FILM_TAG_SOUND_DIR starts playing at the word
-  right after it (`sound_tags()`), e.g. "[statics-1] Ten... nine... eight...". Nobody speaks it.
+  right after it (`sound_tags()`), e.g. "[statics-1] Ten... nine... eight...". Nobody speaks it. A number after the
+  name scales its volume: [statics-1 0.5] half as loud, [statics-1 2] twice as loud.
 
 `plain()` strips the marks for captions, alignment and video prompts.
 """
@@ -20,7 +21,8 @@ import re
 from dataclasses import dataclass, field
 
 MARK = re.compile(r"\[\s*(pause|loud|soft|slow|emotion|joy|fear)(?:\s+(\d+(?:\.\d+)?))?\s*\]", re.IGNORECASE)
-SOUND = re.compile(r"\[\s*(?!(?:pause|loud|soft|slow|emotion|joy|fear)\b)([a-z][a-z0-9_-]*)\s*\]", re.IGNORECASE)
+SOUND = re.compile(r"\[\s*(?!(?:pause|loud|soft|slow|emotion|joy|fear)\b)([a-z][a-z0-9_-]*)(?:\s+(\d+(?:\.\d+)?))?\s*\]",
+                   re.IGNORECASE)
 _SENTENCE = re.compile(r"(?<=[.!?…])[\"')\]]*\s+")
 DEFAULT_PAUSE = 0.8
 
@@ -58,12 +60,10 @@ def plain(text: str) -> str:
     return re.sub(r"\s{2,}", " ", SOUND.sub(" ", MARK.sub(" ", text))).strip()
 
 
-def sound_tags(text: str) -> list[tuple[str, int]]:
-    """The sound tags in a line: (name, how many spoken words come before it)."""
-    out = []
-    for m in SOUND.finditer(text):
-        out.append((m.group(1).lower(), len(plain(text[:m.start()]).split())))
-    return out
+def sound_tags(text: str) -> list[tuple[str, int, float]]:
+    """The sound tags in a line: (name, how many spoken words come before it, volume factor)."""
+    return [(m.group(1).lower(), len(plain(text[:m.start()]).split()), float(m.group(2)) if m.group(2) else 1.0)
+            for m in SOUND.finditer(text)]
 
 
 def has_marks(text: str) -> bool:

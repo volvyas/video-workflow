@@ -147,7 +147,7 @@ def assemble(app: AppSettings, run: Run, clips: list[Path], *, out: Path | None 
     for f in sfx:
         args += ["-i", f]
     sounds = []  # films: the LTX sound (effects, ambience) of action shots, under the voices
-    tagged: list[tuple[Path, float, float]] = []  # films: sounds started by a tag in a line
+    tagged: list[tuple[Path, float, float, float]] = []  # films: sounds started by a tag in a line
     grade = ""
     if is_film:
         from shorts import film
@@ -156,7 +156,7 @@ def assemble(app: AppSettings, run: Run, clips: list[Path], *, out: Path | None 
         for clip, _, _ in sounds:
             args += ["-i", clip]
         tagged = film.tag_sounds(app, run, timings)  # [statics-1] etc. in the lines
-        for f, _, _ in tagged:
+        for f, *_ in tagged:
             args += ["-i", f]
         if app.film_grade:
             grade = film.grade_filter(film.load(run).look) + f",scale={app.video_width}:{app.video_height},setsar=1,"
@@ -227,13 +227,13 @@ def assemble(app: AppSettings, run: Run, clips: list[Path], *, out: Path | None 
                          f"volume={10 ** (gain_db / 20):.4f},adelay=delays={round(start * 1000)}:all=1[c{k}]")
             mix.append(f"[c{k}]")
     first_tag = sfx_first_input + len(sfx) + len(sounds)
-    for k, (f, start, dur) in enumerate(tagged):  # from its word to the end of the shot, then a short fade
+    for k, (f, start, dur, volume) in enumerate(tagged):  # from its word to the end of the shot, then a short fade
         _, peak_db = _sfx_profile(str(f), f.stat().st_mtime_ns)
         gain_db = max(-30.0, min(24.0, app.film_tag_sound_db - peak_db)) if peak_db > -90 else 0.0
         fade = min(0.3, dur / 3)
         parts.append(f"[{first_tag + k}:a]atrim=duration={dur:.3f},asetpts=PTS-STARTPTS,aresample=48000,"
                      f"aformat=channel_layouts=mono,afade=t=out:st={max(0.0, dur - fade):.3f}:d={fade:.3f},"
-                     f"volume={10 ** (gain_db / 20):.4f},adelay=delays={round(start * 1000)}:all=1[t{k}]")
+                     f"volume={volume * 10 ** (gain_db / 20):.4f},adelay=delays={round(start * 1000)}:all=1[t{k}]")
         mix.append(f"[t{k}]")
     if is_film and len(mix) > 1:  # the music ducks hard under the voices, the effects (hits, shot sounds) lightly
         if music:

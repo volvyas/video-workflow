@@ -820,15 +820,15 @@ def test_a_sound_tag_plays_from_its_word_to_the_end_of_the_shot(tmp_path):
     pipeline.execute(ctx, [run], ["script"])
     f = film.load(run)
     words = f.shots[1].line.split()
-    f.shots[1].line = " ".join(words[:1] + ["[statics-1]"] + words[1:])
+    f.shots[1].line = " ".join(words[:1] + ["[statics-1 0.25]"] + words[1:])
     f.shots[2].line = "[nothing-here] " + f.shots[2].line  # no such file: ignored
     run.write_json("film.json", f)
     run.write_json("script.json", film.to_script(f))
     assert pipeline.execute(ctx, [run])[run.id] == "ok"
     t = run.timings()[1]
     second = [w for w in run.words() if t.start - 0.05 <= w.start < t.start + t.duration + 0.05][1]
-    [(path, start, dur)] = film.tag_sounds(ctx.app, run, run.timings())
-    assert path.name == "statics-1.wav" and abs(start - (second.start - 0.05)) < 0.01
+    [(path, start, dur, volume)] = film.tag_sounds(ctx.app, run, run.timings())
+    assert path.name == "statics-1.wav" and volume == 0.25 and abs(start - (second.start - 0.05)) < 0.01
     assert abs(start + dur - (t.start + t.slot)) < 0.01  # cut off where the shot ends
     assert "[" not in " ".join(w.word for w in run.words())  # never spoken or captioned
     assert run.final_video.exists()

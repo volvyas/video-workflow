@@ -1026,10 +1026,10 @@ def stings(app, run: Run, timings) -> list[tuple[Path, float]]:
     return list(zip(order, starts))
 
 
-def tag_sounds(app, run: Run, timings) -> list[tuple[Path, float, float]]:
-    """(sound file, start, duration) for every sound tag in the lines ("[statics-1] Ten... nine..."): the file
+def tag_sounds(app, run: Run, timings) -> list[tuple[Path, float, float, float]]:
+    """(sound file, start, duration, volume factor) for every sound tag in the lines ("[statics-1] Ten... nine..."): the file
     FILM_TAG_SOUND_DIR/<name>.* starts at the word right after the tag (a tag before every word: at the shot's
-    start) and is cut off where the shot ends."""
+    start) and is cut off where the shot ends. "[statics-1 0.5]": half as loud."""
     from shorts.media.assemble import _MUSIC_EXT
     from shorts.media.speech import sound_tags
 
@@ -1047,7 +1047,7 @@ def tag_sounds(app, run: Run, timings) -> list[tuple[Path, float, float]]:
             continue
         end = t.start + t.slot
         shot_words = [w for w in words if t.start - 0.05 <= w.start < end]
-        for name, before in tags:
+        for name, before, volume in tags:
             f = files.get(name)
             if f is None:
                 log.warning("shot %d: no sound file for [%s] in %s", t.index + 1, name, d)
@@ -1057,7 +1057,7 @@ def tag_sounds(app, run: Run, timings) -> list[tuple[Path, float, float]]:
             if before >= len(shot_words) and shot_words:
                 start = shot_words[-1].end  # a tag after the last word: when the line ends
             if end - start > 0.1:
-                out.append((f, start, end - start))
+                out.append((f, start, end - start, volume))
     return out
 
 

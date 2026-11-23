@@ -38,8 +38,8 @@ def test_joy_and_fear_for_the_narrator():
 
 
 def test_sound_tags_are_never_spoken_or_shown():
-    line = "[statics-1] Ten... nine... [pause 1] [beep] eight..."
+    line = "[statics-1] Ten... nine... [pause 1] [beep 0.5] eight..."
     assert speech.plain(line) == "Ten... nine... eight..."
-    assert speech.sound_tags(line) == [("statics-1", 0), ("beep", 2)]  # (name, words spoken before it)
+    assert speech.sound_tags(line) == [("statics-1", 0, 1.0), ("beep", 2, 0.5)]  # (name, words before it, volume)
     assert [p.text for p in speech.pieces(line)] == ["Ten...", "nine...", "eight..."]
     assert speech.sound_tags("[pause 1] [loud] Run!") == []  # delivery marks aren't sounds

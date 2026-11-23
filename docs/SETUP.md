@@ -534,7 +534,8 @@ Characters' lines are spoken by LTX, so marks there are only removed, not perfor
 `FILM_TAG_SOUND_DIR`), starting at the word right after the tag and cut off (with a short fade) where the shot ends.
 A tag before the first word starts at the shot's first frame. Nobody speaks it, and it isn't shown. Each sound is
 levelled to `FILM_TAG_SOUND_DB` and ducks lightly under the voices like the other effects. Example:
-`[statics-1] Ten... nine... eight...` (radio static under the countdown). Add more sounds by dropping files into the
+`[statics-1] Ten... nine... eight...` (radio static under the countdown). A number after the name scales that sound's volume:
+`[statics-1 0.5]` half as loud, `[statics-1 0.25]` a quarter, `[statics-1 2]` twice as loud (no number = 1). Add more sounds by dropping files into the
 folder: `statics-2.wav` is used as `[statics-2]`. A tag without a file is ignored (with a warning in the log).
 
 **YouTube**: realistic people and events made with AI need the "altered or synthetic content" label. The script
