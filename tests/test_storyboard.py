@@ -208,6 +208,10 @@ def test_show_in_folder_and_download(tmp_path, monkeypatch):
         c = httpx.Client(base_url=f"http://127.0.0.1:{httpd.server_address[1]}", timeout=30)
         assert c.post(f"/api/run/{run.id}/reveal", json={"file": "final.mp4"}).json() == {"ok": True}
         assert shown == [run.final_video.resolve()]
+        opened = []
+        monkeypatch.setattr(storyboard_server, "open_folder", lambda p: opened.append(p))
+        assert c.post(f"/api/run/{run.id}/reveal", json={"folder": True}).json() == {"ok": True}
+        assert opened == [run.path] and shown == [run.final_video.resolve()]
         assert c.post(f"/api/run/{run.id}/reveal", json={"file": "../../test.env"}).status_code == 404
         r = c.get(f"/files/{run.id}/final.mp4?download=1")
         assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]

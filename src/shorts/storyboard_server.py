@@ -54,6 +54,14 @@ def reveal(path: Path) -> None:
     subprocess.Popen(["xdg-open", str(path.parent)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def open_folder(path: Path) -> None:
+    """Open the folder itself in the system file manager (the run list's right-click menu)."""
+    path = path.resolve()
+    cmd = ["explorer", str(path)] if sys.platform.startswith("win") else \
+        ["open", str(path)] if sys.platform == "darwin" else ["xdg-open", str(path)]
+    subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 class Jobs:
     """Two FIFO workers: 'gpu' for quick edits (re-roll, music, preview), 'render' for approved runs."""
 
@@ -218,7 +226,10 @@ class Storyboard:
             if not local:
                 return 403, {"error": "Show in folder only works when the page is opened on the computer running "
                                       "`shorts storyboard`; use Download instead"}
-            reveal(self.file(run.id, body.get("file") or "final.mp4"))
+            if body.get("folder"):
+                open_folder(run.path)
+            else:
+                reveal(self.file(run.id, body.get("file") or "final.mp4"))
             return 200, {"ok": True}
         if action == "recheck":
             return 202, submit("gpu", run.id, "recheck", lambda: storyboard.recheck_facts(ctx, self.run(run.id)))

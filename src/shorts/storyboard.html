@@ -71,6 +71,9 @@
   #zoom { position: fixed; inset: 0; background: #000e; display: none; align-items: center; justify-content: center; z-index: 20; cursor: zoom-out; }
   #zoom img { max-width: 96vw; max-height: 96vh; }
   .empty { color: var(--muted); padding: 40px 0; }
+  #ctx { position: fixed; display: none; z-index: 30; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 4px; min-width: 200px; box-shadow: 0 6px 20px #0008; }
+  #ctx div { padding: 8px 12px; border-radius: 6px; cursor: pointer; }
+  #ctx div:hover { background: var(--accent); color: #1b1b1b; }
   @media (max-width: 860px) {
     .layout { grid-template-columns: 1fr; }
     aside { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); }
@@ -91,6 +94,7 @@
   <main id="main"><div class="empty">Pick a run on the left.</div></main>
 </div>
 <div id="toast"></div>
+<div id="ctx"></div>
 <div id="zoom" onclick="this.style.display='none'"><img alt=""></div>
 
 <script>
@@ -117,11 +121,29 @@ async function loadRuns() {
   $("#runlist").innerHTML = runs.map(r => {
     const st = r.rendering ? "rendering" : r.state;
     const thumb = r.thumb ? `<img src="/files/${encodeURIComponent(r.id)}/${r.thumb}" alt="" loading="lazy">` : `<div class="ph"></div>`;
-    return `<div class="run ${r.id === cur ? "sel" : ""}" onclick="openRun('${esc(r.id)}')">${thumb}
+    return `<div class="run ${r.id === cur ? "sel" : ""}" onclick="openRun('${esc(r.id)}')" oncontextmenu="runMenu(event, '${esc(r.id)}')">${thumb}
       <div><div class="t">${esc(r.title)}</div><div class="s">${esc(r.topic)} · ${esc(r.style || "-")}</div>
       <span class="badge b-${st}">${st}</span></div></div>`;
   }).join("") || `<div class="empty">No runs yet.</div>`;
 }
+
+// right-click on a run in the list: open its folder on this computer, or copy its path
+function runMenu(ev, id) {
+  ev.preventDefault();
+  const m = $("#ctx"), enc = encodeURIComponent(id);
+  m.innerHTML = `<div data-a="open">Open in file explorer</div><div data-a="copy">Copy folder name</div>`;
+  m.onclick = e => {
+    const a = e.target.dataset.a; m.style.display = "none";
+    if (a === "open") act(() => api(`run/${enc}/reveal`, {folder: true}), "Opening the folder…");
+    if (a === "copy") navigator.clipboard.writeText("runs/" + id).then(() => toast("Copied: runs/" + id), e => toast("Error: " + e.message));
+  };
+  m.style.display = "block";
+  m.style.left = Math.min(ev.clientX, innerWidth - m.offsetWidth - 8) + "px";
+  m.style.top = Math.min(ev.clientY, innerHeight - m.offsetHeight - 8) + "px";
+}
+document.addEventListener("click", () => $("#ctx").style.display = "none");
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#ctx").style.display = "none"; });
+window.addEventListener("blur", () => $("#ctx").style.display = "none");
 
 async function openRun(id) {
   cur = id; history.replaceState(null, "", "#" + encodeURIComponent(id));
