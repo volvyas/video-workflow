@@ -81,6 +81,9 @@ LTX-2.5 (`workflows/film_action_ltx25.json`, 576×1024 then 2× latent upscale, 
 - It invents things it can't see (a hidden truck got wheels too close together). Long takes drift: the camera
   wanders off. Trim with ffmpeg if needed.
 - Same seed + prompt + keyframe gives an identical clip.
+- It blinks in every take, whatever the prompt says. Characters who "never blink" get the blinks removed afterwards
+  (`media/blinks.py`, MediaPipe landmarks, `FILM_DEBLINK`). It needs a fairly large, front or three-quarter face: small
+  side-on faces aren't found, so check those by eye. Words like "the camera close" in a shot make LTX push in.
 
 Keyframes (klein): every shot copies face/hair/**clothes** from the cast portrait. Fix props (badges, hats) in the
 **portrait/look**, not in the shot prompt (two sheriff stars came from the portrait). The style line `PRACTICAL` must

@@ -31,6 +31,12 @@ The user reviews and approves them on the storyboard. Don't approve yourself. Re
   `continues` shots (first frame = previous clip's last frame, seamless); shot 2 was trimmed to 6.88 s to meet shot
   3; shot 6 is the fisherman answering the sheriff; shot 9 is a wake coming toward the camera. Backups:
   `scratch/film/lake_backup2/`, `lake_backup3/`, `lake_render3/`.
+- **THEY NEVER BLINK** `runs/20261122_the-new-neighbours-a-perfect-1950s-family-moves`: rendered 2026-11-23 (39 s),
+  then fixed after the user's review: shot 6 (Grant at the door) blinked in every take, so it's take seed 3 trimmed
+  to 4.95 s with its blinks removed; shot 2 has a new picture (Grant in three-quarter view talking to Margaret, an
+  apple pie instead of a pizza-looking one), trimmed to 4.3 s before both turned to the camera. The user said shot 2
+  is good. **Waiting for the user to approve on the storyboard**, which re-assembles `final.mp4` (the old one is in
+  `scratch/film/neighbours_render1/` with every take).
 - **THE DEAD FREQUENCY** `runs/2026-11-22_211740_the-signal-a-radio-operator-at-a-remote-1950s-ar` and
   **THEY NEVER BLINK** `runs/20261122_the-new-neighbours-a-perfect-1950s-family-moves`: scripts **rewritten by hand**
   on 2026-11-22 evening (the LLM ones copied the instruction examples, had a reporter at an arctic station, a farmer
