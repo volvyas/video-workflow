@@ -95,6 +95,10 @@ class AppSettings(BaseModel):
     # and flattened every stomp, scream and sting back to the average, 2026-11-22)
     film_static_loudness: bool = True
     film_clip_audio_max_db: float = -2.0
+    film_tag_sound_dir: Path | None = Path("assets/sfx/tags")  # sounds a line's [name] tag plays, e.g.
+    # "[statics-1] Ten... nine..." plays statics-1.mp3 from that word to the end of the shot (radio static under the
+    # Dead Frequency countdown, 2026-11-23). Not in SFX_DIR: those are picked at random for fact-video cuts
+    film_tag_sound_db: float = -14.0  # loudness of a tag sound's loudest moment (like FILM_STING_DB)
     film_sting_db: float = -12.0  # loudness of each hit's loudest moment (before the final loudness normalisation)
     film_sting_lead: float = 1.5  # at most this much of a hit's build-up plays before the shot starts
     film_sting_attack_db: float = 3.0  # a hit lands on its shot's cut by its attack (first moment within this many

@@ -8,6 +8,8 @@
   calmer and quieter, slower, joyful (livelier, pitch slightly up), frightened (quieter, a trembling voice), or the
   TTS's emotion intensity set to N (Chatterbox "exaggeration": 0.25 flat, 0.5 normal, 1.0+ dramatic).
 - in characters' lines (LTX speaks them) the marks become acting directions in the video prompt (TONES).
+- any other [name] is a sound tag (films): the sound file `name` from FILM_TAG_SOUND_DIR starts playing at the word
+  right after it (`sound_tags()`), e.g. "[statics-1] Ten... nine... eight...". Nobody speaks it.
 
 `plain()` strips the marks for captions, alignment and video prompts.
 """
@@ -18,6 +20,7 @@ import re
 from dataclasses import dataclass, field
 
 MARK = re.compile(r"\[\s*(pause|loud|soft|slow|emotion|joy|fear)(?:\s+(\d+(?:\.\d+)?))?\s*\]", re.IGNORECASE)
+SOUND = re.compile(r"\[\s*(?!(?:pause|loud|soft|slow|emotion|joy|fear)\b)([a-z][a-z0-9_-]*)\s*\]", re.IGNORECASE)
 _SENTENCE = re.compile(r"(?<=[.!?…])[\"')\]]*\s+")
 DEFAULT_PAUSE = 0.8
 
@@ -52,7 +55,15 @@ class Piece:
 
 def plain(text: str) -> str:
     """The line as it is shown and aligned: no marks."""
-    return re.sub(r"\s{2,}", " ", MARK.sub(" ", text)).strip()
+    return re.sub(r"\s{2,}", " ", SOUND.sub(" ", MARK.sub(" ", text))).strip()
+
+
+def sound_tags(text: str) -> list[tuple[str, int]]:
+    """The sound tags in a line: (name, how many spoken words come before it)."""
+    out = []
+    for m in SOUND.finditer(text):
+        out.append((m.group(1).lower(), len(plain(text[:m.start()]).split())))
+    return out
 
 
 def has_marks(text: str) -> bool:
@@ -61,6 +72,7 @@ def has_marks(text: str) -> bool:
 
 def pieces(text: str, sentence_pause: float = 0.35, ellipsis_pause: float = 0.8) -> list[Piece]:
     """The line cut into sentences, each with its pause after and its delivery."""
+    text = SOUND.sub(" ", text)  # sound tags aren't spoken
     out: list[Piece] = []
     marked: set[int] = set()  # pieces whose pause a [pause] mark set
     style: tuple[str, float, dict, str] | None = None  # (mark, gain, tts, filter)

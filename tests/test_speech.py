@@ -35,3 +35,11 @@ def test_joy_and_fear_for_the_narrator():
     assert p[0].tone == "joy" and "pitch" in p[0].filter and p[0].gain_db > 0
     assert p[1].tone == "fear" and "vibrato" in p[1].filter and p[1].gain_db < 0
     assert speech.plain("[joy] We found it! [fear] But where?") == "We found it! But where?"
+
+
+def test_sound_tags_are_never_spoken_or_shown():
+    line = "[statics-1] Ten... nine... [pause 1] [beep] eight..."
+    assert speech.plain(line) == "Ten... nine... eight..."
+    assert speech.sound_tags(line) == [("statics-1", 0), ("beep", 2)]  # (name, words spoken before it)
+    assert [p.text for p in speech.pieces(line)] == ["Ten...", "nine...", "eight..."]
+    assert speech.sound_tags("[pause 1] [loud] Run!") == []  # delivery marks aren't sounds

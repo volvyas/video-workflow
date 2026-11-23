@@ -809,3 +809,26 @@ def test_blink_faces_are_picked_by_position_when_some_are_missing(tmp_path, monk
     assert not seen  # the left person wasn't found: the right one is left alone
     assert blinks.remove_blinks(tmp_path / "c.mp4", tmp_path / "m", faces=[1], people=2) == 0
     assert seen  # the right one is checked
+
+
+def test_a_sound_tag_plays_from_its_word_to_the_end_of_the_shot(tmp_path):
+    tags = tmp_path / "tags"
+    tags.mkdir()
+    ffmpeg.run(["-f", "lavfi", "-i", "sine=frequency=500:duration=30", tags / "statics-1.wav"])  # longer than the film
+    ctx = make_ctx(tmp_path, **FILM, film_tag_sound_dir=str(tags))
+    run = film.create(ctx, "a grey alien lands in a desert town", "trailer", "auto")
+    pipeline.execute(ctx, [run], ["script"])
+    f = film.load(run)
+    words = f.shots[1].line.split()
+    f.shots[1].line = " ".join(words[:1] + ["[statics-1]"] + words[1:])
+    f.shots[2].line = "[nothing-here] " + f.shots[2].line  # no such file: ignored
+    run.write_json("film.json", f)
+    run.write_json("script.json", film.to_script(f))
+    assert pipeline.execute(ctx, [run])[run.id] == "ok"
+    t = run.timings()[1]
+    second = [w for w in run.words() if t.start - 0.05 <= w.start < t.start + t.duration + 0.05][1]
+    [(path, start, dur)] = film.tag_sounds(ctx.app, run, run.timings())
+    assert path.name == "statics-1.wav" and abs(start - (second.start - 0.05)) < 0.01
+    assert abs(start + dur - (t.start + t.slot)) < 0.01  # cut off where the shot ends
+    assert "[" not in " ".join(w.word for w in run.words())  # never spoken or captioned
+    assert run.final_video.exists()
