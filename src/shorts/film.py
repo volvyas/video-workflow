@@ -808,7 +808,7 @@ def _keep_old_keyframe(run: Run, i: int) -> None:
     key.replace(d / f"{key.stem}_{time.time_ns()}.png")
 
 
-def _animate_clean(ctx: Context, run: Run, p, i: int, out: Path, **kw) -> int:
+def _animate_clean(ctx: Context, run: Run, p, i: int, out: Path, keep_start: bool = False, **kw) -> int:
     """Render shot i; while the clip has burned-in text (LTX prints the spoken line as subtitles now and then) or
     fades to black at the end, render it again with another seed, up to FILM_TEXT_RETRIES times, and keep the
     cleanest take. Returns the kept take's defect score (frames with text, +1 for a fade-out; 0 = clean)."""
@@ -819,8 +819,15 @@ def _animate_clean(ctx: Context, run: Run, p, i: int, out: Path, **kw) -> int:
     best: tuple[int, float, Path] | None = None  # (defects, -motion, take): fewest defects, then most motion
     for attempt in range(1 + max(0, ctx.app.film_text_retries)):
         take = out if attempt == 0 else out.with_name(f"{out.stem}_take{attempt}{out.suffix}")
-        p.animate(image=run.scene_file("images", i, "png"), out_path=take, seed=run.manifest.seed + i + 1000 * attempt,
-                  **kw)
+        lead = getattr(getattr(p, "settings", None), "lead_in", None)
+        if keep_start and lead:  # a seamless shot keeps its first frames: LTX zoomed in during the cut lead-in, so
+            p.settings.lead_in = 0.0  # the lake's shot 3 jumped closer at the seam (2026-11-23)
+        try:
+            p.animate(image=run.scene_file("images", i, "png"), out_path=take,
+                      seed=run.manifest.seed + i + 1000 * attempt, **kw)
+        finally:
+            if keep_start and lead:
+                p.settings.lead_in = lead
         n, m = 0, 0.0
         if ctx.app.film_text_retries >= 0 and getattr(p, "speaks", False):
             n = text_frames(take)
@@ -928,7 +935,8 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
                 else:
                     kw = dict(prompt=motion_prompt(film, i), duration=t.slot,
                               accents=scene_accents(run, scene, t.start, t.duration))
-                text[str(i + 1)] = _animate_clean(ctx, run, p, i, out, camera=scene.camera, **kw)
+                text[str(i + 1)] = _animate_clean(ctx, run, p, i, out, camera=scene.camera,
+                                                  keep_start=shot.continues, **kw)
                 if talking:
                     speech_from_clip(ctx, run, i, out)
                     spoken[str(i + 1)] = True
