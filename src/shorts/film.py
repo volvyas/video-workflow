@@ -873,7 +873,39 @@ def _animate_clean(ctx: Context, run: Run, p, i: int, out: Path, keep_start: boo
                     "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", tmp])
         tmp.replace(out)
         log.warning("[%s] shot %d: every take cut to another picture; ended at %.1f s", run.id, i + 1, cut[0])
+    deblink(ctx, run, i, out)
     return best[0]
+
+
+def unblinking(film: FilmScript, i: int) -> list[int] | None | bool:
+    """Which faces in shot i must not blink: None = all of them (the action says so: 'all four... unblinking'),
+    a list of positions left to right (characters whose look says so, in the shot's order), or False."""
+    s = film.shots[i]
+    if _NO_BLINK.search(s.action) or _NO_BLINK.search(s.image_prompt):
+        return None
+    looks = {c.id: c.look for c in film.cast}
+    who = [k for k, c in enumerate(s.characters) if _NO_BLINK.search(looks.get(c, ""))]
+    if not who:
+        return False
+    return None if len(who) == len(s.characters) else who
+
+
+def deblink(ctx: Context, run: Run, i: int, clip: Path) -> int:
+    """Remove the blinks of the shot's never-blinking characters from its clip (FILM_DEBLINK)."""
+    film = load(run)
+    faces = unblinking(film, i)
+    if not ctx.app.film_deblink or faces is False or not clip.exists():
+        return 0
+    from shorts.media.blinks import remove_blinks
+
+    try:
+        n = remove_blinks(clip, Path(ctx.app.film_face_model), faces=faces, people=len(film.shots[i].characters))
+    except Exception as e:  # noqa: BLE001 - a clip with a blink beats no clip
+        log.warning("[%s] shot %d: blink removal failed: %s", run.id, i + 1, e)
+        return 0
+    if n:
+        log.info("[%s] shot %d: %d blink(s) removed", run.id, i + 1, n)
+    return n
 
 
 def hard_cut(clip: Path) -> list[float] | None:

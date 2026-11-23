@@ -101,6 +101,9 @@ class AppSettings(BaseModel):
     # dB of its loudest), not by its loudest moment: bwong-1 stays loud ~4 s, its peak is mid-way, so it started at
     # full volume 1.5 s before its shot (a "second scary sound" in the Mothman's shot 5, 2026-11-22). 0 = the peak
     film_text_retries: int = 2  # re-render a shot with burned-in subtitles this often (-1 = don't check)
+    film_deblink: bool = True  # a character who never blinks (look or action says so) has the blinks removed from
+    # the clip: LTX blinks whatever the prompt says (Mr. Grant, THEY NEVER BLINK, 2026-11-23)
+    film_face_model: str = "models/face_landmarker.task"  # MediaPipe face landmarks (downloaded on first use)
     film_min_motion: float = 0.9  # action shots that move less than this (frame change) are re-rendered
     film_damage: float = 1.0  # print damage overlay: white scratches, gray dust (0 = off, 2 = twice as much)
     # voice type -> Kokoro preset used to make that character's voice sample (Chatterbox then clones it)

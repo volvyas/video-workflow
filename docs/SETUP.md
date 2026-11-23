@@ -506,6 +506,14 @@ checked (`shorts.media.textcheck`: a row of letter-sized bright blobs low in the
 and re-rendered with another seed up to `FILM_TEXT_RETRIES` times; the cleanest take is kept and its count is in
 the motion notes (`text`).
 
+**Characters who never blink**: LTX blinks in every take whatever the prompt says. When a character's look or a
+shot's action/picture says "never blinks" / "unblinking", the talking prompt asks for wide, staring eyes, and with
+`FILM_DEBLINK=true` (default) the blinks are taken out of the clip afterwards (`shorts.media.blinks`): MediaPipe
+face landmarks (`FILM_FACE_MODEL`, downloaded to `models/` on first use, CPU) measure how open the eyes are in every
+frame; a short dip is a blink, and those frames get the open eyes of the frames around them, warped to the face and
+blended in. In a shot with several people only the never-blinking ones are fixed (by their left-to-right order in
+the shot's characters), unless the action says they all stare.
+
 **Stings**: shots the script marks `sting` (where something frightening starts; 2-4 per film) get a low orchestral
 hit from `FILM_STING_DIR` (`assets/sfx/bwong/`, 6 hits split from one recording) with its attack (the first moment within
 `FILM_STING_ATTACK_DB` dB of its loudest; 0 = the loudest moment) on the shot's first frame and at most `FILM_STING_LEAD` s of build-up before it; each hit is used once before any repeats.

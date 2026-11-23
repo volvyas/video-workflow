@@ -758,3 +758,32 @@ def test_an_unblinking_speaker_is_told_to_keep_the_eyes_open(tmp_path):
     f.shots[i].action = "He tilts his head, his smile stays fixed, he never blinks"
     p = film.talk_prompt(f, i)
     assert "not a single blink" in p and "Natural facial expressions" not in p and "keeps reacting" not in p
+
+
+def test_blinks_are_short_dips_in_the_eye_opening():
+    import numpy as np
+    from shorts.media.blinks import find_blinks
+
+    op = np.full(120, 0.30)
+    op[20:23] = [0.28, 0.25, 0.28]  # a half blink
+    op[50:55] = [0.27, 0.15, 0.10, 0.18, 0.28]  # a full blink
+    op[80:] = 0.45  # eyes going wide: an expression, not a blink
+    op[100:118] = 0.24  # a held squint: not a blink either
+    op[60] = np.nan  # no face found
+    assert find_blinks(op) == [(20, 22), (50, 54)]
+
+
+def test_who_must_not_blink(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    i = next(k for k, s in enumerate(f.shots) if len(s.characters) >= 1)
+    s = f.shots[i]
+    assert film.unblinking(f, i) is False
+    s.action = "They all stare, wide eyes unblinking"
+    assert film.unblinking(f, i) is None
+    s.action = "He smiles"
+    other = next(c for c in f.cast if c.id != s.characters[0])
+    s.characters = [other.id, s.characters[0]]
+    next(c for c in f.cast if c.id == s.characters[1]).look += " His eyes never blink."
+    other.look = other.look.replace("never blink", "")
+    assert film.unblinking(f, i) == [1]
