@@ -636,12 +636,22 @@ def talk_prompt(film: FilmScript, index: int) -> str:
         acting = ("Only the lips move with the words; the head, face and body stay unnaturally still, no "
                   "gestures, no breathing, no blinking, while everything around keeps moving.")
         then = f" Right after the line: {after[0].lower() + after[1:]}." if after else " After the line no one moves."
+    look = next((c.look for c in film.cast if c.id == s.speaker), "")
+    if _NO_BLINK.search(s.action) or _NO_BLINK.search(look):  # Mr. Grant blinked all through his line
+        # (2026-11-23): "natural facial expressions" invites blinking, so the eyes get their own direction
+        acting = acting.replace("Natural facial expressions", "A fixed expression").replace(
+            ", no blinking", "") + (" The eyes stay wide open and staring the whole time, the eyelids never "
+                                    "close, not a single blink from the first frame to the last.")
+        then = then.replace(", the face keeps reacting.", ", the eyes stay wide open and staring.").replace(
+            "the face keeps reacting naturally.", "the eyes stay wide open and staring.")
     text = (f"{scene.rstrip('. ')}. {speaker[0].upper() + speaker[1:]} {looks} and says "
             f"{voice}{', ' if delivery[0] != ':' else ''}{delivery} {acting}{quiet}{then} The camera holds steady."
             f"{ambient_motion(film, index)} Sound: {s.sound.rstrip('. ')}.")
     return re.sub(r"\b(on the (?:left|right))(?: on the (?:left|right))+", r"\1", text)  # 'SHERIFF on the left'
 
 
+_NO_BLINK = re.compile(r"\b(never (?:once )?blinks?|unblinking|without (?:a )?blink\w*|(?:does not|doesn't) blink|"
+                       r"no blinking)\b", re.IGNORECASE)
 _STILL = re.compile(r"\b(motionless|like a statue|unnaturally still|stock[- ]still|barely breath\w*|not breathing)\b",
                     re.IGNORECASE)
 

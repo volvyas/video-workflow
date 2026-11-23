@@ -748,3 +748,13 @@ def test_continues_needs_a_previous_shot_in_the_same_scene(tmp_path):
     f.shots[1].scene = f.shots[0].scene + 1
     film._clean(f)
     assert not f.shots[0].continues and not f.shots[1].continues
+
+
+def test_an_unblinking_speaker_is_told_to_keep_the_eyes_open(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    i = next(k for k, s in enumerate(f.shots) if s.kind == "dialogue")
+    assert "not a single blink" not in film.talk_prompt(f, i)
+    f.shots[i].action = "He tilts his head, his smile stays fixed, he never blinks"
+    p = film.talk_prompt(f, i)
+    assert "not a single blink" in p and "Natural facial expressions" not in p and "keeps reacting" not in p
