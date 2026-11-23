@@ -52,6 +52,27 @@ New since this morning: `[pause N]` works in character lines; date-only film fol
 narration edits; script LLM told shots' scene = the place shown, and not to copy the example lines (`problems()`
 flags copies).
 
+## New: four urban-legend trailers (at the approve gate, 2026-11-23)
+
+From the user's urban-legend ideas (`NEXT-IDEAS.md`). The LLM scripts had generic names, "No signs or text" in every
+picture prompt, glowing eyes and few two-shots, so all four were **rewritten by hand**
+(`scratch/film/rewrite_legends.py`; the LLM versions are in `scratch/film/legends_script1/`). Each has a two-shot, 60-63
+words, and passes `problems()`. Cast, voices, music and keyframes are done. Keyframes were checked on contact sheets,
+and bad ones were re-made (the old ones are candidates on the storyboard). **The user edits and approves them one by
+one.**
+- **ROW THIRTEEN** `runs/20261123_row-thirteen-…` (Bobby and Judy at a drive-in): shot 5 re-made (two Bobbys), the
+  figure behind him is fairly clear rather than a silhouette; shot 6 re-made (their car).
+- **THE WINDOW AT HALLORAN'S** `runs/20261123_the-window-at-hallorans-…` (Walter the window-dresser, Dottie): shot 6
+  (the reveal: a mannequin of Walter) re-made; it has a garbled store sign at the top edge.
+- **THE GIRL ON ROUTE 9** `runs/20261123_the-girl-on-route-9-…` (Harold, Mary, Mrs. Pruitt): shots 4, 5 and 7
+  re-made; shot 7 has no characters, so the far girl doesn't come out twice.
+- **THE BLUE STREETCAR** `runs/20261123_the-blue-streetcar-…` (Tom and Jane): shot 6 re-made (Jane was inside the
+  streetcar).
+
+**THE DEAD FREQUENCY**: the user finds the child/woman countdown voice doesn't match the big creature and is thinking
+about new lines. Options offered: A) it counts in the operator's own voice (it learned to talk by listening), B) a
+deep voice answering their call, C) keep the child and explain it. Wait for their decision.
+
 ## Open experiment: emotional narrator voice
 
 Memory: `project-indextts-emotions`. Summary:
