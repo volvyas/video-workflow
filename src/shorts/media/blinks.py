@@ -35,7 +35,7 @@ STABLE = (168, 6, 197, 195, 5, 4, 10, 151, 9, 8, 127, 356, 234, 454, 1, 2)  # do
 
 
 def find_blinks(opening: np.ndarray, core: float = 0.93, edge: float = 0.985, window: int = 25,
-                max_len: int = 12) -> list[tuple[int, int]]:
+                max_len: int = 18) -> list[tuple[int, int]]:
     """Frame ranges (first, last) where the eye opening dips: below `core` × its rolling median somewhere, and
     widened to the frames below `edge` around that (the lids closing and opening). NaN = no face (never a blink).
     A dip longer than max_len frames is a held expression (a squint), not a blink."""
@@ -50,10 +50,11 @@ def find_blinks(opening: np.ndarray, core: float = 0.93, edge: float = 0.985, wi
     while i < n:
         if np.isfinite(rel[i]) and rel[i] < core:
             a = b = i
-            while a > 0 and np.isfinite(rel[a - 1]) and rel[a - 1] < edge and i - a < 4:
+            while a > 0 and np.isfinite(rel[a - 1]) and rel[a - 1] < edge and i - a < 8:  # from the last fully open frame:
                 a -= 1
-            while b + 1 < n and np.isfinite(rel[b + 1]) and rel[b + 1] < edge:
-                b += 1
+            while b + 1 < n and np.isfinite(rel[b + 1]) and rel[b + 1] < edge and b - i < 8:
+                b += 1  # the patch takes its eyes from the frames just outside, so they must be open (Mr. Grant's
+                # lids closed slowly over 4 frames: a patch from half-closed frames still looked like a squint)
             if b - a + 1 <= max_len:
                 if out and a - out[-1][1] <= 2:
                     out[-1] = (out[-1][0], b)
