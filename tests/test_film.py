@@ -665,3 +665,44 @@ def test_lines_copied_from_the_prompt_examples_are_a_problem(tmp_path):
     assert any("example from the instructions" in p for p in film.problems(f, 30))
     f.shots[0].line = "Nobody listened to the old men."
     assert not any("example from the instructions" in p for p in film.problems(f, 30))
+
+
+def test_two_men_in_a_talking_shot_are_told_apart_by_side(tmp_path):
+    """The lake's sheriff and fisherman are both 'the man': LTX is told which side speaks and which listens."""
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    i = next(k for k, s in enumerate(f.shots) if s.kind == "dialogue")
+    s = f.shots[i]
+    other = next(c for c in f.cast if c.id != s.speaker)
+    for c in f.cast:
+        if c.id in (s.speaker, other.id):
+            c.voice = "man_deep"
+    s.characters = [s.speaker, other.id]
+    s.image_prompt = f"{s.speaker.upper()} on the left and {other.id.upper()} on the right on the shore"
+    p = film.talk_prompt(f, i)
+    assert "The man on the left looks at the man on the right and says" in p
+    assert "The man on the right only listens, mouth closed" in p
+    assert "on the left on the left" not in p
+
+
+def test_a_motionless_speaker_gets_no_gestures(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    i = next(k for k, s in enumerate(f.shots) if s.kind == "dialogue")
+    assert "small gestures" in film.talk_prompt(f, i)
+    f.shots[i].action = "He stands motionless like a statue, water drips from his chin"
+    p = film.talk_prompt(f, i)
+    assert "small gestures" not in p and "keeps reacting" not in p and "unnaturally still" in p
+
+
+def test_the_lead_in_cut_stops_before_the_voice():
+    import numpy as np
+
+    from shorts.providers.motion.film_ltx import onset
+
+    rate = 16000
+    t = np.arange(int(rate * 2.0)) / rate
+    hum = 0.01 * np.sin(2 * np.pi * 120 * t)  # quiet ambience from the first frame
+    voice = np.where((t >= 0.18) & (t < 1.5), 0.3 * np.sin(2 * np.pi * 440 * t), 0.0)
+    assert abs(onset((hum + voice).astype(np.float32), rate) - 0.18) < 0.03
+    assert onset(np.zeros(rate, np.float32), rate) is None

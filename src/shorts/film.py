@@ -544,7 +544,19 @@ VOICE_DESC = {
 }
 
 
-def _who(film: FilmScript, cid: str) -> str:
+def _who(film: FilmScript, cid: str, shot=None) -> str:
+    """'the man' / 'the woman' / ...; in a shot with two people of the same kind, 'the man on the left' / 'on the
+    right' by their order in the shot's characters (left to right), so LTX can tell the speaker from the listener
+    (the lake's sheriff and fisherman, 2026-11-23)."""
+    noun = _base_who(film, cid)
+    if shot is not None and cid in shot.characters:
+        same = [c for c in shot.characters if _base_who(film, c) == noun]
+        if len(same) > 1:
+            return f"{noun} on the {'left' if same.index(cid) == 0 else 'right'}"
+    return noun
+
+
+def _base_who(film: FilmScript, cid: str) -> str:
     c = next((m for m in film.cast if m.id == cid), None)
     if c is None:
         return "the person"
@@ -581,8 +593,8 @@ def talk_prompt(film: FilmScript, index: int) -> str:
     if setting:
         scene = f"{scene.rstrip('. ')}. {setting}"
     for c in film.cast:
-        scene = re.sub(rf"\b(?:the )?{re.escape(c.id.upper())}\b", _who(film, c.id), scene)
-    speaker = _who(film, s.speaker)
+        scene = re.sub(rf"\b(?:the )?{re.escape(c.id.upper())}\b", _who(film, c.id, s), scene)
+    speaker = _who(film, s.speaker, s)
     voice = VOICE_DESC.get(next((c.voice for c in film.cast if c.id == s.speaker), ""), "")
     line = plain(s.line).replace('"', "'")
     from shorts.media.speech import TONES, pieces
@@ -608,17 +620,28 @@ def talk_prompt(film: FilmScript, index: int) -> str:
     after = _FADE.sub("", _FADES_AWAY.sub("recedes into the distance", s.action)).strip(" ,.")
     for c in film.cast:
         after = re.sub(rf"\b(?:[Tt]he )?{re.escape(c.id.upper())}(?:'s)?\b",
-                       lambda m: _who(film, c.id) + ("'s" if m.group(0).endswith("'s") else ""), after)
+                       lambda m: _who(film, c.id, s) + ("'s" if m.group(0).endswith("'s") else ""), after)
     # without something to do after the line, LTX snaps back to the first frame's expression and holds it
     then = (f" Right after the line: {after[0].lower() + after[1:]}, the face keeps reacting." if after else
             " After the line the face keeps reacting naturally.")
-    others = dict.fromkeys(w for c in s.characters if c != s.speaker and (w := _who(film, c)) != speaker)
+    others = dict.fromkeys(w for c in s.characters if c != s.speaker and (w := _who(film, c, s)) != speaker)
     # two people in the frame: LTX lets either one speak unless told who stays silent
     quiet = "".join(f" {w[0].upper() + w[1:]} only listens, mouth closed, reacting silently." for w in others)
     looks = f"looks at {next(iter(others))}" if others else "looks ahead with the head up"
-    return (f"{scene.rstrip('. ')}. {speaker[0].upper() + speaker[1:]} {looks} and says "
-            f"{voice}{', ' if delivery[0] != ':' else ''}{delivery} Natural facial expressions and small gestures while speaking, lips moving with the "
-            f"words.{quiet}{then} The camera holds steady.{ambient_motion(film, index)} Sound: {s.sound.rstrip('. ')}.")
+    acting = "Natural facial expressions and small gestures while speaking, lips moving with the words."
+    if _STILL.search(s.action):  # an inhuman stillness (the lake's swimmer, 2026-11-23): the usual gestures and
+        # "the face keeps reacting" would undo it
+        acting = ("Only the lips move with the words; the head, face and body stay unnaturally still, no "
+                  "gestures, no breathing, no blinking.")
+        then = f" Right after the line: {after[0].lower() + after[1:]}." if after else " After the line no one moves."
+    text = (f"{scene.rstrip('. ')}. {speaker[0].upper() + speaker[1:]} {looks} and says "
+            f"{voice}{', ' if delivery[0] != ':' else ''}{delivery} {acting}{quiet}{then} The camera holds steady."
+            f"{ambient_motion(film, index)} Sound: {s.sound.rstrip('. ')}.")
+    return re.sub(r"\b(on the (?:left|right))(?: on the (?:left|right))+", r"\1", text)  # 'SHERIFF on the left'
+
+
+_STILL = re.compile(r"\b(motionless|like a statue|unnaturally still|stock[- ]still|barely breath\w*|not breathing)\b",
+                    re.IGNORECASE)
 
 
 def speech_from_clip(ctx: Context, run: Run, i: int, clip: Path) -> float:

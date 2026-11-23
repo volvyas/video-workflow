@@ -91,8 +91,15 @@ class FilmLTX(MotionProvider):
                       " (lip sync)" if "audio" in need and audio is not None else "")
         raw = out_path.with_name(out_path.stem + "_raw" + out_path.suffix)
         got = self._client.run(template.fill(wf, {k: v for k, v in values.items() if k in need}), raw, kind="video")
-        if s.lead_in > 0:  # cut the still lead-in (video and audio together, so lip sync stays aligned)
-            ffmpeg.run(["-ss", f"{s.lead_in:.3f}", "-i", got, "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
+        cut = s.lead_in
+        if speech and cut > 0:  # LTX sometimes speaks from the first frame: the cut took the reporter's "I"
+            # (the lake's shot 2, 2026-11-23), so stop it just before the voice starts
+            start = speech_onset(got)
+            if start is not None and start < cut + 0.1:
+                cut = max(0.0, start - 0.12)
+                self.log.info("film shot %s: the line starts at %.2f s, cutting %.2f s", image.name, start, cut)
+        if cut > 0:  # cut the still lead-in (video and audio together, so lip sync stays aligned)
+            ffmpeg.run(["-ss", f"{cut:.3f}", "-i", got, "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
                         "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", out_path])
             got.unlink(missing_ok=True)
             return out_path
@@ -101,3 +108,31 @@ class FilmLTX(MotionProvider):
 
     def unload(self) -> None:
         self._client.free()
+
+
+def speech_onset(clip: Path) -> float | None:
+    """When the voice starts in a clip's sound (seconds), from the speech band's loudness; None = no sound."""
+    import subprocess
+
+    import numpy as np
+
+    raw = subprocess.run([ffmpeg.ffmpeg_bin(), "-v", "error", "-i", str(clip), "-vn", "-ac", "1", "-ar", "16000",
+                          "-af", "highpass=f=250,lowpass=f=3500", "-f", "f32le", "-"], capture_output=True).stdout
+    return onset(np.frombuffer(raw, np.float32), 16000)
+
+
+def onset(samples, rate: int, win: float = 0.02, rel_db: float = -14.0) -> float | None:
+    """The first moment the level comes within rel_db of the loudest stretch (speech is the loudest part of a
+    talking shot; a quieter ambience before it doesn't count)."""
+    import numpy as np
+
+    n = int(rate * win)
+    if len(samples) < n:
+        return None
+    frames = samples[: len(samples) // n * n].reshape(-1, n)
+    rms = np.sqrt((frames.astype(np.float64) ** 2).mean(axis=1))
+    loud = np.percentile(rms, 95)
+    if loud <= 1e-5:
+        return None
+    above = np.nonzero(rms >= loud * 10 ** (rel_db / 20))[0]
+    return float(above[0] * win) if len(above) else None
