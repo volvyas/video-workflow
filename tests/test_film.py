@@ -787,3 +787,25 @@ def test_who_must_not_blink(tmp_path):
     next(c for c in f.cast if c.id == s.characters[1]).look += " His eyes never blink."
     other.look = other.look.replace("never blink", "")
     assert film.unblinking(f, i) == [1]
+
+
+def test_blink_faces_are_picked_by_position_when_some_are_missing(tmp_path, monkeypatch):
+    import numpy as np
+    from shorts.media import blinks
+
+    frames = np.zeros((40, 100, 200, 3), np.uint8)
+    monkeypatch.setattr(blinks, "_frames", lambda clip: (frames, "25"))
+
+    def face(x):
+        p = np.zeros((478, 2))
+        p[1] = (x, 50)
+        return p
+
+    one_right = [[face(150)] for _ in frames]  # only the person on the right was found
+    monkeypatch.setattr(blinks, "landmarks", lambda f, m: one_right)
+    seen = []
+    monkeypatch.setattr(blinks, "opening", lambda p: seen.append(1) or 0.3)
+    assert blinks.remove_blinks(tmp_path / "c.mp4", tmp_path / "m", faces=[0], people=2) == 0
+    assert not seen  # the left person wasn't found: the right one is left alone
+    assert blinks.remove_blinks(tmp_path / "c.mp4", tmp_path / "m", faces=[1], people=2) == 0
+    assert seen  # the right one is checked

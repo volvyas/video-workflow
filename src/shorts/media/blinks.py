@@ -162,13 +162,18 @@ def remove_blinks(clip: Path, model: Path, faces: list[int] | None = None, out: 
     count = max(set(found), key=found.count) if found else 0  # the usual number of faces in the clip
     if not count:
         return 0
-    if faces is not None and people and count != people:
-        log.warning("%s: %d faces found, %d expected: blinks left alone", clip.name, count, people)
-        return 0
+    picked = range(count)
+    if faces is not None:  # the k-th of `people` people stands in the k-th part of the frame (left to right)
+        w = frames.shape[2]
+        steady = next(x for x in lms if len(x) == count)
+        n = people or count
+        slot = [k if count == n else min(n - 1, int(p[1, 0] / w * n)) for k, p in enumerate(steady)]
+        picked = [k for k in range(count) if slot[k] in faces]
+        if count != n:
+            log.info("%s: %d of %d faces found; fixing face(s) %s by position", clip.name, count, n,
+                     [k + 1 for k in picked])
     removed = 0
-    for face in (faces if faces is not None else range(count)):
-        if face >= count:
-            continue
+    for face in picked:
         op = np.array([opening(x[face]) if len(x) == count else np.nan for x in lms])
         for a, b in find_blinks(op):
             if _patch(frames, lms, face, a, b):
