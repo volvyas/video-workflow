@@ -792,7 +792,9 @@ def _continue_from(run: Run, i: int) -> bool:
         with Image.open(key) as im:
             size = f",scale={im.width}:{im.height}:flags=lanczos"
         _keep_old_keyframe(run, i)
-    ffmpeg.run(["-sseof", "-0.08", "-i", prev, "-frames:v", "1", "-vf", f"format=rgb24{size}", "-update", "1", key])
+    cut = end_cut(prev)  # never continue from a picture LTX cut to (shot 3 became another woman, 2026-11-23)
+    at = ["-ss", f"{max(0.0, cut[0] - 0.12):.3f}"] if cut else ["-sseof", "-0.08"]
+    ffmpeg.run([*at, "-i", prev, "-frames:v", "1", "-vf", f"format=rgb24{size}", "-update", "1", key])
     log.info("[%s] shot %d starts from the last frame of shot %d", run.id, i + 1, i)
     return True
 
@@ -827,7 +829,7 @@ def _animate_clean(ctx: Context, run: Run, p, i: int, out: Path, **kw) -> int:
             if fades_out(take):
                 log.warning("[%s] shot %d take %d fades to black", run.id, i + 1, attempt + 1)
                 n += 1
-            cut = find_cuts(take, 2)
+            cut = hard_cut(take)
             if cut:  # LTX cut to another picture by itself (the lake's shots 2 and 6 ended on a new place)
                 log.warning("[%s] shot %d take %d cuts to another picture at %.1f s", run.id, i + 1, attempt + 1,
                             cut[0])
@@ -847,7 +849,26 @@ def _animate_clean(ctx: Context, run: Run, p, i: int, out: Path, **kw) -> int:
     assert best is not None
     if best[2] != out:
         best[2].replace(out)
+    if getattr(p, "speaks", False) and (cut := end_cut(out)):  # every take cut away: end it just before the cut
+        # (a held last frame fills the slot) rather than show another picture (the lake's empty pier, 2026-11-23)
+        tmp = out.with_name(out.stem + "_trim" + out.suffix)
+        ffmpeg.run(["-i", out, "-t", f"{max(0.5, cut[0] - 0.08):.3f}", "-c:v", "libx264", "-preset", "veryfast",
+                    "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", tmp])
+        tmp.replace(out)
+        log.warning("[%s] shot %d: every take cut to another picture; ended at %.1f s", run.id, i + 1, cut[0])
     return best[0]
+
+
+def hard_cut(clip: Path) -> list[float] | None:
+    """Where a single-shot clip cuts to another picture by itself (LTX does it near the end too), or None."""
+    return find_cuts(clip, 2, min_gap=0.3) or None
+
+
+def end_cut(clip: Path) -> list[float] | None:
+    """A cut in the last part of a clip, where LTX drifts to another picture: the clip can end before it. (An
+    early 'cut' is more likely a fast move; cutting the clip there would lose the shot.)"""
+    cut = hard_cut(clip)
+    return cut if cut and cut[0] >= 0.6 * ffmpeg.duration(clip) else None
 
 
 def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dict[str, str]:

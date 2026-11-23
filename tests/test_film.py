@@ -723,14 +723,21 @@ def test_a_continuing_shot_starts_from_the_previous_clips_last_frame(tmp_path):
     os.utime(key, (1, 1))
     prev = run.scene_file("clips", 0, "mp4")
     prev.parent.mkdir(parents=True, exist_ok=True)
-    # 1 s of red then 1 s of white: the last frame is white
-    ffmpeg.run(["-f", "lavfi", "-i", "color=c=red:s=192x320:d=1", "-f", "lavfi", "-i", "color=c=white:s=192x320:d=1",
-                "-filter_complex", "[0:v][1:v]concat=n=2:v=1[v]", "-map", "[v]", "-pix_fmt", "yuv420p", prev])
+    # black slowly fading up to white (no cut): the last frame is white
+    ffmpeg.run(["-f", "lavfi", "-i", "color=c=white:s=192x320:d=2,fade=in:st=0:d=2", "-pix_fmt", "yuv420p", prev])
     assert film._continue_from(run, 1)
     with Image.open(key) as im:
         assert im.size == (96, 160) and im.convert("L").getpixel((48, 80)) > 200
     assert len(list((run.path / "images" / "candidates").glob("scene_02_*.png"))) == 1  # the old one is kept
     assert not film._continue_from(run, 1)  # up to date: nothing to do
+    # a clip that cuts to another picture (red, then a hard cut to white): continue from before the cut
+    prev.unlink()
+    ffmpeg.run(["-f", "lavfi", "-i", "color=c=red:s=192x320:d=2", "-f", "lavfi", "-i", "color=c=white:s=192x320:d=0.6",
+                "-filter_complex", "[0:v][1:v]concat=n=2:v=1[v]", "-map", "[v]", "-pix_fmt", "yuv420p", prev])
+    assert film._continue_from(run, 1)
+    with Image.open(key) as im:
+        r, g, b = im.convert("RGB").getpixel((48, 80))
+        assert r > 200 and g < 80
 
 
 def test_continues_needs_a_previous_shot_in_the_same_scene(tmp_path):
