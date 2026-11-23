@@ -249,6 +249,7 @@ function sceneCard(s, busy) {
     </div>
     <div class="body">
       ${s.candidates.length ? `<div class="cands">${s.candidates.slice().reverse().map(c => `<img src="${file(c)}" title="use this one" onclick="pick(${s.n}, '${esc(c.split("/").pop())}')" loading="lazy">`).join("")}</div>` : ""}
+      ${s.speaker ? `<div class="small" title="Type [name] at the start of the line to give it to someone else; a [name] later in the line splits the shot there (the rest is a new shot, same picture, no cut)">Speaks: <b>${esc(s.speaker)}</b>${s.on_screen ? " (on screen)" : " (voice-over)"} · tags: ${s.speakers.map(x => "[" + esc(x) + "]").join(" ")}</div>` : ""}
       <textarea class="narr" id="n-${s.n}" rows="3" title="what the voice says in this scene">${esc(s.narration)}</textarea>
       <button onclick="narration(${s.n})" ${busy ? "disabled" : ""} title="re-record this scene's voice, re-time captions and music">Save narration &amp; re-voice</button>
       ${s.audio ? `<audio src="${file(s.audio)}" controls preload="none"></audio>` : ""}

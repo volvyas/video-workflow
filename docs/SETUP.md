@@ -530,6 +530,13 @@ the storyboard's narration box or `script.json`) change it; they're never shown 
 
 Characters' lines are spoken by LTX, so marks there are only removed, not performed.
 
+**Speaker tags** (storyboard line box): each shot card shows who speaks it ("Speaks: operator (on screen)") and the
+tags you can use: `[narrator]` and the cast ids. A tag at the start gives the whole line to that speaker (on screen =
+LTX speaks it, otherwise a voice-over). A tag later in the line splits the shot there:
+`We have to send help! [narrator] But they needed help for themselves.` keeps the first sentence in this shot and
+makes the rest a new shot right after it, spoken by the narrator, that continues the same picture without a cut (its
+first frame is this clip's last frame). The tags themselves are removed from the line when saved.
+
 **Sound tags**: any other `[name]` in a line plays the sound `assets/sfx/tags/<name>.mp3` (or .wav,
 `FILM_TAG_SOUND_DIR`), starting at the word right after the tag and cut off (with a short fade) where the shot ends.
 A tag before the first word starts at the shot's first frame. Nobody speaks it, and it isn't shown. Each sound is

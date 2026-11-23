@@ -27,7 +27,7 @@ from pathlib import Path
 from shorts.context import Context
 from shorts.media import ffmpeg
 from shorts.media.speech import MARK, plain
-from shorts.models import FilmScript, Idea, Scene, Script
+from shorts.models import FilmScript, FilmShot, Idea, Scene, Script
 from shorts.prompts import render
 from shorts.providers.base import ProviderError
 from shorts.run import Run
@@ -458,6 +458,33 @@ def render_shot(ctx: Context, run: Run, film: FilmScript, i: int, out: Path, see
     gen = ctx.provider("image", ctx.app.film_image_provider)
     return gen.generate(prompt=prompt, negative=NEGATIVE, width=ctx.app.image_width, height=ctx.app.image_height,
                         seed=seed, out_path=out, refs=tuple(portrait(run, r) for r in refs))
+
+
+_TAG = re.compile(r"\[\s*([a-z][a-z0-9_-]*)\s*\]", re.IGNORECASE)
+
+
+def speaker_parts(film: FilmScript, text: str) -> list[tuple[str | None, str]]:
+    """A line typed with speaker tags, split at them: "We have to send help! [narrator] But they needed help..."
+    -> [(None, "We have to send help!"), ("narrator", "But they needed help...")]. A tag is "narrator" or a cast id;
+    None = the shot's speaker stays. Other [tags] (pauses, sounds) stay in the text."""
+    ids = {"narrator": "narrator", **{c.id.lower(): c.id for c in film.cast}}
+    parts: list[tuple[str | None, str]] = []
+    who, pos = None, 0
+    for m in _TAG.finditer(text):
+        if m.group(1).lower() in ids:
+            parts.append((who, text[pos:m.start()]))
+            who, pos = ids[m.group(1).lower()], m.end()
+    parts.append((who, text[pos:]))
+    return [(w, " ".join(t.split())) for w, t in parts if plain(t).strip()]
+
+
+def set_speaker(shot: FilmShot, speaker: str) -> None:
+    """Who says the shot's line: on screen = LTX speaks it (dialogue), else a voice-over."""
+    shot.speaker = speaker
+    if speaker in shot.characters:
+        shot.kind = "dialogue"
+    elif shot.kind == "dialogue":
+        shot.kind = "action"
 
 
 def set_shot_prompt(run: Run, i: int, prompt: str) -> None:

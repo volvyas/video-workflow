@@ -832,3 +832,27 @@ def test_a_sound_tag_plays_from_its_word_to_the_end_of_the_shot(tmp_path):
     assert abs(start + dur - (t.start + t.slot)) < 0.01  # cut off where the shot ends
     assert "[" not in " ".join(w.word for w in run.words())  # never spoken or captioned
     assert run.final_video.exists()
+
+
+def test_speaker_tags_change_who_speaks_and_split_a_shot(tmp_path):
+    ctx = make_ctx(tmp_path, storyboard_approval="true", **FILM)
+    run = film.create(ctx, "a robot visits a diner")
+    pipeline.execute(ctx, [run])
+    f = film.load(run)
+    n, who = len(f.shots), f.cast[0].id
+    k = next(j for j, s in enumerate(f.shots) if s.speaker == who and s.kind == "dialogue")
+    assert film.speaker_parts(f, f"Go home. [pause 1] [NARRATOR] [beep] He never did.") == \
+        [(None, "Go home. [pause 1]"), ("narrator", "[beep] He never did.")]  # other tags stay in the text
+    storyboard.edit_narration(ctx, run, k, "We have to send help! [narrator] But they needed help themselves.")
+    f = film.load(run)
+    assert len(f.shots) == n + 1 and len(run.script().scenes) == n + 1 and len(run.timings()) == n + 1
+    a, b = f.shots[k], f.shots[k + 1]
+    assert (a.speaker, a.kind, a.line) == (who, "dialogue", "We have to send help!")
+    assert (b.speaker, b.kind, b.line) == ("narrator", "action", "But they needed help themselves.")
+    assert b.continues and b.characters == a.characters and b.image_prompt == a.image_prompt
+    assert run.script().scenes[k + 1].narration == "But they needed help themselves."
+    storyboard.edit_narration(ctx, run, k, f"[narrator] We have to send help!")  # the whole line to the narrator
+    f = film.load(run)
+    assert len(f.shots) == n + 1 and f.shots[k].speaker == "narrator" and f.shots[k].kind == "action"
+    assert f.shots[k].line == "We have to send help!"
+    assert storyboard.summary(run)["scenes"][k]["speaker"] == "narrator"

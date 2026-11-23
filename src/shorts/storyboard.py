@@ -138,25 +138,38 @@ def pick(run: Run, i: int, candidate_name: str) -> None:
 def edit_narration(ctx: Context, run: Run, i: int, text: str) -> None:
     """Change what scene i says: re-record only that scene, re-time captions, refit music, drop its clips.
 
+    Films: speaker tags in the text: "[narrator] ..." at the start gives the line to that speaker (a cast id or
+    narrator); a tag later in the line splits the shot there, the rest becoming a new shot that continues the
+    picture without a cut, spoken by the tagged speaker.
+
     The fact-check result is marked stale (re-check it with `recheck_facts`)."""
     from shorts import history
     from shorts.media import ffmpeg
     from shorts.stages import align, voice
     from shorts.stages.music import make_music, music_file
 
+    from shorts import film
+
     text = " ".join(text.split()).replace("`", "'")  # a backtick typed for an apostrophe ("I`m", "don`t")
+    parts: list = []
+    if film.is_film(run):  # speaker tags: "[narrator] ..." changes who speaks, one mid-line splits the shot
+        parts = film.speaker_parts(film.load(run), text)
+        text = parts[0][1] if parts else ""
     if not text:
         raise ValueError("narration can't be empty")
     script = run.script()
-    if script.scenes[i].narration.strip() == text:
+    new_speaker = parts[0][0] if parts else None
+    if script.scenes[i].narration.strip() == text and len(parts) < 2 and (
+            new_speaker is None or film.load(run).shots[i].speaker == new_speaker):
         return
     script.scenes[i].narration = text
     run.write_json("script.json", script)
-    from shorts import film
 
     if film.is_film(run):  # films: the line also lives in film.json (subtitles, what LTX speaks)
         f = film.load(run)
         f.shots[i].line = text
+        if new_speaker:
+            film.set_speaker(f.shots[i], new_speaker)
         run.write_json("film.json", f)
     voice.synthesize(ctx, run, only={i})
     align.align(ctx, run)
@@ -172,6 +185,13 @@ def edit_narration(ctx: Context, run: Run, i: int, text: str) -> None:
     rec.notes["stale"] = True
     run.save()
     _reset_after_approval(run)
+    for k, (who, rest) in enumerate(parts[1:]):  # the rest of the line: new shots, the same picture going on
+        shot = film.load(run).shots[i + k].model_copy(deep=True)
+        shot.line, shot.continues, shot.sting = rest, True, False
+        words = film.plain(rest).split()
+        shot.accent = words[-1].strip(".,!?;:…'\"").lower() if words else shot.accent
+        film.set_speaker(shot, who)
+        insert_shot(ctx, run, i + k, shot)
     try:
         history.upsert_from_run(ctx.app, run)
     except Exception as e:  # noqa: BLE001
@@ -218,7 +238,9 @@ def insert_shot(ctx: Context, run: Run, after: int, shot: Any) -> int:
     f = film.load(run)
     shot = FilmShot.model_validate(shot if isinstance(shot, dict) else shot.model_dump())
     _shift_shot_files(run, new)
+    cont = shot.continues
     film._clean(f.model_copy(update={"shots": [shot]}))  # repair only the new shot (the user's lines stay as written)
+    shot.continues = cont and f.shots[after].scene == shot.scene  # (alone in that copy it had nothing to continue)
     f.shots.insert(new, shot)
     run.write_json("film.json", f)
     script = run.script()  # only the new scene is added: the user's edits in the others stay as they are
@@ -474,6 +496,10 @@ def summary(run: Run) -> dict[str, Any]:
                       "search_warning": (r.get("search") or {}).get("warning", ""),
                       "search": r.get("search")}
     qa = run.stage("images").notes.get("qa", {})
+    from shorts import film as _film
+
+    f = _film.load(run) if _film.is_film(run) and (run.path / "film.json").exists() else None
+    speakers = ["narrator", *(c.id for c in f.cast)] if f else []
     scenes = []
     for i, sc in enumerate(script.scenes if script else []):
         img = _scene_image(run, i)
@@ -486,6 +512,9 @@ def summary(run: Run) -> dict[str, Any]:
             "candidates": [_rel(run, p) for p in candidates(run, i)],
             "audio": _rel(run, audio) if audio.exists() else None,
             "motion": motion_choice(run, i) or "ai", "qa": (qa.get(str(i + 1)) or [None])[-1],
+            "speaker": f.shots[i].speaker if f and i < len(f.shots) else None,
+            "on_screen": bool(f and i < len(f.shots) and f.shots[i].kind == "dialogue"),
+            "speakers": speakers,
         })
     music = music_file(run)
     return {
