@@ -26,12 +26,11 @@ re-rolled by the user with a quiet sound prompt, stings now land by their attack
 
 The user reviews and approves them on the storyboard. Don't approve yourself. Renders happen 2026-11-23.
 
-- **THE LAKE BENEATH** `runs/2026-11-22_205854_something-in-the-lake-a-1950s-fishing-town-where` (technicolor,
-  9 shots). Reworked with the user: shot 6 is now townspeople coming back out of the lake (premise "swimmers come back
-  different", not a monster); the swimmer has a "drowned man" portrait, no voice effect; new shot 3 (inserted with
-  `storyboard.insert_shot`): off-screen Old Fisherman (voice am_michael sample) says "Miss, you're wasting your time
-  here." while the reporter turns her head right; lines fixed for spelling and 1950s authenticity (the user asked
-  for this check on every film). Backups: `scratch/film/lake_backup/`.
+- **THE LAKE BENEATH** `runs/2026-11-22_205854_something-in-the-lake-a-1950s-fishing-town-where`: rendered
+  2026-11-23 (65.6 s, 10 shots, all lines verified by whisper), waiting for the user's verdict. Shots 3 and 6 are
+  `continues` shots (first frame = previous clip's last frame, seamless); shot 2 was trimmed to 6.88 s to meet shot
+  3; shot 6 is the fisherman answering the sheriff; shot 9 is a wake coming toward the camera. Backups:
+  `scratch/film/lake_backup2/`, `lake_backup3/`, `lake_render3/`.
 - **THE DEAD FREQUENCY** `runs/2026-11-22_211740_the-signal-a-radio-operator-at-a-remote-1950s-ar` and
   **THEY NEVER BLINK** `runs/20261122_the-new-neighbours-a-perfect-1950s-family-moves`: scripts **rewritten by hand**
   on 2026-11-22 evening (the LLM ones copied the instruction examples, had a reporter at an arctic station, a farmer
