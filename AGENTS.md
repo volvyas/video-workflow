@@ -56,6 +56,18 @@ source of truth for shots, cast, lines), `script.json` (per-scene view used by t
 - Keep backups before destructive edits to a finished run (`scratch/film/…`). Give the user full paths.
 - The user writes in English and is not a native speaker. Sometimes Ukrainian words come in. Answer in English.
 
+## When driven from Telegram (telegram-agent gateway, `claude -p`)
+
+The user may send tasks from Telegram through `~/IdeaProjects/telegram-agent` (project `video-workflow`): mostly
+fixing scripts/lines and re-rendering. There it runs without permission prompts: commands outside the gateway's
+allowlist (`projects.json`) are silently refused, so don't retry those. Use `uv run …` for everything Python/ffmpeg.
+- A task is stopped after 15 minutes. Start renders detached and return:
+  `setsid nohup uv run shorts resume runs/<run> > scratch/tg_<run-id>.log 2>&1 &`, then report the log path. In a
+  later task, read the log tail and say how far it got.
+- Replies go to Telegram: short, plain text, no AI-box address or personal details. The user can't see pictures
+  there, so describe what you checked (contact sheet, whisper transcript) in words.
+- `shorts approve <run>` only when the user's message explicitly says to approve/render that run. Never upload.
+
 ## The user's taste (films): see memory/`shorts-film-preferences` for detail
 
 Thriller tone, trailers that **tease**: characters carry it, the narrator only frames, no ending, the monster in
