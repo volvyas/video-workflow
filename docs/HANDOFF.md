@@ -61,7 +61,7 @@ Long-take test in `scratch/film/longtake/` (`compare_ABC.mp4`, `compare_sync.mp4
 generation (A); best synced take is `A3_3.mp4` (mannequins turn behind Walter while he faces the camera).
 New `-f legend` format (see SETUP "Legend format"). First remake: **URBAN LEGENDS: THE BLUE STREETCAR**
 `runs/20261124_the-blue-streetcar-an-urban-legend-1950s-if-a-bl/final.mp4` (41.2 s, 3 takes, 7 shots, all lines
-right by whisper, no slowed pieces). Script: `scratch/film/legend_streetcar.py`. First render (scene 2 went wrong:
+right by whisper, no slowed pieces). Script: `scratch/film/legend_streetcar.py`. The user liked the video but not the ending (Tom "came back"), so scene 3 was rewritten (`scratch/film/legend_streetcar_ending2.py`): a year later Jane boards to find her fiancé and no one ever saw either of them again (40.6 s; render 2 backed up in `scratch/film/legend_streetcar_render2/`). First render (scene 2 went wrong:
 Tom stepped off, a second Jane boarded) in `scratch/film/legend_streetcar_render1/`. Waiting for the user's review;
 then Row Thirteen, Halloran's and Route 9 as legends (keep them out of car interiors).
 
