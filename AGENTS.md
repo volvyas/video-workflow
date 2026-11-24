@@ -53,6 +53,9 @@ source of truth for shots, cast, lines), `script.json` (per-scene view used by t
 - **Look before reporting.** Tile keyframes/clips into a contact sheet (ffmpeg `xstack`/`tile`) and Read the image.
   Transcribe final audio with whisper. Measure motion/text with `shorts.media.textcheck`. The user notices continuity
   slips, stray text, wrong props, frozen shots.
+- **Comparing takes or methods: make one side-by-side video** (the user loves it). Scale each version to the same
+  size, label it with `drawtext`, pad short ones with `tpad=stop_mode=clone`, `hstack` them, keep one sound track, and
+  give the user that single file plus the separate versions. Example: `scratch/film/longtake/compare_ABC.mp4`.
 - Keep backups before destructive edits to a finished run (`scratch/film/…`). Give the user full paths.
 - The user writes in English and is not a native speaker. Sometimes Ukrainian words come in. Answer in English.
 
@@ -98,6 +101,11 @@ LTX-2.5 (`workflows/film_action_ltx25.json`, 576×1024 then 2× latent upscale, 
 - It blinks in every take, whatever the prompt says. Characters who "never blink" get the blinks removed afterwards
   (`media/blinks.py`, MediaPipe landmarks, `FILM_DEBLINK`). It needs a fairly large, front or three-quarter face: small
   side-on faces aren't found, so check those by eye. Words like "the camera close" in a shot make LTX push in.
+
+Long takes (the legend format, `take_prompt`/`_render_take`): one generation of up to 20 s keeps the place and
+the people best. Timed beats keep two things in sync (Walter speaks, then the mannequins turn behind him). A face
+that turns away comes back as a slightly different person. A person whose beat is done walks out of the frame
+unless told to keep doing something. Without times in the prompt, characters speak their lines too early.
 
 Keyframes (klein): every shot copies face/hair/**clothes** from the cast portrait. Fix props (badges, hats) in the
 **portrait/look**, not in the shot prompt (two sheriff stars came from the portrait). The style line `PRACTICAL` must

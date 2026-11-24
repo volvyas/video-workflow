@@ -118,6 +118,8 @@ def synthesize(ctx: Context, run: Run, only: set[int] | None = None) -> list[Sce
         else:
             dur = ffmpeg.duration(out)
         slot = max(dur + gap, min_slot)  # films: short lines still get a watchable shot
+        if is_film and (piece := film.take_slot(run, i)):  # a shot cut from a continuous take: its own length
+            slot = max(dur, piece)
         files.append(out)
         gaps.append(slot - dur)
         timings.append(SceneTiming(index=i, start=t, duration=dur, slot=slot))

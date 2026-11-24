@@ -22,6 +22,7 @@ import json
 import logging
 import math
 import re
+import shutil
 from pathlib import Path
 
 from shorts.context import Context
@@ -34,7 +35,11 @@ from shorts.run import Run
 
 log = logging.getLogger("shorts.film")
 
-FORMATS = ("trailer", "story", "dialogue")
+FORMATS = ("trailer", "story", "dialogue", "legend")
+# legend: "Urban Legends: <name>" shorts that tell the legend (the user, 2026-11-24: not trailers, no promo at the end).
+# Each scene is ONE continuous LTX take (up to TAKE_SECONDS) cut into its shots at the lines: the user picked one
+# 20 s generation over chained clips in the long-take test (scratch/film/longtake/compare_ABC.mp4).
+TAKE_SECONDS = 20.0
 LOOKS = ("technicolor", "black_and_white")
 WORDS_PER_SECOND = 2.6
 SHOT_SECONDS = 6.5  # long takes: LTX at 576x1024 renders 10 s clips in ~70 s
@@ -107,8 +112,8 @@ def _words(film: FilmScript) -> int:
 
 # share of the shot time that is spoken: trailers are short punchy lines over longer shots
 # thrillers: short tense lines over long takes, with silences (measured: the LLM writes ~65-90 words for 55 s)
-SPOKEN = {"trailer": 0.5, "story": 0.65, "dialogue": 0.75}
-MIN_CHARACTER_LINES = {"trailer": 4, "story": 1, "dialogue": 4}
+SPOKEN = {"trailer": 0.5, "story": 0.65, "dialogue": 0.75, "legend": 0.6}
+MIN_CHARACTER_LINES = {"trailer": 4, "story": 1, "dialogue": 4, "legend": 1}
 
 
 def word_range(fmt: str, seconds: int) -> tuple[int, int]:
@@ -164,7 +169,18 @@ def problems(film: FilmScript, seconds: int) -> list[str]:
         out.append("every shot's scene number must be one of the scenes in scenes[]")
     if _PROMO.search(film.tagline) or re.search(r"coming soon", film.tagline, re.IGNORECASE):
         out.append("the tagline must be a teaser line, not about theaters, seasons or coming soon")
-    if film.shots and not is_promo(film.shots[-1]):
+    if one_take(film):
+        if any(is_promo(s) for s in film.shots):
+            out.append("a legend has no promo line: end on the legend's last moment")
+        for group in scene_groups(film):
+            need = sum(line_seconds(film.shots[i]) for i in group)
+            if need > TAKE_SECONDS - 1:
+                out.append(f"scene {film.shots[group[0]].scene} needs about {need:.0f} s of lines; one scene is one "
+                           f"continuous take of at most {TAKE_SECONDS - 1:.0f} s: shorten its lines or move some to "
+                           "another scene")
+        if len({film.shots[g[0]].scene for g in scene_groups(film)}) != len(scene_groups(film)):
+            out.append("each scene's shots must be together, in one run (a scene is one continuous take)")
+    elif film.shots and not is_promo(film.shots[-1]):
         out.append("the last shot must be the narrator's promo line, e.g. 'This winter... at a theater near you.'")
     if film.format == "trailer":  # the characters carry a trailer; the narrator only frames it
         told = [s for s in film.shots if s.speaker == "narrator" and not is_promo(s)]
@@ -181,6 +197,18 @@ def problems(film: FilmScript, seconds: int) -> list[str]:
 _WHEN = r"summer|winter|spring|fall|autumn|coming soon|soon|today|tonight|now"
 _PROMO = re.compile(rf"\b({_WHEN})\b.*\b(theat(er|re)s?|cinemas?|screens?)\b"
                     rf"|\b(theat(er|re)s?|cinemas?)\b.*\b({_WHEN})\b", re.IGNORECASE)
+
+
+def one_take(film: FilmScript) -> bool:
+    """Each scene is one continuous take, cut into its shots at the lines (the legend format)."""
+    return film.format == "legend"
+
+
+def line_seconds(shot) -> float:
+    """About how long a shot's line takes to say, with its pauses and a breath after it."""
+    pauses = sum(float(m) for m in re.findall(r"\[\s*pause\s+(\d+(?:\.\d+)?)\s*\]", shot.line, re.IGNORECASE))
+    n = len(plain(shot.line).split())
+    return n / 2.4 + pauses + (1.8 if shot.kind == "dialogue" else 0.8)
 
 
 def is_promo(shot) -> bool:
@@ -247,8 +275,12 @@ def write_script(ctx: Context, run: Run) -> FilmScript:
     if best is None or not best.shots:
         raise ProviderError("the film script has no shots")
     _clean(best)
-    add_promo(best, req.get("promo", ""))
-    best.shots[-1].line = req.get("promo") or promo_line()  # the user's promo, or the coming season
+    if one_take(best):  # a legend ends on its story, without a promo or a closing tagline
+        best.tagline = ""
+        best.shots = [s for s in best.shots if not is_promo(s)] or best.shots
+    else:
+        add_promo(best, req.get("promo", ""))
+        best.shots[-1].line = req.get("promo") or promo_line()  # the user's promo, or the coming season
     if _PROMO.search(best.tagline) or re.search(r"coming soon", best.tagline, re.IGNORECASE):
         best.tagline = ""  # the promo cards say it; the same words twice on the closing image
     run.write_json("film.json", best)
@@ -264,7 +296,7 @@ def _clean(film: FilmScript) -> None:
     film.cast = [c for c in film.cast if c.id != "narrator" and c.voice != "narrator"]
     ids = {c.id for c in film.cast}
     for k, s in enumerate(film.shots):
-        if s.continues and (k == 0 or film.shots[k - 1].scene != s.scene):
+        if s.continues and (k == 0 or film.shots[k - 1].scene != s.scene or one_take(film)):
             s.continues = False  # nothing to continue from
         s.characters = [c for c in dict.fromkeys(s.characters) if c in ids][:2]
         if s.speaker not in ids:
@@ -498,9 +530,17 @@ def set_shot_prompt(run: Run, i: int, prompt: str) -> None:
 def make_shots(ctx: Context, run: Run, only: set[int] | None = None) -> None:
     film = load(run)
     run.sub("images").mkdir(parents=True, exist_ok=True)
+    firsts = {g[0]: g for g in scene_groups(film)} if one_take(film) else {}
+    later = {i: g[0] for g in firsts.values() for i in g[1:]}
     for i in range(len(film.shots)):
         out = run.scene_file("images", i, "png")
         if out.exists() and not (only and i in only):
+            continue
+        if i in later:  # a continuous take starts from its scene's first keyframe; this shot's picture is the
+            # take's frame where it starts, made with the take (until then: the scene's keyframe)
+            first = run.scene_file("images", later[i], "png")
+            if first.exists():
+                shutil.copyfile(first, out)
             continue
         render_shot(ctx, run, film, i, out, run.manifest.seed + i)
     ctx.provider("image", ctx.app.film_image_provider).unload()
@@ -791,6 +831,177 @@ def split_clip(clip: Path, cuts: list[float], outs: list[Path]) -> None:
                     "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", out])
 
 
+def _beat(film: FilmScript, i: int) -> str:
+    """One shot of a continuous take as a beat: its action, or the character saying the line (quoted) and then
+    the action."""
+    s = film.shots[i]
+    action = _FADE.sub("", _FADES_AWAY.sub("recedes into the distance", s.action)).strip(" ,.")
+    for c in film.cast:
+        action = re.sub(rf"\b(?:[Tt]he )?{re.escape(c.id.upper())}(?:'s)?\b",
+                        lambda m, c=c: _who(film, c.id, s) + ("'s" if m.group(0).endswith("'s") else ""), action)
+    if s.kind != "dialogue":
+        return action
+    who = _who(film, s.speaker, s)
+    voice = VOICE_DESC.get(next((c.voice for c in film.cast if c.id == s.speaker), ""), "")
+    others = [w for c in s.characters if c != s.speaker and (w := _who(film, c, s)) != who]
+    quiet = "".join(f" {w[0].upper() + w[1:]} only listens, mouth closed." for w in others)
+    from shorts.media.speech import TONES, pieces
+
+    tone = next((TONES[x.tone] for x in pieces(s.line, 0.0, 0.0) if x.tone in TONES), "")
+    said = f'{who[0].upper() + who[1:]} says {voice}{", " + tone if tone else ""}: ' \
+           f'"{plain(s.line).replace(chr(34), chr(39))}", lips moving with the words.{quiet}'
+    return f"{said} Then {action[0].lower() + action[1:]}" if action else said
+
+
+def take_prompt(film: FilmScript, shots: list[int], plan: list[float] | None = None) -> str:
+    """A scene as ONE continuous LTX take: the start image, the setting, then the shots' beats in order. Timed
+    beats kept two characters in sync in the long-take test (Walter speaks, then the mannequins turn behind him,
+    2026-11-24). `plan`: seconds per shot; the beats then get times, so a character doesn't speak over the
+    narrator's part (Jane spoke at 2.4 s of a take that opened with 6 s of narration, 2026-11-24)."""
+    first = shots[0]
+    setting = setting_of(film, first)
+    setting = setting[:1].upper() + setting[1:]
+    parts = [f"Use the provided start image as the first frame.{' ' + setting + '.' if setting else ''} One "
+             "continuous shot with no cuts; the people in the picture stay in the frame until the end, each one keeps "
+             "doing something (breathing, looking around, small gestures) when their part is done."]
+    # LTX walks a person out of the frame once their beat is over (Walter left before the mannequins turned
+    # behind him, 2 of 3 takes, 2026-11-24)
+    at = 0.0
+    for k, i in enumerate(shots):
+        beat = _beat(film, i).rstrip(". ")
+        end = at + (plan[k] if plan else 0.0)
+        if beat:
+            beat = beat[0].upper() + beat[1:]
+            if not plan:
+                parts.append(f"{'At first' if k == 0 else 'Then'}: {beat}.")
+            elif film.shots[i].kind == "dialogue":
+                parts.append(f"At {at:.0f} seconds: {beat}.")
+            else:
+                parts.append(f"From {at:.0f} to {end:.0f} seconds, nobody speaks: {beat}.")
+        at = end
+    sounds = list(dict.fromkeys(film.shots[i].sound.strip().rstrip(".") for i in shots if film.shots[i].sound.strip()))
+    if sounds:
+        parts.append(f"Sound: {', '.join(sounds)}.")
+    spoken = any(film.shots[i].kind == "dialogue" for i in shots)
+    parts.append("Only the quoted words are spoken; no one else speaks." if spoken else
+                 "No speech, no dialogue, no voices.")
+    return " ".join(p.replace("..", ".") for p in parts)
+
+
+def take_cuts(plan: list[float], total: float, spans: dict[int, tuple[float, float]],
+              min_piece: float = 1.0) -> list[float]:
+    """Where to cut a continuous take into its shots: at the planned lengths (scaled to the take), moved so that
+    each character line (spans: shot k -> (first word start, last word end) in the take) stays whole in its own
+    shot, with a breath before and after."""
+    n = len(plan)
+    scale = total / sum(plan)
+    bounds = [0.0]
+    for x in plan[:-1]:
+        bounds.append(bounds[-1] + x * scale)
+    bounds.append(total)
+    for k, (a, b) in sorted(spans.items()):
+        if k > 0:
+            bounds[k] = min(bounds[k], a - 0.2)
+        if k + 1 < n:
+            bounds[k + 1] = max(bounds[k + 1], b + 0.3)
+    for k in range(1, n):  # every shot keeps at least min_piece seconds
+        bounds[k] = min(max(bounds[k], bounds[k - 1] + min_piece), total - (n - k) * min_piece)
+    return bounds[1:-1]
+
+
+def _line_spans(ctx: Context, take: Path, film: FilmScript, shots: list[int]) -> dict[int, tuple[float, float]]:
+    """Where each character line is spoken in a take: k (position in shots) -> (start, end), from whisper."""
+    lines = [(k, plain(film.shots[i].line).split()) for k, i in enumerate(shots) if film.shots[i].kind == "dialogue"]
+    if not lines:
+        return {}
+    wav = take.with_name(take.stem + "_speech.wav")
+    ffmpeg.run(["-i", take, "-vn", "-ac", "1", "-ar", "16000", wav])
+    try:
+        words = ctx.aligner().align(wav, " ".join(w for _, ws in lines for w in ws))
+    except Exception as e:  # noqa: BLE001 - without timings the planned cuts stand
+        log.warning("take %s: no word timings (%s); cutting at the planned lengths", take.name, e)
+        return {}
+    finally:
+        wav.unlink(missing_ok=True)
+    out, at = {}, 0
+    for k, ws in lines:
+        got = words[at:at + len(ws)]
+        at += len(ws)
+        if got:
+            out[k] = (got[0].start, got[-1].end)
+    return out
+
+
+def _render_take(ctx: Context, run: Run, film: FilmScript, shots: list[int], timings, primary) -> None:
+    """A scene as one continuous take, cut into its shots at the lines; later shots' keyframes become the take's
+    frames where they start (the storyboard then shows what the shot really is)."""
+    lead = getattr(getattr(primary, "settings", None), "lead_in", 0.0) or 0.0
+    need = [timings[i].duration + 0.8 if film.shots[i].speaker == "narrator" else line_seconds(film.shots[i])
+            for i in shots]
+    room = TAKE_SECONDS - lead - 0.01
+    length = min(room, max(sum(need), sum(timings[i].slot for i in shots)))
+    raw = run.sub("clips", f"take_scene{film.shots[shots[0]].scene}.mp4")
+    log.info("[%s] scene %d as one take of %.1f s: shots %s", run.id, film.shots[shots[0]].scene, length,
+             [i + 1 for i in shots])
+    plan = [x * length / sum(need) for x in need]
+    seed = run.manifest.seed
+    best: tuple[float, Path, list[float]] | None = None
+    try:
+        for attempt in range(1 + max(0, ctx.app.film_take_retries)):
+            run.manifest.seed = seed + 7919 * attempt  # in memory only: another seed for the whole take
+            take = raw if attempt == 0 else raw.with_name(f"{raw.stem}_try{attempt}{raw.suffix}")
+            _animate_clean(ctx, run, primary, shots[0], take, camera=film.shots[shots[0]].camera,
+                           prompt=take_prompt(film, shots, plan), duration=length,
+                           speech=any(film.shots[i].kind == "dialogue" for i in shots))
+            total = ffmpeg.duration(take)
+            spans = _line_spans(ctx, take, film, shots)
+            cuts = take_cuts(need, total, spans)
+            pieces = [b - a for a, b in zip([0.0, *cuts], [*cuts, total])]
+            # a narrator piece shorter than its line would be slowed down to fit it: visible in a continuous take
+            short = sum(max(0.0, timings[i].duration + 0.3 - p) for i, p in zip(shots, pieces)
+                        if film.shots[i].speaker == "narrator")
+            log.info("[%s] take %d cut at %s s (lines at %s), narration short by %.1f s", run.id, attempt + 1,
+                     [round(c, 2) for c in cuts],
+                     {shots[k] + 1: (round(a, 2), round(b, 2)) for k, (a, b) in spans.items()}, short)
+            if best is None or short < best[0]:
+                if best is not None:
+                    best[1].unlink(missing_ok=True)
+                best = (short, take, cuts)
+            elif take != best[1]:
+                take.unlink(missing_ok=True)
+            if short < 0.5:
+                break
+    finally:
+        run.manifest.seed = seed
+    assert best is not None
+    if best[1] != raw:
+        best[1].replace(raw)
+    cuts = best[2]
+    outs = [run.scene_file("clips", i, "mp4") for i in shots]
+    split_clip(raw, cuts, outs)
+    key0 = run.scene_file("images", shots[0], "png")
+    size = ""
+    if key0.exists():
+        from PIL import Image
+
+        with Image.open(key0) as im:
+            size = f",scale={im.width}:{im.height}:flags=lanczos"
+    for i, clip in zip(shots[1:], outs[1:]):
+        key = run.scene_file("images", i, "png")
+        if key.exists():
+            _keep_old_keyframe(run, i)
+        ffmpeg.run(["-i", clip, "-frames:v", "1", "-vf", f"format=rgb24{size}", "-update", "1", key])
+
+
+def take_slot(run: Run, i: int) -> float | None:
+    """A shot cut from a continuous take keeps its piece's length on the timeline (slowing or freezing it would
+    show at the cut); None for other shots or before the take exists."""
+    clip = run.scene_file("clips", i, "mp4")
+    if not clip.exists() or not (run.path / "film.json").exists() or not one_take(load(run)):
+        return None
+    return ffmpeg.duration(clip)
+
+
 def _render_scene(ctx: Context, run: Run, film: FilmScript, shots: list[int], timings, primary) -> bool:
     """One multishot generation for the whole scene, split back into its shots. False = do them one by one."""
     from shorts.stages.visuals import scene_file
@@ -959,6 +1170,24 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
     sound: dict[str, bool] = {}
     spoken: dict[str, bool] = {}
     text: dict[str, int] = dict(notes.get("text", {}))
+    if one_take(film):  # legends: every scene is one continuous take, cut into its shots
+        approve = run.stage("approve").notes.get("motion", {})
+        for group in scene_groups(film):
+            if all(scene_file(run, "clips", i) and not (only and i in only) for i in group):
+                continue
+            if any(approve.get(str(i + 1), "ai") != "ai" for i in group):
+                continue  # the user chose another motion for a shot: shot by shot below
+            for i in group:
+                if (old := scene_file(run, "clips", i)):
+                    old.unlink()
+            _render_take(ctx, run, film, group, timings, primary)
+            for i in group:
+                used[str(i + 1)] = f"{primary.describe()}+take"
+                talking = film.shots[i].kind == "dialogue"
+                sound[str(i + 1)] = not talking
+                if talking:
+                    speech_from_clip(ctx, run, i, run.scene_file("clips", i, "mp4"))
+                    spoken[str(i + 1)] = True
     if getattr(primary, "multishot", False):  # LTX-2.5: a whole scene in one generation, cut back into shots
         approve = run.stage("approve").notes.get("motion", {})
         for group in scene_groups(film):

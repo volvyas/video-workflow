@@ -23,6 +23,15 @@ FORMATS
   may speak 1-3 short lines.
 - dialogue: a scene told mainly through what the characters say to each other (narrator at most in the first
   shot); a twist in the last line.
+- legend: an "Urban Legends" short that TELLS a legend: the narrator tells it (the rule, what happened, the
+  chilling end) and the characters speak 1-3 short lines inside the scenes. Each scene is ONE continuous camera
+  take of at most 19 seconds (no cuts): its shots are beats of that take, in order, in one place, the people
+  staying in the frame. The scene's FIRST shot's image_prompt is the start of the take and shows everyone and
+  everything the take needs (where they stand, which way they face); later shots' actions only continue it
+  (someone turns, speaks, something moves behind them). Time beats so two things happen together ("while he
+  speaks, behind him the mannequins turn"). film_title is "URBAN LEGENDS: <THE LEGEND'S NAME>"; tagline is
+  empty; there is NO promo shot: the last shot is the legend's last moment. Avoid scenes inside cars (car
+  interiors, wipers and parking come out wrong).
 
 CAST
 - 1 to 3 characters (humans, aliens, monsters, robots). The narrator is NOT a cast member (shots use speaker
@@ -77,7 +86,7 @@ SHOTS
   key details (where it is, time of day, its state) in each image_prompt, since every shot is drawn separately.
 - Vary shot sizes (wide, medium, close-up). Keep the story easy to follow with no prior context.
 
-ENDING (every format): the LAST shot is the trailer promo, spoken by the narrator over a striking closing image:
+ENDING (every format except legend): the LAST shot is the trailer promo, spoken by the narrator over a striking closing image:
 "This summer... at a theater near you." / "Coming this winter to a theater near you!" (pick the season). It
 promotes the film, so it never continues the story.
 

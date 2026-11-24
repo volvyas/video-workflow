@@ -126,6 +126,10 @@ def arch_title(text: str, size: int, W: int, center_y: float, font_file=None, ma
 
     words = text.split()
     lines = [text]
+    if ":" in text.strip(":"):  # a series title, "URBAN LEGENDS: THE BLUE STREETCAR": the series on the arch, the
+        # name straight under it (the user's legend shorts, 2026-11-24)
+        lines = [x.strip() for x in text.split(":", 1)]
+        words = []
     # two lines (first arched, second straight) when one arch would have to shrink the letters much
     if len(words) > 1 and sum(measure(text, size)) > W * max_width * 0.92 / 0.85:
         best = min(range(1, len(words)), key=lambda k: abs(len(" ".join(words[:k])) - len(" ".join(words[k:]))))

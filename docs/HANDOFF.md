@@ -1,6 +1,6 @@
 # Handoff: where work stands
 
-Updated 2026-11-22. Update this file at the end of a working session. Facts that don't change belong in `AGENTS.md`.
+Updated 2026-11-24. Update this file at the end of a working session. Facts that don't change belong in `AGENTS.md`.
 
 ## Published
 
@@ -51,6 +51,19 @@ The user reviews and approves them on the storyboard. Don't approve yourself. Re
 New since this morning: `[pause N]` works in character lines; date-only film folders; backticks become apostrophes in
 narration edits; script LLM told shots' scene = the place shown, and not to copy the example lines (`problems()`
 flags copies).
+
+## New 2026-11-24: legend format (one continuous take per scene)
+
+The user's review of the four legends: they were meant as **"Urban Legends: <Name>" story shorts, not trailers** (no
+promo, no closing tagline). Car shots were bad (Row Thirteen's cars parked facing away from the screen, Route 9's
+wipers/interiors, the Streetcar). Dead Frequency is OK in general; the user is regenerating its old narrations.
+Long-take test in `scratch/film/longtake/` (`compare_ABC.mp4`, `compare_sync.mp4`): the user picked one 20 s
+generation (A); best synced take is `A3_3.mp4` (mannequins turn behind Walter while he faces the camera).
+New `-f legend` format (see SETUP "Legend format"). First remake: **URBAN LEGENDS: THE BLUE STREETCAR**
+`runs/20261124_the-blue-streetcar-an-urban-legend-1950s-if-a-bl/final.mp4` (41.2 s, 3 takes, 7 shots, all lines
+right by whisper, no slowed pieces). Script: `scratch/film/legend_streetcar.py`. First render (scene 2 went wrong:
+Tom stepped off, a second Jane boarded) in `scratch/film/legend_streetcar_render1/`. Waiting for the user's review;
+then Row Thirteen, Halloran's and Route 9 as legends (keep them out of car interiors).
 
 ## Rendered 2026-11-24: four urban-legend trailers (waiting for the user's review)
 

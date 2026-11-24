@@ -105,6 +105,9 @@ class AppSettings(BaseModel):
     # dB of its loudest), not by its loudest moment: bwong-1 stays loud ~4 s, its peak is mid-way, so it started at
     # full volume 1.5 s before its shot (a "second scary sound" in the Mothman's shot 5, 2026-11-22). 0 = the peak
     film_text_retries: int = 2  # re-render a shot with burned-in subtitles this often (-1 = don't check)
+    # legends: render a scene's continuous take again (another seed) when a character speaks so early that the
+    # narrator's piece of the take is shorter than its line (it would be slowed down to fit, 2026-11-24)
+    film_take_retries: int = 2
     film_deblink: bool = True  # a character who never blinks (look or action says so) has the blinks removed from
     # the clip: LTX blinks whatever the prompt says (Mr. Grant, THEY NEVER BLINK, 2026-11-23)
     film_face_model: str = "models/face_landmarker.task"  # MediaPipe face landmarks (downloaded on first use)

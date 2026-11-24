@@ -487,6 +487,20 @@ Timing on the 5070 Ti: portrait ~9 s, shot keyframe 4-9 s, LTX shot ~70 s for a 
 before moving; lip-sync audio is delayed by the same amount so it stays in sync. Shots are long takes of
 5-9 s (`FILM_MIN_SHOT_SECONDS=5`), every one with LTX motion and its own sound.
 
+**Legend format (`-f legend`): one continuous take per scene.** "Urban Legends" shorts that tell a legend (not
+trailers): the opening title is `film_title` "URBAN LEGENDS: THE BLUE STREETCAR" (the part before the colon goes on
+the arch, the name straight under it), there is no promo shot and no closing tagline. Each scene is ONE LTX
+generation of up to 20 s (`TAKE_SECONDS` in `film.py`) started from the scene's first keyframe; its shots are the
+beats of that take. The prompt (`take_prompt`) gives the beats times ("From 0 to 6 seconds, nobody speaks: ...",
+"At 6 seconds: the woman says ..."), so characters don't speak over the narrator's part. Whisper finds each
+character line in the take and the take is cut into the shots around them (`take_cuts`); a shot cut from a take
+keeps its piece's length on the timeline. When a narrator's piece comes out shorter than its line, the take is
+rendered again with another seed (`FILM_TAKE_RETRIES=2`). Later shots' keyframes become the take's frames where they
+start. Long-take test (2026-11-24, `scratch/film/longtake/`): one 20 s generation beat chaining 7 s clips from the last
+frame (a stall at each join, faces changing) and chaining with 1-3 s of video context (seamless joins, but the same
+face changes when a person turns away); the user picked the single generation. LTX walks a person out of the frame
+once their beat is done, so every person is told to keep doing something until the end.
+
 **Scenes and multishot.** Scripts group shots into 2-3 scenes; each scene has one setting (place, time of day,
 lighting) that is written into every keyframe prompt of the scene, so the place and light match across cuts.
 With `MOTION_FILM_MULTISHOT=true` (for LTX-2.5, whose "native multishot" keeps characters, place, lighting and

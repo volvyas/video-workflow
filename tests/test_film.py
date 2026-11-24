@@ -856,3 +856,52 @@ def test_speaker_tags_change_who_speaks_and_split_a_shot(tmp_path):
     assert len(f.shots) == n + 1 and f.shots[k].speaker == "narrator" and f.shots[k].kind == "action"
     assert f.shots[k].line == "We have to send help!"
     assert storyboard.summary(run)["scenes"][k]["speaker"] == "narrator"
+
+
+def test_legend_scenes_are_one_take_each_with_no_promo(tmp_path):
+    ctx = make_ctx(tmp_path, motion_mock_speaks="true", film_voice_convert="false", **FILM)
+    run = film.create(ctx, "a blue streetcar that stops at midnight", "legend")
+    assert pipeline.execute(ctx, [run])[run.id] == "ok"
+    f = film.load(run)
+    assert f.format == "legend" and f.tagline == "" and not any(film.is_promo(s) for s in f.shots)
+    used = run.stage("motion").notes["providers"]
+    assert all(v.endswith("+take") for v in used.values()), used
+    timings = run.timings()
+    for g in film.scene_groups(f):  # each shot is its own piece of the take, at the piece's own length
+        for i in g:
+            piece = ffmpeg.duration(run.scene_file("clips", i, "mp4"))
+            assert piece > 0.5
+            assert timings[i].slot == pytest.approx(max(timings[i].duration, piece), abs=0.01)
+    assert run.final_video.exists()
+
+
+def test_take_cuts_keep_each_line_whole():
+    # planned 4 + 6 + 5 s over a 15 s take; the line of shot 2 is heard at 3.1-7.9 s
+    cuts = film.take_cuts([4, 6, 5], 15.0, {1: (3.1, 7.9)})
+    assert cuts == pytest.approx([2.9, 10.0])
+    # a line running to the end pushes the cut, but every shot keeps 1 s
+    assert film.take_cuts([4, 6, 5], 15.0, {1: (3.1, 14.5)}) == pytest.approx([2.9, 14.0])
+    assert film.take_cuts([5, 5], 20.0, {}) == pytest.approx([10.0])
+
+
+def test_legend_script_rules():
+    f = FilmScript.model_validate(json.loads(json.dumps(_legend())))
+    assert not [p for p in film.problems(f, 40) if "promo" in p or "take" in p]
+    p = film.take_prompt(f, [0, 1])
+    assert "no cuts" in p and p.index("At first: The man") < p.index("Then:") and "\"Never board it" in p
+    f.shots[1].line = " ".join(["word"] * 45)  # 19 s of talk in one scene: longer than one take
+    assert any("continuous take" in p for p in film.problems(f, 40))
+
+
+def _legend() -> dict:
+    shot = {"scene": 1, "speaker": "narrator", "line": "At midnight a blue streetcar stops here.", "characters": ["tom"],
+            "kind": "action", "image_prompt": "TOM waits at the stop", "action": "TOM looks up the street",
+            "sound": "rain", "camera": "zoom_in", "accent": "", "continues": False, "sting": False}
+    return {"title": "t", "description": "d", "tags": [], "format": "legend", "look": "technicolor",
+            "film_title": "URBAN LEGENDS: THE BLUE STREETCAR", "tagline": "",
+            "cast": [{"id": "tom", "name": "Tom", "look": "a young man", "voice": "man_young", "voice_effect": "none"}],
+            "scenes": [{"scene": 1, "setting": "a street corner at night"},
+                       {"scene": 2, "setting": "inside the streetcar"}],
+            "shots": [shot, {**shot, "speaker": "tom", "kind": "dialogue", "line": "Never board it, they say."},
+                      {**shot, "scene": 2, "line": "He boarded it anyway."}],
+            "music": {"tags": "horror", "bpm": 60, "key": "C minor"}}

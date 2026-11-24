@@ -51,7 +51,7 @@ class MusicSpec(BaseModel):
 
 
 # ---------------------------------------------------------------- films (shorts film)
-FilmFormat = Literal["trailer", "story", "dialogue"]
+FilmFormat = Literal["trailer", "story", "dialogue", "legend"]
 FilmLook = Literal["technicolor", "black_and_white"]
 ShotKind = Literal["dialogue", "action", "quiet"]
 VoiceType = Literal["man_deep", "man_young", "man_british", "woman", "woman_british", "child", "creature"]
