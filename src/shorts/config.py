@@ -71,6 +71,9 @@ class AppSettings(BaseModel):
     film_ellipsis_pause: float = 0.8  # after "..." (a trailer beat)
     # voice types that keep LTX's own voice (the conversion made women sound robotic, whatever the sample; 2026-11-22)
     film_keep_ltx_voice: str = "woman,woman_british"
+    # legends (one take per scene): every character keeps LTX's own voice; the user found the converted man's
+    # voice sounded generated next to LTX's (Blue Streetcar A/B, 2026-11-24)
+    film_take_ltx_voice: bool = True
     film_narrator_voice: str = "am_onyx"  # Kokoro preset for the narrator's sample (deep); "" = the default TTS voice
     film_narrator_effect: str = "announcer"  # deeper, warm, period bandwidth (none | announcer | radio)
     film_title_font: str = "Ultra"  # period title card (assets/fonts/Ultra-Regular.ttf)

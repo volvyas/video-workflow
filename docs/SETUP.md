@@ -499,7 +499,7 @@ rendered again with another seed (`FILM_TAKE_RETRIES=2`). Later shots' keyframes
 start. Long-take test (2026-11-24, `scratch/film/longtake/`): one 20 s generation beat chaining 7 s clips from the last
 frame (a stall at each join, faces changing) and chaining with 1-3 s of video context (seamless joins, but the same
 face changes when a person turns away); the user picked the single generation. LTX walks a person out of the frame
-once their beat is done, so every person is told to keep doing something until the end.
+once their beat is done, so every person is told to keep doing something until the end. Character lines keep LTX's own voice (`FILM_TAKE_LTX_VOICE=true`): the user found the converted voice sounded generated next to it (Blue Streetcar A/B). If one part of a take goes wrong (the streetcar wouldn't leave), keep the take and re-make only the end with its last 73 frames as video context (`scratch/film/legend_streetcar_depart.py`): the join doesn't show.
 
 **Scenes and multishot.** Scripts group shots into 2-3 scenes; each scene has one setting (place, time of day,
 lighting) that is written into every keyframe prompt of the scene, so the place and light match across cuts.
