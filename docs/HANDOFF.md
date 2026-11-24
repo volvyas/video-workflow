@@ -52,22 +52,21 @@ New since this morning: `[pause N]` works in character lines; date-only film fol
 narration edits; script LLM told shots' scene = the place shown, and not to copy the example lines (`problems()`
 flags copies).
 
-## New: four urban-legend trailers (at the approve gate, 2026-11-23)
+## Rendered 2026-11-24: four urban-legend trailers (waiting for the user's review)
 
-From the user's urban-legend ideas (`NEXT-IDEAS.md`). The LLM scripts had generic names, "No signs or text" in every
-picture prompt, glowing eyes and few two-shots, so all four were **rewritten by hand**
-(`scratch/film/rewrite_legends.py`; the LLM versions are in `scratch/film/legends_script1/`). Each has a two-shot, 60-63
-words, and passes `problems()`. Cast, voices, music and keyframes are done. Keyframes were checked on contact sheets,
-and bad ones were re-made (the old ones are candidates on the storyboard). **The user edits and approves them one by
-one.**
-- **ROW THIRTEEN** `runs/20261123_row-thirteen-…` (Bobby and Judy at a drive-in): shot 5 re-made (two Bobbys), the
-  figure behind him is fairly clear rather than a silhouette; shot 6 re-made (their car).
-- **THE WINDOW AT HALLORAN'S** `runs/20261123_the-window-at-hallorans-…` (Walter the window-dresser, Dottie): shot 6
-  (the reveal: a mannequin of Walter) re-made; it has a garbled store sign at the top edge.
-- **THE GIRL ON ROUTE 9** `runs/20261123_the-girl-on-route-9-…` (Harold, Mary, Mrs. Pruitt): shots 4, 5 and 7
-  re-made; shot 7 has no characters, so the far girl doesn't come out twice.
-- **THE BLUE STREETCAR** `runs/20261123_the-blue-streetcar-…` (Tom and Jane): shot 6 re-made (Jane was inside the
-  streetcar).
+Hand-written scripts (`scratch/film/rewrite_legends.py`, LLM versions in `scratch/film/legends_script1/`). The user
+started Row Thirteen; the other three were approved and rendered by Claude with the user's permission. Each final was
+checked: whisper transcript (every line right), contact sheet, length.
+- **ROW THIRTEEN** `runs/20261123_row-thirteen-…/final.mp4` (40.3 s). Shot 6 (empty car) barely moves in every take;
+  shot 3 pushes into the screen until it fills the frame.
+- **THE WINDOW AT HALLORAN'S** `runs/20261123_the-window-at-hallorans-…/final.mp4` (41.5 s). Shot 2 keyframe re-made
+  as a waist-up two-shot (full-body versions made Dottie tiny or lost her arms). In shot 5 Walter walks out past the
+  camera and the window holds on the mannequins (not a cut).
+- **THE BLUE STREETCAR** `runs/20261123_the-blue-streetcar-…/final.mp4` (40.4 s). Shots 4-6: every take cut to
+  another picture at ~3.7 s, so they're trimmed and slowed to 5 s (may look slow-motion).
+- **THE GIRL ON ROUTE 9** `runs/20261123_the-girl-on-route-9-…/final.mp4` (42.0 s). Shot 2 had a garbled burned-in
+  subtitle that `textcheck` missed (0 text frames reported); re-rendered with another seed (clean) and re-assembled.
+  The first render is in `scratch/film/route9_render1/`.
 
 **THE DEAD FREQUENCY** (2026-11-23 night): shots 2 and 3 swapped at the user's request (the countdown now comes right
 before Eddie's "Then who's counting?"; voice.wav and timings rebuilt from the swapped files; backup
