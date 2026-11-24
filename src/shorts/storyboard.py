@@ -322,7 +322,7 @@ def cast_shots(run: Run, cid: str) -> list[int]:
     """0-based shots that show the character (drawn from their portrait)."""
     from shorts import film
 
-    return [i for i, s in enumerate(film.load(run).shots) if cid in s.characters]
+    return [i for i, s in enumerate(film.load(run).shots) if cid in s.characters or cid in s.props]
 
 
 def _keep_portrait(run: Run, cid: str) -> None:
@@ -342,22 +342,24 @@ def edit_cast(ctx: Context, run: Run, cid: str, *, name: str | None = None, look
     from shorts.models import CastMember
 
     f = film.load(run)
-    c = next((m for m in f.cast if m.id == cid), None)
+    c = next((m for m in f.cast if m.id == cid), None) or next((p for p in f.props if p.id == cid), None)
     if c is None:
-        raise KeyError(f"no character {cid}")
+        raise KeyError(f"no character or prop {cid}")
+    is_prop = not isinstance(c, CastMember)
     named = name is not None and name.strip() and name.strip() != c.name
     if named:
         c.name = name.strip()
     looked = look is not None and look.strip() and " ".join(look.split()) != " ".join(c.look.split())
     if looked:
         c.look = look.strip()
-    voiced = voice is not None and voice and voice != c.voice
+    voiced = not is_prop and voice is not None and voice and voice != c.voice
     if voiced:
         c.voice = CastMember.model_validate({**c.model_dump(), "voice": voice}).voice
     run.write_json("film.json", f)
     if looked or new_portrait:
         tmp = run.sub("cast", "candidates", f"{cid}_new.png")
-        film.make_portrait(ctx, c, tmp, seed if seed is not None else random.randint(0, 2**31 - 1))
+        make = film.make_prop if is_prop else film.make_portrait
+        make(ctx, c, tmp, seed if seed is not None else random.randint(0, 2**31 - 1))
         ctx.unload("image")
         _keep_portrait(run, cid)
         tmp.replace(film.portrait(run, cid))
@@ -385,6 +387,26 @@ def add_cast(ctx: Context, run: Run, *, name: str, look: str, voice: str, cid: s
     film.make_cast(ctx, run)
     _reset_after_approval(run)
     return cid
+
+
+def add_prop(ctx: Context, run: Run, *, name: str, look: str, pid: str | None = None) -> str:
+    """A new prop (its reference picture is made now); put it into shots by listing its id in their props and
+    naming it in CAPITALS in the shot prompt, then re-roll them."""
+    import re as _re
+
+    from shorts import film
+    from shorts.models import Prop
+
+    f = film.load(run)
+    pid = _re.sub(r"[^a-z0-9]+", "_", (pid or name).lower()).strip("_") or "prop"
+    base, k = pid, 2
+    while any(m.id == pid for m in [*f.cast, *f.props]) or pid == "narrator":
+        pid, k = f"{base}{k}", k + 1
+    f.props.append(Prop(id=pid, name=name.strip(), look=look.strip()))
+    run.write_json("film.json", f)
+    film.make_cast(ctx, run)
+    _reset_after_approval(run)
+    return pid
 
 
 def pick_portrait(run: Run, cid: str, candidate_name: str) -> None:
@@ -474,6 +496,13 @@ def _cast_summary(run: Run) -> list[dict]:
                     "portrait": _rel(run, p) if p.exists() else None, "mtime": p.stat().st_mtime if p.exists() else 0,
                     "candidates": [_rel(run, x) for x in cast_candidates(run, c.id)],
                     "shots": [i + 1 for i, s in enumerate(f.shots) if c.id in s.characters]})
+    for p in f.props:  # props: a reference picture and a look, no voice
+        pic = film.portrait(run, p.id)
+        out.append({"id": p.id, "name": p.name, "look": p.look, "prop": True, "voice": None, "voices": [],
+                    "portrait": _rel(run, pic) if pic.exists() else None,
+                    "mtime": pic.stat().st_mtime if pic.exists() else 0,
+                    "candidates": [_rel(run, x) for x in cast_candidates(run, p.id)],
+                    "shots": [i + 1 for i, s in enumerate(f.shots) if p.id in s.props]})
     return out
 
 

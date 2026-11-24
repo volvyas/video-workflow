@@ -905,3 +905,62 @@ def _legend() -> dict:
             "shots": [shot, {**shot, "speaker": "tom", "kind": "dialogue", "line": "Never board it, they say."},
                       {**shot, "scene": 2, "line": "He boarded it anyway."}],
             "music": {"tags": "horror", "bpm": 60, "key": "C minor"}}
+
+
+def _with_car() -> FilmScript:
+    d = _legend()
+    d["props"] = [{"id": "car_rear", "name": "car", "look": "a red 1957 sedan seen straight from behind"}]
+    d["shots"][0] = {**d["shots"][0], "characters": [], "props": ["car_rear"],
+                     "image_prompt": "Wide shot of the drive-in: CAR_REAR in the last row facing the screen",
+                     "action": "the fog drifts past CAR_REAR"}
+    return FilmScript.model_validate(d)
+
+
+def test_props_are_reference_pictures_in_the_keyframe_prompt():
+    f = _with_car()
+    prompt, refs = film.shot_prompt(f, 0)
+    assert refs == ["car_rear"]
+    assert "the car from image 1 in the last row" in prompt and "CAR_REAR" not in prompt
+    assert "Keep the car exactly as in its reference image" in prompt
+    assert "Keep each character's face" not in prompt  # no characters in this shot
+
+
+def test_prop_ids_become_plain_words_for_ltx():
+    f = _with_car()
+    assert "CAR_REAR" not in film.motion_prompt(f, 0) and "the car" in film.motion_prompt(f, 0)
+    assert "CAR_REAR" not in film.take_prompt(f, film.scene_groups(f)[0])
+
+
+def test_a_keyframe_takes_at_most_two_references():
+    f = _with_car()
+    f.cast.append(f.cast[0].model_copy(update={"id": "judy", "name": "Judy"}))
+    f.shots[0].characters = ["tom", "judy"]
+    assert any("at most 2" in p for p in film.problems(f, 40))
+    film._clean(f)
+    assert f.shots[0].characters == ["tom", "judy"] and f.shots[0].props == []  # characters win
+    f.shots[1].props = ["boat"]
+    assert any("unknown props" in p for p in film.problems(f, 40))
+
+
+def test_make_cast_makes_the_prop_pictures(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    run = film.create(ctx, "a drive-in legend", "legend")
+    run.write_json("film.json", _with_car())
+    film.make_cast(ctx, run)
+    assert film.portrait(run, "car_rear").exists() and film.portrait(run, "tom").exists()
+    assert not film.voice_sample(run, "car_rear").exists()
+    assert storyboard.cast_shots(run, "car_rear") == [0]
+    cards = {c["id"]: c for c in storyboard._cast_summary(run)}
+    assert cards["car_rear"]["prop"] and cards["car_rear"]["shots"] == [1] and cards["car_rear"]["portrait"]
+
+
+def test_a_prop_gets_a_new_picture_from_the_cast_panel(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    run = film.create(ctx, "a drive-in legend", "legend")
+    run.write_json("film.json", _with_car())
+    film.make_cast(ctx, run)
+    storyboard.edit_cast(ctx, run, "car_rear", look="a white 1957 sedan seen straight from behind", voice="woman")
+    assert film.load(run).props[0].look.startswith("a white")
+    assert len(storyboard.cast_candidates(run, "car_rear")) == 1  # the old picture is kept as a candidate
+    pid = storyboard.add_prop(ctx, run, name="car", look="the same sedan seen from the front")
+    assert pid == "car" and film.portrait(run, "car").exists()

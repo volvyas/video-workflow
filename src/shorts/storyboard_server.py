@@ -196,6 +196,10 @@ class Storyboard:
                 return 200, {"ok": True}
             return 404, {"error": f"unknown scene action {action}"}
         if rest[:1] == ["cast"]:  # films: the characters (portrait, look, voice)
+            if rest[1:] == ["add_prop"]:
+                name, look = body["name"], body["look"]
+                return 202, submit("gpu", run.id, "add prop",
+                                   lambda: storyboard.add_prop(ctx, self.run(run.id), name=name, look=look))
             if rest[1:] == ["add"]:
                 name, look, voice = body["name"], body["look"], body.get("voice", "man_deep")
                 return 202, submit("gpu", run.id, "add character",

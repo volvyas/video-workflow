@@ -69,6 +69,16 @@ class CastMember(BaseModel):
                                       "beings, 'robot' for machines, 'radio' for a voice over a radio)")
 
 
+class Prop(BaseModel):
+    """An object that must look the same in every shot (a car, a ship): a reference picture is made from its look,
+    like a character's portrait, and the shots that list it are drawn from that picture (2026-11-25: the cars at
+    the drive-in kept changing and facing the wrong way)."""
+    id: str = Field(description="Short lowercase id used in shots, e.g. 'car_rear'")
+    name: str = Field(description="What it is in plain words, used in the prompts, e.g. 'car'")
+    look: str = Field(description="What the reference picture shows, including the side it is seen from, e.g. "
+                      "'a 1957 two-tone red and white Chevrolet sedan seen straight from behind'")
+
+
 class FilmScene(BaseModel):
     scene: int = Field(description="Scene number, 1-based")
     setting: str = Field(description="Where and when: the place, time of day and lighting, identical for every shot "
@@ -94,6 +104,8 @@ class FilmShot(BaseModel):
     continues: bool = Field(default=False, description="True only when this shot goes on from the previous one "
                             "without a cut (same place and moment, e.g. the listener's reply): its first frame is "
                             "the previous shot's last frame")
+    props: list[str] = Field(default_factory=list, description="Ids of props whose reference picture this shot is "
+                             "drawn from; characters + props at most 2")
     sting: bool = Field(default=False, description="True when this shot starts a scary moment (the threat appears, a shock, an attack): a low orchestral hit plays on its first frame. 2-4 shots per film, never the first or the promo shot")
 
 
@@ -109,6 +121,8 @@ class FilmScript(BaseModel):
                          "never about theaters, seasons or 'coming soon' (the narrator's promo says that)")
     cast: list[CastMember]
     scenes: list[FilmScene] = Field(default_factory=list, description="2-3 scenes, each in one place and time")
+    props: list[Prop] = Field(default_factory=list, description="Reference objects (hand-written scripts; may stay "
+                              "empty)")
     shots: list[FilmShot]
     music: MusicSpec
 

@@ -57,6 +57,8 @@ PORTRAIT = ("1950s science fiction film still, photorealistic, {look}, upper bod
 CREATURE_PORTRAIT = ("1950s science fiction film still, photorealistic, {look}, the whole body seen from the side in "
                      "its natural stance (an insect or animal low on its legs, body level), plain grey studio "
                      "backdrop, Technicolor color film, 35mm, fine film grain, soft studio key light")
+PROP_PICTURE = ("1950s film still, photorealistic, {look}, the whole object in the frame, plain grey studio backdrop, "
+                "Technicolor color film, 35mm, fine film grain, soft studio key light, no people")
 NEGATIVE = ("cartoon, illustration, painting, 3d render, cgi, anime, text, letters, watermark, deformed, "
             "extra fingers, bad anatomy, modern clothes")
 
@@ -137,6 +139,8 @@ def problems(film: FilmScript, seconds: int) -> list[str]:
     ids = {c.id for c in film.cast}
     if not film.cast:
         out.append("the cast is empty")
+    if (clash := ids & {p.id for p in film.props}):
+        out.append(f"props and characters share ids {sorted(clash)}")
     if "narrator" in ids or any(c.voice == "narrator" for c in film.cast):
         out.append("the narrator is not a cast member; remove it from the cast (use speaker 'narrator' in shots)")
     spoken = sum(1 for s in film.shots if s.speaker in ids and s.speaker != "narrator")
@@ -155,6 +159,12 @@ def problems(film: FilmScript, seconds: int) -> list[str]:
             out.append(f"shot {i}: characters {unknown} are not cast ids")
         if len(s.characters) > 2:
             out.append(f"shot {i}: {len(s.characters)} characters visible (max 2)")
+        props = {p.id for p in film.props}
+        if (bad := [p for p in s.props if p not in props]):
+            out.append(f"shot {i}: unknown props {bad}")
+        if len(s.characters) + len(s.props) > 2:
+            out.append(f"shot {i}: {len(s.characters)} characters + {len(s.props)} props; a keyframe takes at most 2 "
+                       "reference pictures")
         if s.kind == "dialogue" and s.speaker not in s.characters:
             out.append(f"shot {i}: a dialogue shot must show its speaker")
         copied = next((e for e in EXAMPLE_LINES if e in _line_words(s.line)), None)
@@ -163,8 +173,9 @@ def problems(film: FilmScript, seconds: int) -> list[str]:
         if len(plain(s.line).split()) > 18:
             out.append(f"shot {i}: line has {len(plain(s.line).split())} words (max 16)")
     known = {sc.scene for sc in film.scenes}
-    if not 2 <= len(film.scenes) <= 3:
-        out.append(f"write 2-3 scenes (each one place and time) in scenes[]; you wrote {len(film.scenes)}")
+    most = 4 if one_take(film) else 3  # legends: short scenes are fine (Row Thirteen: a 4 s title shot, 2026-11-25)
+    if not 2 <= len(film.scenes) <= most:
+        out.append(f"write 2-{most} scenes (each one place and time) in scenes[]; you wrote {len(film.scenes)}")
     elif any(s.scene not in known for s in film.shots):
         out.append("every shot's scene number must be one of the scenes in scenes[]")
     if _PROMO.search(film.tagline) or re.search(r"coming soon", film.tagline, re.IGNORECASE):
@@ -299,6 +310,7 @@ def _clean(film: FilmScript) -> None:
         if s.continues and (k == 0 or film.shots[k - 1].scene != s.scene or one_take(film)):
             s.continues = False  # nothing to continue from
         s.characters = [c for c in dict.fromkeys(s.characters) if c in ids][:2]
+        s.props = [p for p in dict.fromkeys(s.props) if p in {x.id for x in film.props}][:2 - len(s.characters)]
         if s.speaker not in ids:
             s.speaker = "narrator"
         # delivery marks: only the narrator's TTS performs them (LTX speaks characters' lines), and [emotion]
@@ -340,6 +352,11 @@ def make_cast(ctx: Context, run: Run) -> None:
         if not out.exists():
             log.info("[%s] cast: portrait of %s", run.id, c.id)
             make_portrait(ctx, c, out, run.manifest.seed + 100 + k)
+    for k, p in enumerate(film.props):
+        out = portrait(run, p.id)
+        if not out.exists():
+            log.info("[%s] cast: reference picture of prop %s", run.id, p.id)
+            make_prop(ctx, p, out, run.manifest.seed + 200 + k)
     ctx.unload("image")
     voices = _voice_map(ctx)
     narrator = voice_sample(run, "narrator")
@@ -364,6 +381,20 @@ def make_portrait(ctx: Context, c, out: Path, seed: int) -> Path:
     return ctx.image().generate(prompt=(CREATURE_PORTRAIT if _is_creature(c) else PORTRAIT).format(look=c.look),
                                 negative=NEGATIVE, width=ctx.app.film_portrait_width,
                                 height=ctx.app.film_portrait_height, seed=seed, out_path=out)
+
+
+def make_prop(ctx: Context, p, out: Path, seed: int) -> Path:
+    """A prop's reference picture (landscape: cars and ships are wide); shots that list the prop are drawn from it."""
+    return ctx.image().generate(prompt=PROP_PICTURE.format(look=p.look), negative=NEGATIVE,
+                                width=ctx.app.film_prop_width, height=ctx.app.film_prop_height, seed=seed,
+                                out_path=out)
+
+
+def prop_words(film: FilmScript, text: str) -> str:
+    """Prop ids written in capitals (CAR_REAR) -> 'the car' for the video prompts (LTX sees no reference)."""
+    for p in film.props:
+        text = re.sub(rf"\b(?:[Tt]he )?{re.escape(p.id.upper())}\b", f"the {p.name}", text)
+    return text
 
 
 def _kokoro_sample(ctx: Context, preset: str, text: str, out: Path) -> None:
@@ -463,7 +494,7 @@ _OPEN_MOUTH = re.compile(r",?\s*(?:with (?:the |her |his )?)?mouth (?:wide )?ope
 def shot_prompt(film: FilmScript, index: int) -> tuple[str, list[str]]:
     """The keyframe prompt with character ids replaced by 'the ... from image N', and the reference ids in order."""
     s = film.shots[index]
-    refs = list(s.characters)
+    refs = list(s.characters) + list(s.props)
     names = {c.id: c for c in film.cast}
     text = s.image_prompt
     for cid, c in names.items():
@@ -472,8 +503,13 @@ def shot_prompt(film: FilmScript, index: int) -> tuple[str, list[str]]:
             text = pat.sub(f"the character from image {refs.index(cid) + 1}", text)
         else:
             text = pat.sub(c.name, text)
+    for p in film.props:
+        pat = re.compile(rf"\b(?:the )?{re.escape(p.id)}\b", re.IGNORECASE)
+        text = pat.sub(f"the {p.name} from image {refs.index(p.id) + 1}" if p.id in refs else f"the {p.name}", text)
     keep = (" Keep each character's face, hair, body and clothes exactly as in their reference image."
-            if refs else "")
+            if s.characters else "")
+    keep += "".join(f" Keep the {p.name} exactly as in its reference image: the same model, shape, colors and "
+                    "details." for p in film.props if p.id in s.props)
     if s.kind == "dialogue":  # LTX falls back to the first frame's face after the line: never a frozen scream
         text = _OPEN_MOUTH.sub("", text)
         closed = "Every mouth is closed" if len(refs) > 1 else "The mouth is closed"
@@ -600,6 +636,7 @@ def motion_prompt(film: FilmScript, index: int) -> str:
         action = "The scene holds; subtle natural movement, a slow camera push-in"
     for c in film.cast:  # ids written in capitals (ALIEN, HERO) -> plain nouns (names get drawn as on-screen text)
         action = re.sub(rf"\b(?:[Tt]he )?{re.escape(c.id.upper())}\b", _noun(c), action)
+    action = prop_words(film, action)
     action = action[:1].upper() + action[1:]
     calm = " Subtle, natural movement only: breathing, blinking, small gestures, a slow camera move." \
         if s.kind == "quiet" else ""
@@ -663,6 +700,7 @@ def talk_prompt(film: FilmScript, index: int) -> str:
         scene = f"{scene.rstrip('. ')}. {setting}"
     for c in film.cast:
         scene = re.sub(rf"\b(?:the )?{re.escape(c.id.upper())}\b", _who(film, c.id, s), scene)
+    scene = prop_words(film, scene)
     speaker = _who(film, s.speaker, s)
     voice = VOICE_DESC.get(next((c.voice for c in film.cast if c.id == s.speaker), ""), "")
     line = plain(s.line).replace('"', "'")
@@ -690,6 +728,7 @@ def talk_prompt(film: FilmScript, index: int) -> str:
     for c in film.cast:
         after = re.sub(rf"\b(?:[Tt]he )?{re.escape(c.id.upper())}(?:'s)?\b",
                        lambda m: _who(film, c.id, s) + ("'s" if m.group(0).endswith("'s") else ""), after)
+    after = prop_words(film, after)
     # without something to do after the line, LTX snaps back to the first frame's expression and holds it
     then = (f" Right after the line: {after[0].lower() + after[1:]}, the face keeps reacting." if after else
             " After the line the face keeps reacting naturally.")
@@ -764,7 +803,7 @@ def speech_from_clip(ctx: Context, run: Run, i: int, clip: Path) -> float:
 def _plain(film: FilmScript, text: str) -> str:
     for c in film.cast:
         text = re.sub(rf"\b(?:the )?{re.escape(c.id.upper())}\b", _who(film, c.id), text)
-    return text.strip().rstrip(".")
+    return prop_words(film, text).strip().rstrip(".")
 
 
 def scene_prompt(film: FilmScript, shots: list[int]) -> str:
@@ -841,6 +880,7 @@ def _beat(film: FilmScript, i: int) -> str:
     for c in film.cast:
         action = re.sub(rf"\b(?:[Tt]he )?{re.escape(c.id.upper())}(?:'s)?\b",
                         lambda m, c=c: _who(film, c.id, s) + ("'s" if m.group(0).endswith("'s") else ""), action)
+    action = prop_words(film, action)
     if s.kind != "dialogue":
         return action
     who = _who(film, s.speaker, s)

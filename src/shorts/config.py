@@ -57,6 +57,9 @@ class AppSettings(BaseModel):
     film_motion_provider: str = "film_ltx"  # LTX with sound / lip sync; quiet shots use MOTION_SECONDARY
     film_portrait_width: int = 832
     film_portrait_height: int = 1216
+    # props (reference pictures of objects, e.g. the car): landscape, a car or ship is wide (2026-11-25)
+    film_prop_width: int = 1216
+    film_prop_height: int = 832
     film_min_shot_seconds: float = 5.0  # short lines are followed by silence up to this shot length
     film_clip_audio_db: float = -10.0  # LTX sound of action shots, relative to the voices (dB)
     film_grade: bool = True  # era look: B&W or Technicolor grade, grain, gate weave

@@ -239,7 +239,7 @@ function render() {
     <div class="small">Every shot with a character is drawn from their portrait (face, hair and clothes are copied from it,
       so fix things like badges or hats here, not in the shot prompt). Save with a changed look makes a new portrait;
       the old one stays as a candidate. Then re-roll the shots you want redrawn with it.</div>
-    <div class="scenes">${d.cast.map(castCard).join("")}${addCastCard(d.cast[0].voices)}</div>` : ""}
+    <div class="scenes">${d.cast.map(castCard).join("")}${addCastCard(d.cast[0].voices)}${addPropCard()}</div>` : ""}
     <h3 style="margin:28px 0 8px; font-size:22px">Scenes</h3>
     <div class="small">Re-roll makes a new image (the old one stays below as a candidate; click a candidate to use it).
       Edit the prompt first to re-roll with your wording. "Parallax" cuts the subject out and moves it over its background (falls back to Still without a clear subject). "Still" is a plain pan/zoom. Both skip the expensive AI motion.</div>
@@ -295,20 +295,30 @@ function castCard(c) {
   return `<div class="scene" id="cast-${esc(c.id)}">
     <div class="img" onclick="zoom('${c.portrait ? file(c.portrait, c.mtime) : ""}')">
       ${c.portrait ? `<img src="${file(c.portrait, c.mtime)}" alt="${esc(c.name)}" loading="lazy">` : ""}
-      <span class="num">${esc(c.id)}</span>${busy ? `<div class="busy">Generating…</div>` : ""}
+      <span class="num">${esc(c.id)}${c.prop ? " (prop)" : ""}</span>${busy ? `<div class="busy">Generating…</div>` : ""}
     </div>
     <div class="body">
       ${c.candidates.length ? `<div class="cands">${c.candidates.slice().reverse().map(x => `<img src="${file(x)}" title="use this portrait" onclick="pickPortrait('${esc(c.id)}', '${esc(x.split("/").pop())}')" loading="lazy">`).join("")}</div>` : ""}
-      <div class="row"><input id="cn-${esc(c.id)}" value="${esc(c.name)}" title="name">
-        <select id="cv-${esc(c.id)}" title="voice type">${c.voices.map(v => `<option ${v === c.voice ? "selected" : ""}>${v}</option>`).join("")}</select></div>
-      <textarea id="cl-${esc(c.id)}" rows="5" title="look: what the portrait shows">${esc(c.look)}</textarea>
+      <div class="row"><input id="cn-${esc(c.id)}" value="${esc(c.name)}" title="${c.prop ? "what it is, as the prompts call it" : "name"}">
+        ${c.prop ? "" : `<select id="cv-${esc(c.id)}" title="voice type">${c.voices.map(v => `<option ${v === c.voice ? "selected" : ""}>${v}</option>`).join("")}</select>`}</div>
+      <textarea id="cl-${esc(c.id)}" rows="5" title="${c.prop ? "look: what the reference picture shows, including the side it's seen from" : "look: what the portrait shows"}">${esc(c.look)}</textarea>
       <div class="row">
         <button onclick="saveCast('${esc(c.id)}')" ${busy ? "disabled" : ""} title="save; a changed look makes a new portrait">Save</button>
-        <button onclick="saveCast('${esc(c.id)}', true)" ${busy ? "disabled" : ""} title="another portrait from the same look">New portrait</button>
+        <button onclick="saveCast('${esc(c.id)}', true)" ${busy ? "disabled" : ""} title="another picture from the same look">${c.prop ? "New picture" : "New portrait"}</button>
       </div>
       ${c.shots.length ? `<div class="small">In shots: ${c.shots.map(n => `<label><input type="checkbox" class="cs-${esc(c.id)}" value="${n}" checked> ${n}</label>`).join(" ")}
         <button onclick="rerollCastShots('${esc(c.id)}')">Re-roll checked shots</button></div>` : `<div class="small">Not in any shot yet.</div>`}
     </div></div>`;
+}
+
+// props: objects that must look the same in every shot (the car): a reference picture like a portrait
+function addPropCard() {
+  return `<div class="scene"><div class="body">
+    <div class="small"><b>Add a prop</b> (an object drawn the same in every shot, e.g. the car seen from behind; then add its id to a shot's props and name it in CAPITALS in the shot prompt)</div>
+    <input id="pn" placeholder="what it is, e.g. car">
+    <textarea id="pl" rows="5" placeholder="look: model, colors, details, and the side it's seen from"></textarea>
+    <button onclick="addProp()" ${runBusy("add prop") ? "disabled" : ""}>${runBusy("add prop") ? "Generating…" : "Add prop"}</button>
+  </div></div>`;
 }
 
 function addCastCard(voices) {
@@ -321,7 +331,8 @@ function addCastCard(voices) {
   </div></div>`;
 }
 
-const saveCast = (id, again) => act(() => api(`${R()}/cast/${encodeURIComponent(id)}/edit`, {name: $("#cn-" + id).value, look: $("#cl-" + id).value, voice: $("#cv-" + id).value, new_portrait: !!again}), again ? `${id}: new portrait queued` : `${id}: saved`);
+const saveCast = (id, again) => act(() => api(`${R()}/cast/${encodeURIComponent(id)}/edit`, {name: $("#cn-" + id).value, look: $("#cl-" + id).value, voice: $("#cv-" + id) ? $("#cv-" + id).value : null, new_portrait: !!again}), again ? `${id}: new picture queued` : `${id}: saved`);
+const addProp = () => act(() => api(`${R()}/cast/add_prop`, {name: $("#pn").value, look: $("#pl").value}), "Prop queued");
 const pickPortrait = (id, c) => act(async () => { await api(`${R()}/cast/${encodeURIComponent(id)}/pick`, {candidate: c}); await openRun(cur); }, `${id}: portrait selected`);
 const rerollCastShots = id => act(() => api(`${R()}/cast/${encodeURIComponent(id)}/reroll_shots`, {shots: [...document.querySelectorAll(".cs-" + id)].filter(x => x.checked).map(x => +x.value)}), "Shots queued for re-roll");
 const addCast = () => act(() => api(`${R()}/cast/add`, {name: $("#an").value, look: $("#al").value, voice: $("#av").value}), "Character queued");

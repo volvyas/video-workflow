@@ -65,6 +65,14 @@ right by whisper, no slowed pieces). Script: `scratch/film/legend_streetcar.py`.
 Tom stepped off, a second Jane boarded) in `scratch/film/legend_streetcar_render1/`. Waiting for the user's review;
 then Row Thirteen, Halloran's and Route 9 as legends (keep them out of car interiors).
 
+## 2026-11-25: legends status
+
+- **Blue Streetcar** legend: accepted ("still not great but acceptable").
+- **Halloran's** legend `runs/20261124_the-window-at-hallorans-…` (the user renamed the final to "The window.mp4"): the user: "looks great", likes the natural movement. Scene 2 is A3_3 from the long-take test.
+- **Route 9** legend `runs/20261124_the-girl-on-route-9-…/final.mp4` (32.5 s): scene 2's Mrs. Pruitt came out as a 40-year-old in a blue suit (not in the keyframe, LTX invented her), scene 3 has two Harolds, the narrator says "rainy night". Offered: new scene 2 keyframe with her in the doorway, re-roll scene 3, re-record line 1. Not started (AI box off).
+- **Row Thirteen**: the legend version (`runs/20261124_row-thirteen-…`, no car) was rejected: a drive-in without a car makes no sense. Rewrite 2 approved by the user: `scratch/film/legend_row13_v2.py` (4 scenes: title from behind the car, windshield two-shot, behind the car with the screen changing, the empty car in the morning) with the new **props** (car seen from behind and from the front). Next with the AI box on: create the run (`--create`), run only the cast stage, show the user the two car pictures, then keyframes. Don't render before.
+- New: storyboard **Cleanup and archive** (run context menu): only the run's .mp4s and archive.zip stay.
+
 ## Rendered 2026-11-24: four urban-legend trailers (waiting for the user's review)
 
 Hand-written scripts (`scratch/film/rewrite_legends.py`, LLM versions in `scratch/film/legends_script1/`). The user
