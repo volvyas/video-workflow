@@ -1,11 +1,11 @@
 """Cleanup and archive a finished run (storyboard context menu, 2026-11-24).
 
-What stays as files: every .json (the run can be re-made from them), the chosen scene images (images/scene_NN.png),
-the cast portraits and voice samples (cast/<id>.png, cast/<id>_voice.wav: a re-render keeps the same faces and
-voices), every .mp4 directly in the run folder (final.mp4 or whatever the user renamed it to) and archive.zip.
-Deleted: all other sounds and videos (clips, takes, segments, voice tracks, music) and the image versions that
-weren't chosen (images/candidates/, cast/candidates/, try_*.png). Everything else (logs, captions, layers, ...) goes
-into archive.zip in the run folder and is removed."""
+Afterwards the run folder holds only its own .mp4 files (final.mp4 or whatever the user renamed it to) and
+archive.zip. Deleted: all other sounds and videos (clips, takes, segments, voice tracks, music) and the image versions
+that weren't chosen (images/candidates/, cast/candidates/, try_*.png). Everything else goes into archive.zip and is
+removed from the folder: every .json, the chosen scene images, the cast portraits and voice samples (unzipped, the
+run can be re-made with the same faces and voices), logs, captions, layers... Without manifest.json the run drops
+out of the storyboard list until it's unzipped."""
 
 from __future__ import annotations
 
@@ -26,14 +26,14 @@ def kind(rel: Path) -> str:
     top = len(parts) == 1
     if top and rel.name == ZIP:
         return "keep"
-    if ext == ".json":
-        return "keep"
     if top and ext == ".mp4":
         return "keep"
+    if ext == ".json":
+        return "zip"
     if len(parts) == 2 and parts[0] == "images" and re.fullmatch(r"scene_\d+\.png", parts[1]):
-        return "keep"
+        return "zip"
     if len(parts) == 2 and parts[0] == "cast" and (ext == ".png" or rel.name.endswith("_voice.wav")):
-        return "keep"
+        return "zip"
     if ext in SOUND or ext in VIDEO:
         return "delete"
     if parts[0] in ("images", "cast") and ext in IMAGE:  # versions that weren't chosen

@@ -144,8 +144,8 @@ function runMenu(ev, id) {
   m.style.left = Math.min(ev.clientX, innerWidth - m.offsetWidth - 8) + "px";
   m.style.top = Math.min(ev.clientY, innerHeight - m.offsetHeight - 8) + "px";
 }
-// "Cleanup and archive": deletes sounds, videos (except the run folder's own .mp4s) and unchosen images, keeps the
-// json, scene images, portraits and voice samples, zips the rest into archive.zip (src/shorts/archive.py)
+// "Cleanup and archive": deletes sounds, videos (except the run folder's own .mp4s) and unchosen images, moves
+// everything else (json, scene images, portraits, voice samples, logs) into archive.zip (src/shorts/archive.py)
 async function cleanupArchive(id) {
   const enc = encodeURIComponent(id);
   try {
@@ -153,13 +153,14 @@ async function cleanupArchive(id) {
     const vids = s.videos.length ? s.videos.join(", ") : "NONE (no video will be left!)";
     const msg = `Cleanup and archive ${id}?\n\n` +
       `Delete ${c.delete} files (${mb.delete} MB): sounds, clips, takes, music, unchosen images.\n` +
-      `Zip into archive.zip and remove ${c.zip} files (${mb.zip} MB): logs, captions, layers…\n` +
-      `Keep ${c.keep} files (${mb.keep} MB): json, scene images, portraits, voice samples.\n\n` +
-      `Videos kept: ${vids}\n\nThis can't be undone.`;
+      `Move into archive.zip ${c.zip} files (${mb.zip} MB): json, scene images, portraits, voice samples, logs…\n\n` +
+      `Left in the folder: ${vids} + archive.zip.\nThe run leaves this list (unzip archive.zip to bring it back).\n\n` +
+      `Deleting can't be undone.`;
     if (!confirm(msg)) return;
     await api(`run/${enc}/archive`, {});
     toast("Cleaned up and archived");
-    loadRuns(); if (cur === id) openRun(id);
+    if (cur === id) { cur = null; history.replaceState(null, "", "#"); }
+    loadRuns();
   } catch (e) { toast("Error: " + e.message); }
 }
 document.addEventListener("click", () => $("#ctx").style.display = "none");
