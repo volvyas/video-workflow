@@ -135,6 +135,7 @@ class Storyboard:
                 out.append({"id": r.id, "title": title, "topic": r.manifest.topic, "style": r.manifest.style_profile,
                             "state": storyboard.state(r), "created_at": r.manifest.created_at,
                             "thumb": "images/scene_01.png" if thumb.exists() else None,
+                            "archived": (r.path / "archive.zip").exists(),
                             "rendering": any(j["run"] == r.id and j["kind"] == "render" and
                                              j["status"] in ("queued", "running") for j in self.jobs.active())})
             except Exception as e:  # noqa: BLE001 - a broken run folder must not break the list
@@ -231,6 +232,14 @@ class Storyboard:
             else:
                 reveal(self.file(run.id, body.get("file") or "final.mp4"))
             return 200, {"ok": True}
+        if action == "archive":  # context menu "Cleanup and archive": {"dry": true} only reports what it would do
+            from shorts import archive
+
+            if body.get("dry"):
+                return 200, archive.summary(run.path)
+            if any(j["run"] == run.id and j["status"] in ("queued", "running") for j in self.jobs.active()):
+                return 409, {"error": "this run has jobs queued or running; wait for them to finish"}
+            return 200, archive.cleanup(run.path)
         if action == "recheck":
             return 202, submit("gpu", run.id, "recheck", lambda: storyboard.recheck_facts(ctx, self.run(run.id)))
         if action == "preview":

@@ -622,6 +622,8 @@ pan/zoom + voice + music + captions) on the laptop CPU. **Approve & render** run
 at a time, log in `runs/<run>/render.log`); **Reject** marks it rejected in the history with your note.
 Terminal equivalents: `shorts approve RUN`, `shorts reject RUN --note "..."`. Any edit after approval resets it.
 
+**Cleanup and archive** (right-click a run in the list): frees the disk once a film is finished. It first shows what it will do and asks. Deleted: every sound and video except the `.mp4` files directly in the run folder (`final.mp4` or whatever you renamed it to), plus the image versions you didn't pick (`images/candidates/`, `cast/candidates/`, `try_*.png`). Kept as files: every `.json`, the chosen `images/scene_NN.png`, the cast portraits and voice samples (`cast/<id>.png`, `cast/<id>_voice.wav`, so a re-make keeps the faces and voices). Everything else (logs, captions, parallax layers...) goes into `runs/<run>/archive.zip` and is removed; a second cleanup adds to the same zip. The run stays in the list with an *archived* badge. It can't run while the run has storyboard jobs. Re-rendering an archived run needs its voice, clips and music made again (`shorts resume RUN --force voice`).
+
 ## 9. YouTube upload
 
 **Current practice (2026-11-18): manual upload in YouTube Studio.** It takes about a minute per video, and API uploads

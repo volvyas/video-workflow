@@ -35,6 +35,7 @@
   .b-done { background: #123826; color: var(--ok); }
   .b-rejected, .b-failed { background: #3a1717; color: var(--bad); }
   .b-draft { background: var(--panel2); color: var(--muted); }
+  .b-archived { background: var(--panel2); color: var(--muted); font-style: italic; }
   main { padding: 18px 22px 60px; min-width: 0; }
   .head { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; justify-content: space-between; }
   .head h2 { margin: 0 0 6px; font-size: 30px; }
@@ -123,7 +124,7 @@ async function loadRuns() {
     const thumb = r.thumb ? `<img src="/files/${encodeURIComponent(r.id)}/${r.thumb}" alt="" loading="lazy">` : `<div class="ph"></div>`;
     return `<div class="run ${r.id === cur ? "sel" : ""}" onclick="openRun('${esc(r.id)}')" oncontextmenu="runMenu(event, '${esc(r.id)}')">${thumb}
       <div><div class="t">${esc(r.title)}</div><div class="s">${esc(r.topic)} · ${esc(r.style || "-")}</div>
-      <span class="badge b-${st}">${st}</span></div></div>`;
+      <span class="badge b-${st}">${st}</span>${r.archived ? ` <span class="badge b-archived">archived</span>` : ""}</div></div>`;
   }).join("") || `<div class="empty">No runs yet.</div>`;
 }
 
@@ -131,15 +132,35 @@ async function loadRuns() {
 function runMenu(ev, id) {
   ev.preventDefault();
   const m = $("#ctx"), enc = encodeURIComponent(id);
-  m.innerHTML = `<div data-a="open">Open in file explorer</div><div data-a="copy">Copy folder name</div>`;
+  m.innerHTML = `<div data-a="open">Open in file explorer</div><div data-a="copy">Copy folder name</div>
+    <div data-a="archive">Cleanup and archive…</div>`;
   m.onclick = e => {
     const a = e.target.dataset.a; m.style.display = "none";
     if (a === "open") act(() => api(`run/${enc}/reveal`, {folder: true}), "Opening the folder…");
+    if (a === "archive") cleanupArchive(id);
     if (a === "copy") navigator.clipboard.writeText("runs/" + id).then(() => toast("Copied: runs/" + id), e => toast("Error: " + e.message));
   };
   m.style.display = "block";
   m.style.left = Math.min(ev.clientX, innerWidth - m.offsetWidth - 8) + "px";
   m.style.top = Math.min(ev.clientY, innerHeight - m.offsetHeight - 8) + "px";
+}
+// "Cleanup and archive": deletes sounds, videos (except the run folder's own .mp4s) and unchosen images, keeps the
+// json, scene images, portraits and voice samples, zips the rest into archive.zip (src/shorts/archive.py)
+async function cleanupArchive(id) {
+  const enc = encodeURIComponent(id);
+  try {
+    const s = await api(`run/${enc}/archive`, {dry: true}), c = s.counts, mb = s.mb;
+    const vids = s.videos.length ? s.videos.join(", ") : "NONE (no video will be left!)";
+    const msg = `Cleanup and archive ${id}?\n\n` +
+      `Delete ${c.delete} files (${mb.delete} MB): sounds, clips, takes, music, unchosen images.\n` +
+      `Zip into archive.zip and remove ${c.zip} files (${mb.zip} MB): logs, captions, layers…\n` +
+      `Keep ${c.keep} files (${mb.keep} MB): json, scene images, portraits, voice samples.\n\n` +
+      `Videos kept: ${vids}\n\nThis can't be undone.`;
+    if (!confirm(msg)) return;
+    await api(`run/${enc}/archive`, {});
+    toast("Cleaned up and archived");
+    loadRuns(); if (cur === id) openRun(id);
+  } catch (e) { toast("Error: " + e.message); }
 }
 document.addEventListener("click", () => $("#ctx").style.display = "none");
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("#ctx").style.display = "none"; });
