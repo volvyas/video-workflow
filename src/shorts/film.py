@@ -316,7 +316,7 @@ def _clean(film: FilmScript) -> None:
         # delivery marks: only the narrator's TTS performs them (LTX speaks characters' lines), and [emotion]
         # sounded weird to the user (2026-11-22): the rest stay. In characters' lines LTX acts them out from the
         # video prompt, a [pause] as a silent beat between the sentences (the Mothman witness, 2026-11-22)
-        keep = ("pause", "loud", "soft", "slow", "joy", "fear")
+        keep = ("pause", "loud", "soft", "slow", "joy", "fear", "sad")
         s.line = re.sub(r"\s{2,}", " ", MARK.sub(lambda m: m.group(0) if m.group(1).lower() in keep else " ",
                                                  s.line)).strip()
         if s.kind == "dialogue" and s.speaker not in s.characters:

@@ -122,7 +122,7 @@ Audio (`src/shorts/media/assemble.py`, films):
 - The final loudness is one **fixed gain + limiter** (`FILM_STATIC_LOUDNESS`). The old single-pass `loudnorm` rode
   the volume and flattened every stomp and sting.
 - Narrator lines are recorded sentence by sentence with pauses. Delivery marks live in `src/shorts/media/speech.py`:
-  `[pause N] [loud] [soft] [slow] [joy] [fear] [emotion N]`. They're stripped from captions/alignment. In character
+  `[pause N] [loud] [soft] [slow] [joy] [fear] [sad] [emotion N]`. They're stripped from captions/alignment. In character
   lines they become LTX acting directions.
 - Every recorded line is transcribed **without** a text hint and re-recorded on mismatch (`FILM_LINE_CHECK`).
   Chatterbox once returned a cached mix of an older version of a line.

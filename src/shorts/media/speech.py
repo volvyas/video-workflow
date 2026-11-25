@@ -4,8 +4,9 @@
 
 - each sentence is spoken on its own, then joined with a pause: `sentence_pause` after . ! ?, `ellipsis_pause`
   after ... or …, or exactly what a [pause N] right after it says ([pause] alone = 0.8 s);
-- [loud], [soft], [slow], [joy], [fear] or [emotion N] change only the next sentence: louder and more intense,
-  calmer and quieter, slower, joyful (livelier, pitch slightly up), frightened (quieter, a trembling voice), or the
+- [loud], [soft], [slow], [joy], [fear], [sad] or [emotion N] change only the next sentence: louder and more
+  intense, calmer and quieter, slower, joyful (livelier, pitch slightly up), frightened (quieter, a trembling voice),
+  grieving (quiet and slow; in a character's line LTX is told: broken voice, holding back tears, no smile), or the
   TTS's emotion intensity set to N (Chatterbox "exaggeration": 0.25 flat, 0.5 normal, 1.0+ dramatic).
 - in characters' lines (LTX speaks them) the marks become acting directions in the video prompt (TONES).
 - any other [name] is a sound tag (films): the sound file `name` from FILM_TAG_SOUND_DIR starts playing at the word
@@ -20,8 +21,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-MARK = re.compile(r"\[\s*(pause|loud|soft|slow|emotion|joy|fear)(?:\s+(\d+(?:\.\d+)?))?\s*\]", re.IGNORECASE)
-SOUND = re.compile(r"\[\s*(?!(?:pause|loud|soft|slow|emotion|joy|fear)\b)([a-z][a-z0-9_-]*)(?:\s+(\d+(?:\.\d+)?))?\s*\]",
+MARK = re.compile(r"\[\s*(pause|loud|soft|slow|emotion|joy|fear|sad)(?:\s+(\d+(?:\.\d+)?))?\s*\]", re.IGNORECASE)
+SOUND = re.compile(r"\[\s*(?!(?:pause|loud|soft|slow|emotion|joy|fear|sad)\b)([a-z][a-z0-9_-]*)(?:\s+(\d+(?:\.\d+)?))?\s*\]",
                    re.IGNORECASE)
 _SENTENCE = re.compile(r"(?<=[.!?…])[\"')\]]*\s+")
 DEFAULT_PAUSE = 0.8
@@ -34,6 +35,7 @@ STYLES = {
     "slow": (0.0, {"cfg_weight": 0.25}, ""),
     "joy": (2.0, {"exaggeration": 0.7, "cfg_weight": 0.4}, "rubberband=pitch=1.04"),  # brighter, a smiling voice
     "fear": (-3.0, {"exaggeration": 0.45, "cfg_weight": 0.4}, "vibrato=f=6.5:d=0.18"),  # quieter, the voice trembles
+    "sad": (-3.0, {"exaggeration": 0.35, "cfg_weight": 0.3}, ""),  # quiet and slow, no effect (effects sounded fake)
 }
 # how LTX is asked to act a character's line with that mark (it speaks those lines itself)
 TONES = {
@@ -42,6 +44,8 @@ TONES = {
     "slow": "slowly, weighing every word",
     "joy": "joyfully, with a bright, smiling voice",
     "fear": "softly, in a trembling, frightened voice",
+    # a grieving mother smiled through "My Mary died on Route 9" without it (2026-11-25)
+    "sad": "quietly, in a broken, grieving voice, holding back tears, the face full of sorrow, no smile",
 }
 
 

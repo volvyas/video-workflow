@@ -43,3 +43,12 @@ def test_sound_tags_are_never_spoken_or_shown():
     assert speech.sound_tags(line) == [("statics-1", 0, 1.0), ("beep", 2, 0.5)]  # (name, words before it, volume)
     assert [p.text for p in speech.pieces(line)] == ["Ten...", "nine...", "eight..."]
     assert speech.sound_tags("[pause 1] [loud] Run!") == []  # delivery marks aren't sounds
+
+
+def test_sad_mark_is_a_tone_not_a_sound():
+    from shorts.media.speech import SOUND, TONES, pieces, plain
+
+    line = "[sad] My Mary died on Route 9. [pause 1] Coming home from the dance."
+    assert plain(line) == "My Mary died on Route 9. Coming home from the dance."
+    assert not SOUND.search(line.replace("[pause 1]", ""))
+    assert pieces(line, 0.3, 0.8)[0].tone == "sad" and "no smile" in TONES["sad"]

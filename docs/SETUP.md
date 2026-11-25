@@ -542,9 +542,12 @@ the storyboard's narration box or `script.json`) change it; they're never shown 
 
 - `[pause]` / `[pause 1.5]`: the silence after the sentence before it (0.8 s / exactly 1.5 s);
 - `[loud]`: the next sentence stronger and louder (Chatterbox exaggeration 0.85, +4 dB); `[soft]`: calmer and
-  quieter; `[slow]`: slower; `[emotion 0.9]`: Chatterbox exaggeration set directly (0.25 flat, 0.5 normal, 1+ wild).
+  quieter; `[slow]`: slower; `[sad]`: quiet and slow, grieving; `[emotion 0.9]`: Chatterbox exaggeration set
+  directly (0.25 flat, 0.5 normal, 1+ wild).
 
-Characters' lines are spoken by LTX, so marks there are only removed, not performed.
+Characters' lines are spoken by LTX: there the marks become acting directions in the video prompt (`TONES` in
+`speech.py`), e.g. `[sad]` = "in a broken, grieving voice, holding back tears, the face full of sorrow, no smile"
+(without it Mrs. Pruitt smiled while telling of her daughter's death). A mark covers only the next sentence.
 
 **Speaker tags** (storyboard line box): each shot card shows who speaks it ("Speaks: operator (on screen)") and the
 tags you can use: `[narrator]` and the cast ids. A tag at the start gives the whole line to that speaker (on screen =
