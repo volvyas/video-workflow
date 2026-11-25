@@ -111,6 +111,9 @@ Keyframes (klein): every shot copies face/hair/**clothes** from the cast portrai
 **portrait/look**, not in the shot prompt (two sheriff stars came from the portrait). The style line `PRACTICAL` must
 not name smoke/fire/suits: they then appear everywhere. Big camera moves reveal garbled signs.
 Objects that must stay the same (the car) are **props**: a reference picture per view (`props` in film.json, cast panel), named in CAPITALS in the shot prompt. At most 2 references per keyframe (characters + props). A drive-in without cars "makes no sense" (the user): keep the setting's key objects, fix them with props instead.
+Don't write "projector beam" (or any light beam) into settings or prompts: klein draws it as a searchlight from the
+sky and LTX keeps it. Never animate a thing the keyframe doesn't show ("the hanging speaker sways" with no speaker
+made one fly in from the sky). An empty scene's prompt must not mention people at all.
 
 Audio (`src/shorts/media/assemble.py`, films):
 - Voices: TTS lines are leveled to `FILM_LINE_LUFS`. The music ducks hard under the voice. Effects (stings + shot
