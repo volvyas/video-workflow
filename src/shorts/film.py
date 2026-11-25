@@ -903,9 +903,14 @@ def take_prompt(film: FilmScript, shots: list[int], plan: list[float] | None = N
     first = shots[0]
     setting = setting_of(film, first)
     setting = setting[:1].upper() + setting[1:]
+    # an empty scene must not mention people at all: "the people in the picture stay..." and even "nobody comes"
+    # made LTX walk men into Row Thirteen's empty morning lot (2026-11-25)
+    people = (" the people in the picture stay in the frame until the end, each one keeps doing something "
+              "(breathing, looking around, small gestures) when their part is done." if
+              any(film.shots[i].characters for i in shots) else
+              " the place stays as empty as in the first frame, only the things named below move.")
     parts = [f"Use the provided start image as the first frame.{' ' + setting + '.' if setting else ''} One "
-             "continuous shot with no cuts; the people in the picture stay in the frame until the end, each one keeps "
-             "doing something (breathing, looking around, small gestures) when their part is done."]
+             f"continuous shot with no cuts;{people}"]
     # LTX walks a person out of the frame once their beat is over (Walter left before the mannequins turned
     # behind him, 2 of 3 takes, 2026-11-24)
     at = 0.0

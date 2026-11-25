@@ -964,3 +964,12 @@ def test_a_prop_gets_a_new_picture_from_the_cast_panel(tmp_path):
     assert len(storyboard.cast_candidates(run, "car_rear")) == 1  # the old picture is kept as a candidate
     pid = storyboard.add_prop(ctx, run, name="car", look="the same sedan seen from the front")
     assert pid == "car" and film.portrait(run, "car").exists()
+
+
+def test_an_empty_take_never_mentions_people():
+    f = _with_car()
+    f.shots[0].line = "The lot was empty."
+    f.shots[2].characters, f.shots[2].props = [], ["car_rear"]  # scene 2: no characters
+    empty = film.take_prompt(f, film.scene_groups(f)[1])
+    assert "people" not in empty and "empty as in the first frame" in empty
+    assert "the people in the picture stay" in film.take_prompt(f, [1])  # tom is in shot 2
