@@ -65,7 +65,9 @@ def test_editing_after_approval_needs_a_new_approval(tmp_path):
     storyboard.approve(run)
     pipeline.execute(ctx, [run])
     storyboard.reroll(ctx, run, 1)
-    assert run.stage("approve").status == "pending" and not run.is_done("assemble")
+    assert not run.is_done("approve") and not run.is_done("assemble")
+    assert storyboard.state(run) == "waiting"  # back at the gate, not a draft
+    assert pipeline.execute(ctx, [run])[run.id].startswith("waiting")  # and resume still stops there
     assert not (run.path / "clips" / "scene_02.mp4").exists() and (run.path / "clips" / "scene_01.mp4").exists()
 
 

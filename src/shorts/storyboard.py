@@ -65,6 +65,11 @@ def _reset_after_approval(run: Run) -> None:
     # that stay, so it must survive the reset (else kept clips look unknown and lose their sound in the mix)
     kept = {k: run.stage("motion").notes[k] for k in ("providers", "sound") if k in run.stage("motion").notes}
     run.mark_pending(_AFTER_APPROVAL)
+    # everything before the gate is still done, so the run is back AT the gate: "waiting", not "draft" (a reroll on
+    # a run waiting for review showed it as DRAFT on the storyboard, 2026-11-27)
+    before = list(run.manifest.stages)[:list(run.manifest.stages).index("approve")]
+    if all(run.is_done(name) for name in before):
+        run.stage("approve").status = WAITING
     if motion:
         run.stage("approve").notes["motion"] = motion
     if kept:
