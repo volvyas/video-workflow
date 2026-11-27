@@ -1,8 +1,8 @@
 """Cleanup and archive a finished run (storyboard context menu, 2026-11-24).
 
-Afterwards the run folder holds only its own .mp4 files (final.mp4 or whatever the user renamed it to) and
-archive.zip. Deleted: all other sounds and videos (clips, takes, segments, voice tracks, music) and the image versions
-that weren't chosen (images/candidates/, cast/candidates/, try_*.png). Everything else goes into archive.zip and is
+Afterwards the run folder holds only its own .mp4 files (final.mp4 or whatever the user renamed it to), the
+Screenshot frames (<Title>-sample*.png) and archive.zip. Deleted: all other sounds and videos (clips, takes,
+segments, voice tracks, music) and the image versions that weren't chosen (images/candidates/, cast/candidates/, try_*.png). Everything else goes into archive.zip and is
 removed from the folder: every .json, the chosen scene images, the cast portraits and voice samples (unzipped, the
 run can be re-made with the same faces and voices), logs, captions, layers... Without manifest.json the run drops
 out of the storyboard list until it's unzipped."""
@@ -27,6 +27,8 @@ def kind(rel: Path) -> str:
     if top and rel.name == ZIP:
         return "keep"
     if top and ext == ".mp4":
+        return "keep"
+    if top and rel.name.endswith(".png") and "-sample" in rel.name:  # the user's Screenshot frames
         return "keep"
     if ext == ".json":
         return "zip"

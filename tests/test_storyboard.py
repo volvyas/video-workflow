@@ -220,3 +220,32 @@ def test_show_in_folder_and_download(tmp_path, monkeypatch):
         assert code == 403
     finally:
         httpd.shutdown()
+
+
+def test_screenshot_saves_a_full_size_frame(tmp_path):
+    import pytest
+    from PIL import Image
+
+    from shorts.storyboard_server import Storyboard
+
+    ctx = make_ctx(tmp_path, **FAST)
+    run = new_run(ctx)
+    pipeline.execute(ctx, [run])
+    assert storyboard.sample_name("The Girl on Route 9") == "The-Girl-on-Route-9-sample.png"
+    assert storyboard.sample_name("Halloran's Window!") == "Hallorans-Window-sample.png"
+    first = storyboard.screenshot(run, "final.mp4", 0.5)
+    assert first.parent == run.path and first.name.endswith("-sample.png")
+    import subprocess
+
+    from shorts.media.ffmpeg import ffmpeg_bin
+    probe = subprocess.run([ffmpeg_bin(), "-i", str(run.final_video)], capture_output=True, text=True).stderr
+    w, h = Image.open(first).size
+    assert f"{w}x{h}" in probe  # the video's own size, not the page's
+    assert storyboard.screenshot(run, "final.mp4", 1.0).name == first.name.replace("-sample.png", "-sample-2.png")
+    with pytest.raises(FileNotFoundError):
+        storyboard.screenshot(run, "../../x.mp4", 0)
+    with pytest.raises(ValueError):
+        storyboard.screenshot(run, "final.mp4", 9999)
+    sb = Storyboard(env_file=__import__("pathlib").Path(_env_file(tmp_path, **FAST)))
+    code, body = sb.handle("POST", ["run", run.id, "screenshot"], {"file": "final.mp4", "t": 0.2})
+    assert code == 200 and body["file"].endswith("-sample-3.png")

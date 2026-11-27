@@ -236,6 +236,9 @@ class Storyboard:
             else:
                 reveal(self.file(run.id, body.get("file") or "final.mp4"))
             return 200, {"ok": True}
+        if action == "screenshot":  # {"file": "final.mp4", "t": 12.34} -> <Title>-sample.png in the run folder
+            out = storyboard.screenshot(run, body.get("file") or "final.mp4", float(body.get("t", 0)))
+            return 200, {"ok": True, "file": out.name}
         if action == "archive":  # context menu "Cleanup and archive": {"dry": true} only reports what it would do
             from shorts import archive
 

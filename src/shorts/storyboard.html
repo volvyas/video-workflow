@@ -210,6 +210,7 @@ function render() {
     <div class="top">
       <div>${video ? `<video src="${video.src}" controls playsinline preload="metadata"></video><div class="small">${video.label}</div>
                    <div class="row" style="margin-top:8px">
+                     <button onclick="screenshot('${esc(video.rel)}')" title="save the frame you see (full size) as <Title>-sample.png in the run folder">Screenshot</button>
                      <button onclick="reveal('${esc(video.rel)}')" title="open the folder on this computer with the video selected">Show in folder</button>
                      <a href="${video.src}${video.src.includes("?") ? "&" : "?"}download=1" style="text-align:center"><button style="width:100%">Download</button></a>
                    </div>`
@@ -349,6 +350,13 @@ const motionPrompt = n => act(async () => { await api(`${R()}/scene/${n}/motion_
 const motion = (n, mode) => act(async () => { await api(`${R()}/scene/${n}/motion`, {mode}); await openRun(cur); });
 const music = () => act(() => api(`${R()}/music`, {tags: $("#mtags").value, bpm: +$("#mbpm").value, key: $("#mkey").value}), "Music queued");
 const reveal = rel => act(() => api(`${R()}/reveal`, {file: rel}), "Opening the folder…");
+async function screenshot(rel) {
+  const v = document.querySelector("#main video");
+  if (!v) return;
+  v.pause();
+  try { const r = await api(`${R()}/screenshot`, {file: rel, t: v.currentTime}); toast(`Saved ${r.file} (${v.currentTime.toFixed(2)} s)`); }
+  catch (e) { toast("Error: " + e.message, 6000); }
+}
 const preview = () => act(() => api(`${R()}/preview`, {}), "Preview queued");
 function approve() {
   if (!confirm("Approve this storyboard and render the final video (AI motion runs on the GPU box)?")) return;

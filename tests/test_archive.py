@@ -57,3 +57,11 @@ def test_second_cleanup_adds_to_the_archive(tmp_path):
         logs = [n for n in z.namelist() if n.startswith("render.log")]
         assert len(logs) == 2 and archive.summary(d)["archived"]
     assert sorted(p.name for p in d.iterdir()) == ["The window.mp4", "archive.zip", "final.mp4"]
+
+
+def test_screenshot_frames_are_kept():
+    from pathlib import Path
+
+    assert archive.kind(Path("The-Girl-on-Route-9-sample.png")) == "keep"
+    assert archive.kind(Path("The-Girl-on-Route-9-sample-2.png")) == "keep"
+    assert archive.kind(Path("images/scene_01-sample.png")) != "keep"

@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import logging
 import random
+import re
 import time
 from pathlib import Path
 from typing import Any
@@ -454,6 +455,35 @@ def regenerate_music(ctx: Context, run: Run, tags: str | None = None, bpm: int |
 
 
 # ---------------------------------------------------------------- animatic preview
+def sample_name(title: str) -> str:
+    """"The Girl on Route 9" -> "The-Girl-on-Route-9-sample.png" (the user's own naming: They-Came-From-The-Sand.mp4)."""
+    words = re.findall(r"[A-Za-z0-9]+", title.replace("'", "").replace("’", ""))
+    return "-".join(words or ["frame"]) + "-sample.png"
+
+
+def screenshot(run: Run, rel: str, t: float) -> Path:
+    """Save one frame of a run's video at full size (the user pauses the preview on the storyboard and clicks
+    Screenshot, 2026-11-27): <Title>-sample.png in the run folder, -2, -3... when that name is taken."""
+    import subprocess
+
+    from shorts.media.ffmpeg import ffmpeg_bin
+
+    video = (run.path / rel).resolve()
+    if run.path.resolve() not in video.parents or not video.is_file():
+        raise FileNotFoundError(rel)
+    title = run.script().title if (run.path / "script.json").exists() else run.id
+    out = run.path / sample_name(title)
+    k = 2
+    while out.exists():
+        out = run.path / sample_name(title).replace("-sample.png", f"-sample-{k}.png")
+        k += 1
+    subprocess.run([ffmpeg_bin(), "-y", "-loglevel", "error", "-ss", f"{max(0.0, float(t)):.3f}", "-i", str(video),
+                    "-frames:v", "1", "-update", "1", str(out)], check=True)
+    if not out.exists():  # past the end: ffmpeg writes nothing
+        raise ValueError(f"no frame at {t:.2f} s in {rel}")
+    return out
+
+
 def preview_path(run: Run) -> Path:
     return run.path / "preview" / "preview.mp4"
 
