@@ -99,6 +99,14 @@
 <div id="zoom" onclick="this.style.display='none'"><img alt=""></div>
 
 <script>
+// textareas grow to fit their text while focused (and while typing), back to their rows on blur
+function fitTextarea(el) {
+  el.style.height = "auto";
+  el.style.height = (el.scrollHeight + el.offsetHeight - el.clientHeight) + "px";
+}
+document.addEventListener("focusin", e => { if (e.target.tagName === "TEXTAREA") fitTextarea(e.target); });
+document.addEventListener("input", e => { if (e.target.tagName === "TEXTAREA" && e.target === document.activeElement) fitTextarea(e.target); });
+document.addEventListener("focusout", e => { if (e.target.tagName === "TEXTAREA") e.target.style.height = ""; });
 const KEYS = ["C major","C# major","D major","Eb major","E major","F major","F# major","G major","Ab major","A major","Bb major","B major",
   "C minor","C# minor","D minor","Eb minor","E minor","F minor","F# minor","G minor","Ab minor","A minor","Bb minor","B minor"];
 let runs = [], cur = null, data = null, jobs = [], lastJobState = {};
