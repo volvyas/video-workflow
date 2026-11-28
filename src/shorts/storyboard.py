@@ -78,6 +78,38 @@ def _reset_after_approval(run: Run) -> None:
 
 
 # ---------------------------------------------------------------- per-scene edits
+def take_shots(run: Run, i: int) -> list[int]:
+    """The 0-based shots made in one generation with shot i: its scene's take (legends), else just i."""
+    from shorts import film
+
+    if not film.is_film(run) or not (run.path / "film.json").exists():
+        return [i]
+    f = film.load(run)
+    if not film.one_take(f):
+        return [i]
+    return next((g for g in film.scene_groups(f) if i in g), [i])
+
+
+def regenerate_clip(ctx: Context, run: Run, i: int) -> list[int]:
+    """Make shot i's video clip again with another seed (the same seed, prompt and keyframe give the identical clip).
+    Legends: the shot's whole scene take is made again, so the other shots of that take change too. A clip made
+    after the final was built marks assemble pending: the final no longer matches the clips."""
+    from shorts import film
+
+    if not film.is_film(run):
+        raise ValueError("clips can be regenerated only for films")
+    seed = run.manifest.seed
+    run.manifest.seed = seed + random.randint(1, 999_999)  # in memory only: this generation's seed
+    try:
+        film.generate_motion(ctx, run, only={i})
+    finally:
+        run.manifest.seed = seed
+    if run.is_done("assemble"):
+        run.mark_pending(["assemble"])
+    run.save()
+    return take_shots(run, i)
+
+
 def _scene_image(run: Run, i: int) -> Path:
     return run.scene_file("images", i, "png")
 
@@ -541,6 +573,16 @@ def _cast_summary(run: Run) -> list[dict]:
     return out
 
 
+def _clip_summary(run: Run, i: int, f) -> dict[str, Any]:
+    """Films: the shot's generated video clip, and the shots made in the same take (they regenerate together)."""
+    if f is None:
+        return {"film": False}
+    clip = run.scene_file("clips", i, "mp4")
+    return {"film": True, "clip": _rel(run, clip) if clip.exists() else None,
+            "clip_mtime": clip.stat().st_mtime if clip.exists() else 0,
+            "take": [k + 1 for k in take_shots(run, i)]}
+
+
 def summary(run: Run) -> dict[str, Any]:
     from shorts.stages.music import music_file
 
@@ -579,6 +621,7 @@ def summary(run: Run) -> dict[str, Any]:
             "speaker": f.shots[i].speaker if f and i < len(f.shots) else None,
             "on_screen": bool(f and i < len(f.shots) and f.shots[i].kind == "dialogue"),
             "speakers": speakers,
+            **_clip_summary(run, i, f),
         })
     music = music_file(run)
     return {

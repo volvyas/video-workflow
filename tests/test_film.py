@@ -8,6 +8,7 @@ from shorts import film, pipeline, storyboard
 from shorts.comfy.klein import klein_edit_graph
 from shorts.media import ffmpeg
 from shorts.models import FilmScript
+from shorts.run import Run
 from test_pipeline_e2e import make_ctx
 
 FILM = dict(film_target_seconds=10, film_image_provider="mock", film_motion_provider="mock", motion_mock_audio="true",
@@ -856,6 +857,32 @@ def test_speaker_tags_change_who_speaks_and_split_a_shot(tmp_path):
     assert len(f.shots) == n + 1 and f.shots[k].speaker == "narrator" and f.shots[k].kind == "action"
     assert f.shots[k].line == "We have to send help!"
     assert storyboard.summary(run)["scenes"][k]["speaker"] == "narrator"
+
+
+def test_regenerate_clip_remakes_the_whole_take_with_a_new_seed(tmp_path, monkeypatch):
+    ctx = make_ctx(tmp_path, motion_mock_speaks="true", film_voice_convert="false", **FILM)
+    run = film.create(ctx, "a blue streetcar that stops at midnight", "legend")
+    assert pipeline.execute(ctx, [run])[run.id] == "ok"
+    f = film.load(run)
+    group = next(g for g in film.scene_groups(f) if len(g) > 1)
+    shot = group[-1]
+    scenes = storyboard.summary(run)["scenes"]
+    assert scenes[shot]["film"] and scenes[shot]["clip"] and scenes[shot]["take"] == [k + 1 for k in group]
+    seen = []
+    real = film.generate_motion
+
+    def spy(c, r, only=None):
+        seen.append((r.manifest.seed, only))
+        return real(c, r, only=only)
+
+    monkeypatch.setattr(film, "generate_motion", spy)
+    seed = run.manifest.seed
+    before = {k: run.scene_file("clips", k, "mp4").stat().st_mtime_ns for k in group}
+    assert storyboard.regenerate_clip(ctx, run, shot) == group
+    assert seen and seen[0][0] != seed and seen[0][1] == {shot}  # another seed for this generation only
+    assert Run.open(run.path).manifest.seed == seed
+    assert all(run.scene_file("clips", k, "mp4").stat().st_mtime_ns > before[k] for k in group)
+    assert not Run.open(run.path).is_done("assemble")  # the final no longer matches the clips
 
 
 def test_legend_scenes_are_one_take_each_with_no_promo(tmp_path):

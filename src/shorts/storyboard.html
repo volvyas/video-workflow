@@ -66,6 +66,8 @@
   .seg button { border: 0; border-radius: 0; padding: 8px 14px; }
   .seg button.on { background: var(--accent); color: #1b1b1b; font-weight: 600; }
   audio { width: 100%; height: 42px; }
+  .clip { display: flex; flex-direction: column; gap: 6px; }
+  .clip video { width: 100%; max-height: 360px; background: #000; border-radius: 8px; }
   .qa-ok { color: var(--ok); } .qa-bad { color: var(--bad); }
   #toast { position: fixed; bottom: 16px; right: 16px; background: var(--panel2); border: 1px solid var(--line); padding: 10px 14px; border-radius: 10px; display: none; max-width: 420px; z-index: 10; }
   #jobs { color: var(--muted); font-size: 15px; margin-top: 6px; min-height: 18px; }
@@ -280,6 +282,12 @@ function sceneCard(s, busy) {
     </div>
     <div class="body">
       ${s.candidates.length ? `<div class="cands">${s.candidates.slice().reverse().map(c => `<img src="${file(c)}" title="use this one" onclick="pick(${s.n}, '${esc(c.split("/").pop())}')" loading="lazy">`).join("")}</div>` : ""}
+      ${s.film ? `<div class="clip">
+        ${s.clip ? `<video src="${file(s.clip, s.clip_mtime)}" controls preload="none" playsinline></video>` : `<div class="small">No video clip yet: it's made at render.</div>`}
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <button style="flex:none" onclick="regenClip(${s.n})" ${busy ? "disabled" : ""} title="make this shot's video again with a new seed${s.take.length > 1 ? "; shots " + s.take.join(", ") + " are one take and change together" : ""}">${s.clip ? "Regenerate clip" : "Generate clip"}</button>
+          ${s.take.length > 1 ? `<span class="small">one take: shots ${s.take.join(", ")}</span>` : ""}
+        </div></div>` : ""}
       ${s.speaker ? `<div class="small" title="Type [name] at the start of the line to give it to someone else; a [name] later in the line splits the shot there (the rest is a new shot, same picture, no cut)">Speaks: <b>${esc(s.speaker)}</b>${s.on_screen ? " (on screen)" : " (voice-over)"} · tags: ${s.speakers.map(x => "[" + esc(x) + "]").join(" ")}</div>` : ""}
       <textarea class="narr" id="n-${s.n}" rows="3" title="what the voice says in this scene">${esc(s.narration)}</textarea>
       <button onclick="narration(${s.n})" ${busy ? "disabled" : ""} title="re-record this scene's voice, re-time captions and music">Save narration &amp; re-voice</button>
@@ -350,6 +358,7 @@ function zoom(src) { if (!src) return; const z = $("#zoom"); $("img", z).src = s
 
 async function act(fn, ok) { try { await fn(); if (ok) toast(ok); } catch (e) { toast("Error: " + e.message, 6000); } await refreshJobs(); }
 const R = () => "run/" + encodeURIComponent(cur);
+const regenClip = n => act(() => api(`${R()}/scene/${n}/clip`, {}), `Shot ${n}: new clip queued (a few minutes)`);
 const reroll = n => act(() => api(`${R()}/scene/${n}/reroll`, {prompt: $("#p-" + n).value}), `Scene ${n}: new image queued`);
 const narration = n => act(() => api(`${R()}/scene/${n}/narration`, {text: $("#n-" + n).value}), `Scene ${n}: re-recording the voice`);
 const recheck = () => act(() => api(`${R()}/recheck`, {}), "Fact-check queued");

@@ -194,6 +194,13 @@ class Storyboard:
             if action == "motion":
                 storyboard.set_motion(run, i, body["mode"])
                 return 200, {"ok": True}
+            if action == "clip":  # films: a new video clip for this shot (legends: its whole scene take)
+                def clip_job() -> None:
+                    storyboard.regenerate_clip(ctx, self.run(run.id), i)
+                    again = self.run(run.id)
+                    if again.is_done("approve") and not again.is_done("assemble"):
+                        self.render(again)  # the final was built from the old clip: build it again
+                return 202, submit("gpu", run.id, "clip", clip_job, scene=i + 1)
             return 404, {"error": f"unknown scene action {action}"}
         if rest[:1] == ["cast"]:  # films: the characters (portrait, look, voice)
             if rest[1:] == ["add_prop"]:
