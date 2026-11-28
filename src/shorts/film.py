@@ -905,9 +905,12 @@ def take_prompt(film: FilmScript, shots: list[int], plan: list[float] | None = N
     setting = setting[:1].upper() + setting[1:]
     # an empty scene must not mention people at all: "the people in the picture stay..." and even "nobody comes"
     # made LTX walk men into Row Thirteen's empty morning lot (2026-11-25)
+    # the count, said positively: Going Down's lobby got a woman in a grey suit walking in after Cole (2026-11-28)
+    who = {c for i in shots for c in film.shots[i].characters}
+    count = {1: "this one person", 2: "these two people", 3: "these three people"}.get(len(who), f"these {len(who)} people")
     people = (" the people in the picture stay in the frame until the end, each one keeps doing something "
-              "(breathing, looking around, small gestures) when their part is done." if
-              any(film.shots[i].characters for i in shots) else
+              f"(breathing, looking around, small gestures) when their part is done. The whole shot shows only "
+              f"{count}." if who else
               " the place stays as empty as in the first frame, only the things named below move.")
     parts = [f"Use the provided start image as the first frame.{' ' + setting + '.' if setting else ''} One "
              f"continuous shot with no cuts;{people}"]
