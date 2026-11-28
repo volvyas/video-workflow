@@ -18,6 +18,9 @@ _AUDIO_EXT = {".flac", ".wav", ".mp3", ".opus", ".ogg", ".m4a"}
 _EXTS = {"image": _IMAGE_EXT, "video": _VIDEO_EXT, "audio": _AUDIO_EXT}
 
 
+CONNECT_RETRIES = 8
+
+
 class ComfyError(RuntimeError):
     pass
 
@@ -28,12 +31,15 @@ class ComfyClient:
         self.timeout = timeout
         self.poll_interval = poll_interval
         self.client_id = uuid.uuid4().hex
-        self._http = httpx.Client(base_url=self.url, timeout=60)
+        # A refused/timed-out connect is retried with backoff (0, 0.5, 1 ... 32 s, ~1 min in all): on 2026-11-28 one
+        # render failed on a single refused connect while the AI box was up (the next run 4 s later worked). Only
+        # connects are retried, so a prompt ComfyUI already received is never queued twice.
+        self._http = httpx.Client(base_url=self.url, timeout=60, transport=httpx.HTTPTransport(retries=CONNECT_RETRIES))
 
     # ---------------------------------------------------------------- basics
     def ping(self) -> dict[str, Any]:
         try:
-            r = self._http.get("/system_stats")
+            r = httpx.get(f"{self.url}/system_stats", timeout=10)  # no retries: "is the box on?" answers fast
             r.raise_for_status()
             return r.json()
         except httpx.HTTPError as e:
