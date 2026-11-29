@@ -72,6 +72,34 @@ class MockLLM(LLMProvider):
                               scenes=[FilmScene(scene=1, setting="a desert road at night, moonlight"),
                                       FilmScene(scene=2, setting="a roadside diner at night, warm neon light")],
                               shots=shots, music=MusicSpec(tags="orchestral, theremin", bpm=90, key="D minor"))
+        if schema.__name__ == "MovieOutline":  # `shorts movie` step 1: 2 acts, 3 scenes of 10 s
+            m = re.search(r"about (\d+) seconds", system)
+            each = max(10, int(m.group(1)) // 3) if m else 10
+            cast = [CastMember(id="hero", name="Dr. Carter", look="a scientist in a lab coat", voice="man_deep",
+                               voice_effect="none"),
+                    CastMember(id="wife", name="Mary", look="a woman in a blue dress", voice="woman",
+                               voice_effect="none")]
+            return schema.model_validate({
+                "title": "Mock movie", "description": "A mock movie.", "tags": ["movie"],
+                "film_title": "THE MOCK", "tagline": "THE END", "look": "technicolor",
+                "style": "1966 color film, small-town thriller, 35mm", "aged": True,
+                "cast": [c.model_dump() for c in cast], "props": [],
+                "acts": [{"act": 1, "summary": "It begins.", "music": {"tags": "calm unease, strings", "bpm": 60,
+                                                                       "key": "A minor"}},
+                         {"act": 2, "summary": "It ends.", "music": {"tags": "dread, low brass", "bpm": 64,
+                                                                     "key": "D minor"}}],
+                "scenes": [{"scene": n, "act": 1 if n < 3 else 2, "setting": f"a river town street {n}, dusk",
+                            "summary": f"Scene {n} happens.", "seconds": each, "characters": ["hero", "wife"]}
+                           for n in (1, 2, 3)]})
+        if schema.__name__ == "MovieSceneShots":  # step 2: two takes, the second a silent beat
+            base = dict(characters=["hero", "wife"], image_prompt="HERO and WIFE on the porch", action="slow push-in",
+                        sound="crickets", camera="zoom_in", accent="")
+            return schema(shots=[
+                FilmShot(speaker="hero", line="Did you hear that, Mary?", kind="dialogue", seconds=4.0, new_take=True,
+                         **base),
+                FilmShot(speaker="wife", line="It came from the river.", kind="dialogue", seconds=3.0, **base),
+                FilmShot(speaker="narrator", line="", kind="quiet", seconds=3.0, new_take=True,
+                         **{**base, "characters": []}, sting=True)])
         if schema is SceneFixes:
             return SceneFixes(scenes=[SceneFix(scene=int(n), narration=f"Scene {n} now says something accurate instead.")
                                       for n in re.findall(r"^SCENE (\d+) TO FIX", prompt, re.M)])

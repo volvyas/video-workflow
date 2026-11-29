@@ -181,6 +181,38 @@ def film_cmd(
     _report(status, [run])
 
 
+@app.command("movie")
+def movie_cmd(
+    premise: Annotated[Optional[str], typer.Argument(help="What the film is about (any genre and era)")] = None,
+    minutes: Annotated[Optional[float], typer.Option("--minutes", "-m", help="Length (default MOVIE_MINUTES)")] = None,
+    look: Annotated[str, typer.Option("--look", "-l", help="technicolor | black_and_white | auto")] = "auto",
+    script: Annotated[Optional[Path], typer.Option("--script", help="A hand-written film.json instead of the LLM")] = None,
+    until: Annotated[Optional[str], typer.Option(help="Stop after this stage (e.g. script, cast, images)")] = None,
+):
+    """Make a 3-5 minute 16:9 film from LTX keyframes: outline, scenes, cast, keyframes, long takes, act music.
+    Stops at the storyboard approval like the shorts."""
+    from shorts import film, pipeline
+    from shorts.models import FilmScript
+
+    c = ctx()
+    if script is not None:
+        f = FilmScript.model_validate_json(script.read_text())
+        f.format, f.aspect = "movie", "landscape"
+        run = film.create_from(c, f, premise or "")
+    elif premise:
+        run = film.create(c, premise, "movie", look, minutes=minutes)
+    else:
+        raise typer.BadParameter("give a premise or --script film.json")
+    stages = pipeline.BUILD_STAGES
+    if until:
+        stages = stages[: stages.index(until) + 1]
+    status = pipeline.execute(c, [run], stages)
+    if (run.path / "film.json").exists():
+        for line in film.summary_lines(run):
+            typer.echo(line)
+    _report(status, [run])
+
+
 @app.command()
 def resume(
     runs: list[Path],

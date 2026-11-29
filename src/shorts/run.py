@@ -17,12 +17,12 @@ STAGES = ["script", "review", "cast", "voice", "align", "music", "images", "appr
 
 # files/folders each stage produces (relative to the run folder)
 OUTPUTS: dict[str, list[str]] = {
-    "script": ["script.json", "script.original.json"],
+    "script": ["script.json", "script.original.json"],  # a movie's movie_draft.json stays: --force script rebuilds from it
     "review": ["review.json"],
     "cast": ["cast"],
     "voice": ["audio", "timings.json"],
     "align": ["words.json"],
-    "music": [f"music.{ext}" for ext in ("wav", "mp3", "flac", "m4a", "ogg", "aac")],
+    "music": [f"music.{ext}" for ext in ("wav", "mp3", "flac", "m4a", "ogg", "aac")] + ["music_cues"],
     "images": ["images"],
     "approve": [],
     "motion": ["clips"],

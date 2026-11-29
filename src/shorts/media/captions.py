@@ -196,15 +196,45 @@ def promo_phrases(words: list[WordTiming]) -> list[list[WordTiming]]:
     return [p for p in out if p]
 
 
+def _sub_chunks(words: list[WordTiming], t: SceneTiming, text: str) -> list[tuple[float, float, str]]:
+    """A shot's subtitles: (start, end, text) chunks of up to 7 words, broken after sentence ends."""
+    shot_words = [w for w in words if t.start - 0.05 <= w.start < t.start + t.duration + 0.05]
+    chunks: list[list[WordTiming]] = []
+    for w in shot_words:
+        if not chunks or len(chunks[-1]) >= 7 or chunks[-1][-1].word[-1:] in ".!?":
+            chunks.append([])
+        chunks[-1].append(w)
+    if not chunks:
+        return [(t.start, t.start + t.duration, text.strip())] if text.strip() else []
+    out = [(c[0].start, c[-1].end + 0.35, " ".join(w.word for w in c)) for c in chunks]
+    # never overlap the next chunk: libass would stack the newer one ABOVE the older one
+    out = [(s0, min(e0, out[k + 1][0]) if k + 1 < len(out) else e0, tx) for k, (s0, e0, tx) in enumerate(out)]
+    return [(s0, min(e0, t.start + t.slot), tx) for s0, e0, tx in out]
+
+
+def build_srt(words: list[WordTiming], timings: list[SceneTiming], lines: list[tuple[str, bool]]) -> str:
+    """The film's subtitles as an .srt file (movies: uploaded to YouTube as captions, not burned in)."""
+    def ts(x: float) -> str:
+        ms = max(0, round(x * 1000))
+        h, ms = divmod(ms, 3600000)
+        m, ms = divmod(ms, 60000)
+        sec, ms = divmod(ms, 1000)
+        return f"{h:02d}:{m:02d}:{sec:02d},{ms:03d}"
+
+    cues = [c for (text, _), t in zip(lines, timings) for c in _sub_chunks(words, t, text)]
+    return "\n".join(f"{n}\n{ts(a)} --> {ts(b)}\n{_clean(tx)}\n" for n, (a, b, tx) in enumerate(cues, 1) if b > a)
+
+
 def build_film_ass(app: AppSettings, words: list[WordTiming], timings: list[SceneTiming], lines: list[tuple[str, bool]],
-                   title: str, tagline: str, look: str, promo_index: int | None = None) -> str:
+                   title: str, tagline: str, look: str, promo_index: int | None = None, subtitles: bool = True) -> str:
     """Film captions in the period style: a big white title card over the opening shot, the white tagline over the
     last shot, and plain white subtitles (narrator in italics) instead of the karaoke captions.
 
     `lines`: (spoken text, is_narrator) per shot. The promo shot (`promo_index`) gets title cards instead of
-    subtitles: each spoken phrase in big straight title letters that fly out of the screen at the viewer."""
+    subtitles: each spoken phrase in big straight title letters that fly out of the screen at the viewer.
+    `subtitles=False`: only the title cards (movies: the subtitles go to an .srt)."""
     W, H = app.video_width, app.video_height
-    k = W / 1080
+    k = min(W, H) / 1080  # a 1920x1080 movie: the same letter sizes as a 1080-wide short
     # period films used plain white lettering (sometimes outlined), never coloured titles or subtitles
     title_fill = ass_color("#FFFFFF")
     title_edge = ass_color("#000000")
@@ -248,22 +278,11 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 card_text = "\\N".join(card)
                 events.append(f"Dialogue: 3,{ass_time(start)},{ass_time(end)},Promo,,0,0,0,,{fx}{card_text}")
             continue
-        chunks: list[list[WordTiming]] = []
-        for w in shot_words:  # subtitle chunks of up to 7 words, broken after sentence ends
-            if not chunks or len(chunks[-1]) >= 7 or chunks[-1][-1].word[-1:] in ".!?":
-                chunks.append([])
-            chunks[-1].append(w)
-        if not chunks and text.strip():
-            chunks_text = [(t.start, t.start + t.duration, text.strip())]
-        else:
-            chunks_text = [(c[0].start, c[-1].end + 0.35, " ".join(w.word for w in c)) for c in chunks]
-            # never overlap the next chunk: libass would stack the newer one ABOVE the older one
-            chunks_text = [(s0, min(e0, chunks_text[k + 1][0]) if k + 1 < len(chunks_text) else e0, tx)
-                           for k, (s0, e0, tx) in enumerate(chunks_text)]
-        for start, end, sub in chunks_text:
+        if not subtitles:
+            continue
+        for start, end, sub in _sub_chunks(words, t, text):
             style = r"{\i1}" if narrator else ""
-            events.append(f"Dialogue: 0,{ass_time(start)},{ass_time(min(end, t.start + t.slot))},Sub,,0,0,0,,"
-                          f"{style}{_clean(sub)}")
+            events.append(f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Sub,,0,0,0,,{style}{_clean(sub)}")
     if timings and title.strip():
         t0 = timings[0]
         end = min(t0.slot, app.film_title_seconds)
@@ -273,6 +292,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             events.append(f"Dialogue: 2,{ass_time(t0.start)},{ass_time(t0.start + end)},Title,,0,0,0,,{fx}{piece}")
     if timings and tagline.strip():
         tl = timings[-1]
+        # movies: the closing card ("THE END") big in the middle of the frame, like the title
+        where = "" if subtitles else r"\an5\pos(" + f"{W / 2:.0f},{H / 2:.0f}" + r")\fs" + str(title_size)
         events.append(f"Dialogue: 2,{ass_time(tl.start + 0.3)},{ass_time(tl.start + tl.slot)},Tagline,,0,0,0,,"
-                      r"{\fad(400,300)}" + _clean(tagline.strip().upper()))
+                      r"{\fad(400,300)" + where + "}" + _clean(tagline.strip().upper()))
     return header + "\n".join(events) + "\n"

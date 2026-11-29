@@ -119,6 +119,17 @@ class AppSettings(BaseModel):
     film_face_model: str = "models/face_landmarker.task"  # MediaPipe face landmarks (downloaded on first use)
     film_min_motion: float = 0.9  # action shots that move less than this (frame change) are re-rendered
     film_damage: float = 1.0  # print damage overlay: white scratches, gray dust (0 = off, 2 = twice as much)
+    # --- movies (`shorts movie`): 3-5 minute 16:9 films, any genre (the user, 2026-11-29). Same pipeline as the
+    # shorts, with these sizes instead of the portrait ones above
+    movie_minutes: float = 4.0  # default length when the premise doesn't say (the script's scenes then set it)
+    movie_video_width: int = 1920  # final.mp4 (YouTube Full HD)
+    movie_video_height: int = 1080
+    movie_image_width: int = 1344  # klein keyframes (16:9-ish, multiples of 64)
+    movie_image_height: int = 768
+    # LTX: the same pixel count as the shorts' 576x1024, so takes render as fast and fit in 16 GB; 1280x720 to test
+    movie_ltx_width: int = 1024
+    movie_ltx_height: int = 576
+    movie_crossfade: float = 3.0  # seconds of crossfade between the acts' music cues
     # voice type -> Kokoro preset used to make that character's voice sample (Chatterbox then clones it)
     film_voices: str = ("man_deep=am_onyx,man_young=am_puck,man_british=bm_george,woman=af_bella,"
                         "woman_british=bf_emma,child=af_sky,creature=am_fenrir")

@@ -14,6 +14,8 @@ def align(ctx: Context, run: Run) -> list[WordTiming]:
     words: list[WordTiming] = []
     for scene, timing in zip(script.scenes, timings):
         audio = run.scene_file("audio", timing.index, "wav")
+        if not plain(scene.narration).strip():  # a silent beat (movies)
+            continue
         for w in aligner.align(audio, plain(scene.narration)):
             end = min(w.end, timing.duration)
             words.append(WordTiming(word=w.word, start=timing.start + w.start, end=timing.start + max(end, w.start)))

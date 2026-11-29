@@ -77,6 +77,11 @@
   #ctx { position: fixed; display: none; z-index: 30; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 4px; min-width: 200px; box-shadow: 0 6px 20px #0008; }
   #ctx div { padding: 8px 12px; border-radius: 6px; cursor: pointer; }
   #ctx div:hover { background: var(--accent); color: #1b1b1b; }
+  /* movies (16:9) */
+  .wide video, .wide .scene .img { aspect-ratio: 16/9; }
+  .wide .cands img { width: 112px; height: 64px; }
+  .wide .scenes { grid-template-columns: repeat(auto-fill, minmax(480px, 1fr)); }
+  .where { position: absolute; left: 8px; bottom: 8px; background: #000a; color: #fff; padding: 2px 8px; border-radius: 6px; font-size: 13px; }
   @media (max-width: 860px) {
     .layout { grid-template-columns: 1fr; }
     aside { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); }
@@ -206,6 +211,7 @@ function render() {
       ${c.correction ? `<div class="small">→ ${esc(c.correction)}</div>` : ""}
       ${c.source ? `<div class="small"><a href="${esc(c.source)}" target="_blank" rel="noopener">${esc(c.source)}</a></div>` : ""}</div>`).join("");
   const m = d.music || {};
+  $("#main").classList.toggle("wide", !!d.wide);
   $("#main").innerHTML = `
     <div class="head">
       <div><h2>${esc(d.title)}</h2>
@@ -278,7 +284,7 @@ function sceneCard(s, busy) {
   return `<div class="scene" id="scene-${s.n}">
     <div class="img" onclick="zoom('${s.image ? file(s.image, s.image_mtime) : ""}')">
       ${s.image ? `<img src="${file(s.image, s.image_mtime)}" alt="scene ${s.n}" loading="lazy">` : ""}
-      <span class="num">${s.n}</span>${busy ? `<div class="busy">${busy === "running" ? "Generating…" : "Queued…"}</div>` : ""}
+      <span class="num">${s.n}</span>${s.where ? `<span class="where">${esc(s.where)}</span>` : ""}${busy ? `<div class="busy">${busy === "running" ? "Generating…" : "Queued…"}</div>` : ""}
     </div>
     <div class="body">
       ${s.candidates.length ? `<div class="cands">${s.candidates.slice().reverse().map(c => `<img src="${file(c)}" title="use this one" onclick="pick(${s.n}, '${esc(c.split("/").pop())}')" loading="lazy">`).join("")}</div>` : ""}

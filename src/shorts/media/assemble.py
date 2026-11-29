@@ -158,9 +158,10 @@ def assemble(app: AppSettings, run: Run, clips: list[Path], *, out: Path | None 
         tagged = film.tag_sounds(app, run, timings)  # [statics-1] etc. in the lines
         for f, *_ in tagged:
             args += ["-i", f]
-        if app.film_grade:
+        aged = film.load(run).aged  # movies may have a clean modern picture
+        if app.film_grade and aged:
             grade = film.grade_filter(film.load(run).look) + f",scale={app.video_width}:{app.video_height},setsar=1,"
-        if app.film_damage > 0:  # scratches and dust on top of the graded picture, under the captions
+        if app.film_damage > 0 and aged:  # scratches and dust on top of the graded picture, under the captions
             n_inputs = sum(1 for a in args if a == "-i")
             args += ["-stream_loop", "-1", "-i",
                      film.damage_overlay(app.video_width, app.video_height, app.video_fps, app.film_damage,
@@ -177,9 +178,15 @@ def assemble(app: AppSettings, run: Run, clips: list[Path], *, out: Path | None 
             from shorts.media.captions import build_film_ass
             from shorts.media.speech import plain
 
-            text = build_film_ass(app, run.words(), timings, [(plain(s.line), s.speaker == "narrator") for s in f.shots],
-                                  f.film_title, f.tagline, f.look,
-                                  promo_index=len(f.shots) - 1 if f.shots and film.is_promo(f.shots[-1]) else None)
+            lines = [(plain(s.line), s.speaker == "narrator") for s in f.shots]
+            text = build_film_ass(app, run.words(), timings, lines, f.film_title, f.tagline, f.look,
+                                  promo_index=len(f.shots) - 1 if f.shots and film.is_promo(f.shots[-1]) else None,
+                                  subtitles=not film.is_movie(f))
+            if film.is_movie(f):  # movies: the subtitles go to YouTube as a captions file (the user, 2026-11-29)
+                from shorts.media.captions import build_srt
+
+                (out or run.final_video).with_suffix(".srt").write_text(
+                    build_srt(run.words(), timings, lines), encoding="utf-8")
         else:
             text = build_ass(app, run.words(), script.scenes, timings)
         ass_path.write_text(text, encoding="utf-8")

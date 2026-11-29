@@ -103,8 +103,19 @@ def synthesize(ctx: Context, run: Run, only: set[int] | None = None) -> list[Sce
     gap = ctx.app.scene_gap_ms / 1000
     min_slot = ctx.app.film_min_shot_seconds if is_film else 0.0
     files, gaps, timings, t = [], [], [], 0.0
+    shots = film.load(run).shots if is_film and (run.path / "film.json").exists() else []
     for i, scene in enumerate(script.scenes):
         out = run.scene_file("audio", i, "wav")
+        if i < len(shots) and film.silent(shots[i]):  # a silent beat (movies): silence as long as the shot, or as
+            # its piece of the take once that exists; remade every time, since the piece changes with the take
+            dur = film.take_slot(run, i) or max(shots[i].seconds, min_slot)
+            ffmpeg.run(["-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", f"{dur:.3f}", "-c:a", "pcm_s16le",
+                        out])
+            files.append(out)
+            gaps.append(0.0)
+            timings.append(SceneTiming(index=i, start=t, duration=dur, slot=dur))
+            t += dur
+            continue
         if not out.exists() or (only is not None and i in only):
             log.info(f"[{run.id}] voice scene {i + 1}/{len(script.scenes)}")
             if is_film:  # each line in its speaker's voice, with the character's voice effect

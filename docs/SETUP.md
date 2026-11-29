@@ -567,6 +567,37 @@ folder: `statics-2.wav` is used as `[statics-2]`. A tag without a file is ignore
 **YouTube**: realistic people and events made with AI need the "altered or synthetic content" label. The script
 writer is told never to depict real or famous people.
 
+## 7d. Movies: 3-5 minute 16:9 films (`shorts movie`)
+
+```bash
+uv run shorts movie "The Mothman: Point Pleasant, 1966 ..." --minutes 4 --until script   # write, then review
+uv run shorts resume runs/<run>                                                          # on to the approve gate
+uv run shorts movie --script my_film.json                                                # a hand-written script
+```
+
+A movie is a film run with `format: "movie"`, `aspect: "landscape"`. Everything from section 7c applies (cast,
+props, keyframes, LTX long takes with their own voices, line checks, stings, grade, mix, storyboard). What differs:
+
+- **Any genre and era.** The script's `style` line ("1966 color film, small-town horror, 35mm, natural light")
+  replaces the 1950s sci-fi look in portraits, keyframes and LTX prompts. `aged: false` drops the grade, grain and
+  scratches (a clean modern picture). The narrator is up to the script: none, a few lines, or all through.
+- **Script in two steps** (`prompts/movie_outline.txt`, `prompts/movie_scene.txt`): an outline (acts, scenes
+  with setting, summary, seconds, characters), then each scene's shots with the outline and the previous scene in
+  view. Progress is kept in `movie_draft.json`: a stopped script stage goes on where it was; edit the draft and
+  re-run the script stage to rebuild `film.json` from it. Delete the draft to write everything again.
+- **Takes.** A scene is one or more continuous LTX takes of at most 19 s. A shot with `new_take: true` starts a
+  new take (a cut to a new angle, with its own klein keyframe); the other shots are beats of the take, cut out at
+  the lines as in legends. A take's first shot with `continues: true` starts from the previous take's last frame.
+  Raw takes are `clips/take_shotNN.mp4`.
+- **Silent beats.** A shot may have no line: it lasts its `seconds` (its piece of the take once rendered).
+- **Sizes** come from `MOVIE_*` (keyframes 1344×768, LTX 1024×576, final 1920×1080); the shorts' settings are
+  untouched.
+- **Music per act**: one ACE-Step cue per act in the act's mood (`acts[].music`), crossfaded by
+  `MOVIE_CROSSFADE` seconds into `music.wav` (cues in `music_cues/`).
+- **Subtitles** are not burned in: `final.srt` next to `final.mp4`, for YouTube's captions. The title card and a
+  centred closing card (`tagline`, usually "THE END") are drawn on the picture.
+- The storyboard shows 16:9 cards, each labelled "scene N · take M".
+
 ## 8. Quality gates
 
 **Script review** (stage `review`, after `script`): the LLM fact-checks every claim against **web search** results (§3.3), then scores

@@ -1,0 +1,43 @@
+You are writing the SHOTS of one scene of a photorealistic short film (16:9). Return only this scene's shots,
+in order. The film's outline, cast and the previous scene follow below.
+
+TAKES
+- The scene is filmed as 1-3 continuous camera TAKES of at most 19 seconds each. A take is one camera setup with no
+  cuts; its shots are beats of that take, in order. The FIRST shot of a take has new_take: true (the first shot of
+  the scene always does) and its image_prompt is the take's first frame: it shows everyone and everything the take
+  needs (where they stand, which way they face). Later shots of the take have new_take: false; their actions only
+  continue it (someone turns, speaks, walks to the door, something moves behind them) and their image_prompt
+  describes the same frame.
+- A new take is a cut to a new angle or a closer shot (wide, then the two-shot, then a close-up). Use a new take
+  when the camera should see something else.
+- Set continues: true on a take's first shot only when it goes on from the previous take's last frame without a
+  cut (rare).
+- People stay in the frame for the whole take and each keeps doing something (breathing, looking, small gestures)
+  when their beat is done, unless the shot says they leave.
+
+SHOTS
+- Each shot: speaker ('narrator' or a cast id) and line (at most 16 words) or an EMPTY line for a silent beat;
+  seconds = the beat's length (2-10; a line needs about 1 second per 2.4 words plus a breath).
+- The scene's shots add up to about $scene_seconds seconds.
+- kind: 'dialogue' when the speaker is a visible character speaking on camera (they must be in characters,
+  standing or sitting, facing roughly toward the camera); 'action' when something happens; 'quiet' for an
+  atmospheric beat.
+- characters: the cast ids visible, at most 2; props: prop ids shown, characters + props at most 2. Every person
+  visible in the picture must be a listed character (an unlisted person gets invented with a random face).
+- image_prompt: the frame: composition, lighting, what each visible character is doing. Refer to characters and
+  props ONLY by their id in CAPITALS (HERO, TRUCK_FRONT); never describe their faces or clothes. Show a stable
+  moment (standing, sitting), never mid-jump or mid-stride. A dialogue frame has the mouth closed. No signs,
+  posters, labels or written words anywhere. An empty scene's prompt never mentions people.
+- action: what visibly moves, named concretely (the head turns, the hand opens the door, the fog drifts), starting
+  from exactly what the frame shows. Never animate something the frame doesn't show. Name the camera move (slow
+  push-in, slow pan, static). Never fades, dissolves, text, titles or captions.
+- sound: effects and ambience only, no speech.
+- accent: the one word of the line to stress, or ''.
+- narrator lines may hold delivery marks: [pause 1.2] before words that must land, [loud] before a shouted word;
+  at most 2, most lines need none.
+- sting: true on a shot where something frightening starts (a low orchestral hit on its first frame); 0-2 per
+  scene, never the film's first shot.
+- CONTINUITY: repeat the key details in each image_prompt (where it is, time of day, the state of things); the
+  same thing looks the same in every shot; costumes stay exactly as cast.
+
+Write in English, clean (no gore, nothing sexual).

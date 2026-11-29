@@ -28,14 +28,17 @@ from pathlib import Path
 from shorts.context import Context
 from shorts.media import ffmpeg
 from shorts.media.speech import MARK, plain
-from shorts.models import FilmScript, FilmShot, Idea, Scene, Script
+from shorts.models import FilmScript, FilmShot, Idea, MusicSpec, Scene, Script
 from shorts.prompts import render
 from shorts.providers.base import ProviderError
 from shorts.run import Run
 
 log = logging.getLogger("shorts.film")
 
-FORMATS = ("trailer", "story", "dialogue", "legend")
+FORMATS = ("trailer", "story", "dialogue", "legend", "movie")
+# movie: `shorts movie`, a 3-5 minute 16:9 film of any genre (the user, 2026-11-29). It is a legend made long: its
+# scenes are filmed as continuous takes (a scene longer than one take is several, split at `new_take` shots), the
+# script is written as an outline and then scene by scene, and the run's sizes are the MOVIE_* settings.
 # legend: "Urban Legends: <name>" shorts that tell the legend (the user, 2026-11-24: not trailers, no promo at the end).
 # Each scene is ONE continuous LTX take (up to TAKE_SECONDS) cut into its shots at the lines: the user picked one
 # 20 s generation over chained clips in the long-take test (scratch/film/longtake/compare_ABC.mp4).
@@ -62,6 +65,92 @@ PROP_PICTURE = ("1950s film still, photorealistic, {look}, the whole object in t
 NEGATIVE = ("cartoon, illustration, painting, 3d render, cgi, anime, text, letters, watermark, deformed, "
             "extra fingers, bad anatomy, modern clothes")
 
+
+
+def is_movie(film: FilmScript) -> bool:
+    return film.format == "movie"
+
+
+def landscape(film: FilmScript) -> bool:
+    return film.aspect == "landscape"
+
+
+def look_prompt(film: FilmScript) -> str:
+    """The style line of every keyframe: the 1950s sci-fi look, or the film's own `style` (movies, any genre)."""
+    if not film.style.strip():
+        base = LOOK_PROMPT
+        return base.replace("vertical 9:16 frame", "wide 16:9 frame") if landscape(film) else base
+    frame = "wide 16:9 frame" if landscape(film) else "vertical 9:16 frame"
+    return f"{film.style.strip().rstrip('.')}, photorealistic movie still, {frame}, no text, no letters, no signs"
+
+
+def _studio(film: FilmScript | None, template: str) -> str:
+    """A portrait/prop template in the film's own style instead of the 1950s one."""
+    if film is None or not film.style.strip():
+        return template
+    tail = template.split("{look}", 1)[1]
+    tail = re.sub(r",\s*Technicolor color film, 35mm, fine film grain", "", tail)
+    return f"{film.style.strip().rstrip('.')}, photorealistic film still, {{look}}{tail}"
+
+
+def negative(film: FilmScript | None) -> str:
+    """Keyframe negative prompt; a film in another era may show modern clothes."""
+    if film is not None and film.style.strip():
+        return NEGATIVE.replace(", modern clothes", "")
+    return NEGATIVE
+
+
+def sizes(app, film: FilmScript) -> dict[str, int]:
+    """Keyframe, LTX and output sizes for a film: the shorts' portrait settings, or the MOVIE_* ones."""
+    if landscape(film):
+        return {"image_width": app.movie_image_width, "image_height": app.movie_image_height,
+                "video_width": app.movie_video_width, "video_height": app.movie_video_height,
+                "ltx_width": app.movie_ltx_width, "ltx_height": app.movie_ltx_height}
+    return {"image_width": app.image_width, "image_height": app.image_height, "video_width": app.video_width,
+            "video_height": app.video_height, "ltx_width": 0, "ltx_height": 0}
+
+
+def app_for(app, run: Run):
+    """The settings with this run's frame sizes (landscape movies), for assembly and previews."""
+    if not is_film(run) or not (run.path / "film.json").exists():
+        return app
+    f = load(run)
+    if not landscape(f):
+        return app
+    z = sizes(app, f)
+    return app.model_copy(update={k: z[k] for k in ("image_width", "image_height", "video_width", "video_height")})
+
+
+class styled_motion:
+    """A movie's LTX settings while its shots render: the landscape size and the film's own style line (the
+    provider's default style is the 1950s sci-fi one). Restored afterwards; other providers are left alone."""
+
+    def __init__(self, provider, film: FilmScript, app):
+        self.p, self.film, self.app, self.old = provider, film, app, {}
+
+    def __enter__(self):
+        st = getattr(self.p, "settings", None)
+        if st is None:
+            return self.p
+        new = {}
+        if landscape(self.film) and hasattr(st, "width"):
+            z = sizes(self.app, self.film)
+            new.update(width=z["ltx_width"], height=z["ltx_height"])
+        if self.film.style.strip() and hasattr(st, "style"):
+            new["style"] = f"{self.film.style.strip().rstrip('.')}, photorealistic"
+            if hasattr(st, "negative"):
+                new["negative"] = st.negative.replace("modern clothes, smartphone, ", "")
+        for k, v in new.items():
+            self.old[k] = getattr(st, k)
+            setattr(st, k, v)
+        return self.p
+
+    def __exit__(self, *exc):
+        for k, v in self.old.items():
+            setattr(self.p.settings, k, v)
+        return False
+
+
 VOICE_EFFECTS = {
     "alien": "aresample=24000,asetrate=24000*0.84,aresample=24000,atempo=1.19,aecho=0.7:0.6:35|70:0.35|0.2,"
              "chorus=0.6:0.8:40:0.4:0.25:2",
@@ -80,9 +169,11 @@ def is_film(run: Run) -> bool:
     return run.manifest.kind == "film"
 
 
-def create(ctx: Context, premise: str, fmt: str = "auto", look: str = "auto", promo: str = "") -> Run:
+def create(ctx: Context, premise: str, fmt: str = "auto", look: str = "auto", promo: str = "",
+           minutes: float | None = None) -> Run:
     """`promo`: the narrator's closing line instead of the season one, e.g. "The Mothman... Check your theater
-    today!" (it must name the theater and a when: today, tonight, now, a season, soon)."""
+    today!" (it must name the theater and a when: today, tonight, now, a season, soon). `minutes`: a movie's
+    length (MOVIE_MINUTES when not given)."""
     if promo and not _PROMO.search(promo):
         raise ValueError("the promo line must name the theater and when (today, tonight, now, a season, soon)")
     if fmt not in ("auto", *FORMATS):
@@ -95,7 +186,18 @@ def create(ctx: Context, premise: str, fmt: str = "auto", look: str = "auto", pr
     run.manifest.kind = "film"
     run.save()
     run.write_json("film_request.json", {"premise": premise, "format": fmt, "look": look,
-                                         **({"promo": promo} if promo else {})})
+                                         **({"promo": promo} if promo else {}),
+                                         **({"minutes": minutes or ctx.app.movie_minutes} if fmt == "movie" else {})})
+    return run
+
+
+def create_from(ctx: Context, script: FilmScript, premise: str = "") -> Run:
+    """A film run from a hand-written script (film.json): the script stage is done, the rest runs as usual."""
+    run = create(ctx, premise or script.film_title, script.format, script.look)
+    _clean(script)
+    run.write_json("film.json", script)
+    run.write_json("script.json", to_script(script))
+    run.finish("script", format=script.format, look=script.look, shots=len(script.shots), hand_written=True)
     return run
 
 
@@ -115,7 +217,7 @@ def _words(film: FilmScript) -> int:
 # share of the shot time that is spoken: trailers are short punchy lines over longer shots
 # thrillers: short tense lines over long takes, with silences (measured: the LLM writes ~65-90 words for 55 s)
 SPOKEN = {"trailer": 0.5, "story": 0.65, "dialogue": 0.75, "legend": 0.6}
-MIN_CHARACTER_LINES = {"trailer": 4, "story": 1, "dialogue": 4, "legend": 1}
+MIN_CHARACTER_LINES = {"trailer": 4, "story": 1, "dialogue": 4, "legend": 1, "movie": 4}
 
 
 def word_range(fmt: str, seconds: int) -> tuple[int, int]:
@@ -133,8 +235,9 @@ def _line_words(text: str) -> str:
     return " ".join(re.findall(r"[a-z']+", plain(text).lower().replace("\u2019", "'")))
 
 
-def problems(film: FilmScript, seconds: int) -> list[str]:
-    """What's wrong with a film script (empty = fine)."""
+def problems(film: FilmScript, seconds: float, whole: bool = True) -> list[str]:
+    """What's wrong with a film script (empty = fine). `whole=False`: only the shots' own rules (a movie scene
+    written on its own)."""
     out = []
     ids = {c.id for c in film.cast}
     if not film.cast:
@@ -143,15 +246,17 @@ def problems(film: FilmScript, seconds: int) -> list[str]:
         out.append(f"props and characters share ids {sorted(clash)}")
     if "narrator" in ids or any(c.voice == "narrator" for c in film.cast):
         out.append("the narrator is not a cast member; remove it from the cast (use speaker 'narrator' in shots)")
-    spoken = sum(1 for s in film.shots if s.speaker in ids and s.speaker != "narrator")
+    spoken = sum(1 for s in film.shots if s.speaker in ids and s.speaker != "narrator" and not silent(s))
     need = MIN_CHARACTER_LINES.get(film.format, 1)
-    if spoken < need:
+    if whole and spoken < need:
         out.append(f"only {spoken} line(s) are spoken by characters; a {film.format} needs at least {need}")
-    if film.format == "trailer" and len(film.cast) > 1 and not any(
+    if whole and film.format in ("trailer", "movie") and len(film.cast) > 1 and not any(
             s.kind == "dialogue" and s.speaker in s.characters and len(s.characters) == 2 for s in film.shots):
         out.append("no two-shot: at least one dialogue shot must show two characters, one speaking to the other "
                    "who listens and reacts")  # the user's favourite shot type (2026-11-22)
     for i, s in enumerate(film.shots, 1):
+        if is_movie(film) and silent(s) and s.seconds <= 0:
+            out.append(f"shot {i}: a silent shot needs its length in seconds")
         if s.speaker != "narrator" and s.speaker not in ids:
             out.append(f"shot {i}: speaker '{s.speaker}' is not 'narrator' or a cast id")
         unknown = [c for c in s.characters if c not in ids]
@@ -167,6 +272,8 @@ def problems(film: FilmScript, seconds: int) -> list[str]:
                        "reference pictures")
         if s.kind == "dialogue" and s.speaker not in s.characters:
             out.append(f"shot {i}: a dialogue shot must show its speaker")
+        if s.kind == "dialogue" and silent(s):
+            out.append(f"shot {i}: a dialogue shot needs a line (a silent beat is 'action' or 'quiet')")
         copied = next((e for e in EXAMPLE_LINES if e in _line_words(s.line)), None)
         if copied and not is_promo(s):
             out.append(f"shot {i}: '{copied}' is an example from the instructions; write this film's own words")
@@ -174,7 +281,12 @@ def problems(film: FilmScript, seconds: int) -> list[str]:
             out.append(f"shot {i}: line has {len(plain(s.line).split())} words (max 16)")
     known = {sc.scene for sc in film.scenes}
     most = 4 if one_take(film) else 3  # legends: short scenes are fine (Row Thirteen: a 4 s title shot, 2026-11-25)
-    if not 2 <= len(film.scenes) <= most:
+    if is_movie(film):
+        if whole and len(film.scenes) < 3:
+            out.append(f"a movie needs at least 3 scenes; you wrote {len(film.scenes)}")
+        if any(s.scene not in known for s in film.shots):
+            out.append("every shot's scene number must be one of the scenes in scenes[]")
+    elif not 2 <= len(film.scenes) <= most:
         out.append(f"write 2-{most} scenes (each one place and time) in scenes[]; you wrote {len(film.scenes)}")
     elif any(s.scene not in known for s in film.shots):
         out.append("every shot's scene number must be one of the scenes in scenes[]")
@@ -182,13 +294,17 @@ def problems(film: FilmScript, seconds: int) -> list[str]:
         out.append("the tagline must be a teaser line, not about theaters, seasons or coming soon")
     if one_take(film):
         if any(is_promo(s) for s in film.shots):
-            out.append("a legend has no promo line: end on the legend's last moment")
-        for group in scene_groups(film):
-            need = sum(line_seconds(film.shots[i]) for i in group)
+            out.append(f"a {film.format} has no promo line: end on the story's last moment")
+        for group in take_groups(film):
+            need = sum(shot_need(film.shots[i]) for i in group)
             if need > TAKE_SECONDS - 1:
-                out.append(f"scene {film.shots[group[0]].scene} needs about {need:.0f} s of lines; one scene is one "
-                           f"continuous take of at most {TAKE_SECONDS - 1:.0f} s: shorten its lines or move some to "
-                           "another scene")
+                if is_movie(film):
+                    out.append(f"the take starting at shot {group[0] + 1} needs about {need:.0f} s; a take is at most "
+                               f"{TAKE_SECONDS - 1:.0f} s: start a new take (new_take: true) on a later shot")
+                else:
+                    out.append(f"scene {film.shots[group[0]].scene} needs about {need:.0f} s of lines; one scene is "
+                               f"one continuous take of at most {TAKE_SECONDS - 1:.0f} s: shorten its lines or move "
+                               "some to another scene")
         if len({film.shots[g[0]].scene for g in scene_groups(film)}) != len(scene_groups(film)):
             out.append("each scene's shots must be together, in one run (a scene is one continuous take)")
     elif film.shots and not is_promo(film.shots[-1]):
@@ -198,6 +314,12 @@ def problems(film: FilmScript, seconds: int) -> list[str]:
         if len(told) > 3:
             out.append(f"a trailer has at most 3 narrator lines plus the promo; you wrote {len(told)}: give the "
                        "other moments to the characters")
+    if is_movie(film):  # a movie's length is its shots' planned seconds, not a word count
+        total = sum(shot_need(s) for s in film.shots)
+        if seconds and not 0.7 * seconds <= total <= 1.3 * seconds:
+            out.append(f"the shots add up to about {total:.0f} s; {'the scene' if not whole else 'the film'} "
+                       f"should be about {seconds:.0f} s")
+        return out
     lo, hi = word_range(film.format, seconds)
     n = _words(film)
     if not lo <= n <= hi:
@@ -211,8 +333,31 @@ _PROMO = re.compile(rf"\b({_WHEN})\b.*\b(theat(er|re)s?|cinemas?|screens?)\b"
 
 
 def one_take(film: FilmScript) -> bool:
-    """Each scene is one continuous take, cut into its shots at the lines (the legend format)."""
-    return film.format == "legend"
+    """Each scene is one continuous take (legends) or a few (movies), cut into its shots at the lines."""
+    return film.format in ("legend", "movie")
+
+
+def take_groups(film: FilmScript) -> list[list[int]]:
+    """Shot indexes grouped by continuous take: a legend's scene is one take; a movie's scene is split where a shot
+    starts a new take (`new_take`)."""
+    out: list[list[int]] = []
+    for g in scene_groups(film):
+        for i in g:
+            if out and i != g[0] and not (is_movie(film) and film.shots[i].new_take):
+                out[-1].append(i)
+            else:
+                out.append([i])
+    return out
+
+
+def silent(shot) -> bool:
+    """A beat with no line (movies): its audio is silence of its planned length."""
+    return not plain(shot.line).strip()
+
+
+def shot_need(shot) -> float:
+    """Seconds a shot needs: its line with a breath, or its planned length (movies), whichever is longer."""
+    return max(0.0 if silent(shot) else line_seconds(shot), shot.seconds)
 
 
 def line_seconds(shot) -> float:
@@ -260,6 +405,8 @@ def to_script(film: FilmScript) -> Script:
 
 def write_script(ctx: Context, run: Run) -> FilmScript:
     req = request(run)
+    if req["format"] == "movie":
+        return write_movie(ctx, run, req)
     seconds = ctx.app.film_target_seconds
     shots = max(6, round(seconds / SHOT_SECONDS))
     lo, hi = word_range(req["format"] if req["format"] != "auto" else "story", seconds)
@@ -301,13 +448,143 @@ def write_script(ctx: Context, run: Run) -> FilmScript:
     return best
 
 
+MOVIE_DRAFT = "movie_draft.json"
+
+
+def _best_json(llm, system: str, prompt: str, schema, check, label: str):
+    """The LLM's answer with the fewest problems, retried with the problems as feedback."""
+    best, best_n, feedback = None, 10**6, ""
+    for attempt in range(RETRIES + 1):
+        got = llm.generate_json(system=system, prompt=prompt + feedback, schema=schema)
+        issues = check(got)
+        if len(issues) < best_n:
+            best, best_n = got, len(issues)
+        if not issues:
+            break
+        log.info("%s attempt %d: %s", label, attempt + 1, "; ".join(issues[:4]))
+        feedback = "\n\nYour previous answer had these problems, fix them all:\n- " + "\n- ".join(issues)
+    return best, check(best) if best is not None else ["no answer"]
+
+
+def outline_problems(o, seconds: float) -> list[str]:
+    from shorts.models import MovieOutline  # noqa: F401 (type of o)
+
+    out = []
+    ids = {c.id for c in o.cast}
+    if not o.cast:
+        out.append("the cast is empty")
+    if "narrator" in ids or any(c.voice == "narrator" for c in o.cast):
+        out.append("the narrator is not a cast member; remove it from the cast")
+    if (clash := ids & {p.id for p in o.props}):
+        out.append(f"props and characters share ids {sorted(clash)}")
+    if not 1 <= len(o.acts) <= 4:
+        out.append(f"write 1-4 acts; you wrote {len(o.acts)}")
+    acts = {a.act for a in o.acts}
+    if len(o.scenes) < 3:
+        out.append(f"write at least 3 scenes; you wrote {len(o.scenes)}")
+    if [sc.scene for sc in o.scenes] != list(range(1, len(o.scenes) + 1)):
+        out.append("number the scenes 1, 2, 3... in film order")
+    for sc in o.scenes:
+        if sc.act not in acts:
+            out.append(f"scene {sc.scene}: act {sc.act} is not one of the acts")
+        if (bad := [c for c in sc.characters if c not in ids]):
+            out.append(f"scene {sc.scene}: characters {bad} are not cast ids")
+        if not 8 <= sc.seconds <= 75:
+            out.append(f"scene {sc.scene}: {sc.seconds:.0f} s; a scene is 10-60 s")
+        if not sc.setting.strip() or not sc.summary.strip():
+            out.append(f"scene {sc.scene}: write its setting and summary")
+    total = sum(sc.seconds for sc in o.scenes)
+    if not 0.85 * seconds <= total <= 1.15 * seconds:
+        out.append(f"the scenes add up to {total:.0f} s; the film should be about {seconds:.0f} s")
+    return out
+
+
+def _outline_film(o, shots: list[FilmShot]) -> FilmScript:
+    return FilmScript(title=o.title, description=o.description, tags=o.tags, format="movie", look=o.look,
+                      film_title=o.film_title, tagline=o.tagline, cast=o.cast, props=o.props, scenes=o.scenes,
+                      shots=shots, music=o.acts[0].music if o.acts else MusicSpec(), aspect="landscape",
+                      style=o.style, aged=o.aged, acts=o.acts)
+
+
+def write_movie(ctx: Context, run: Run, req: dict) -> FilmScript:
+    """A movie script in two steps: the outline (acts and scenes), then each scene's shots with the outline and
+    the previous scene in view. Progress is kept in movie_draft.json, so a stopped run goes on where it was."""
+    from shorts.models import MovieOutline, MovieSceneShots
+
+    seconds = float(req.get("minutes") or ctx.app.movie_minutes) * 60
+    llm = ctx.llm("script")
+    draft = run.path / MOVIE_DRAFT
+    state = json.loads(draft.read_text()) if draft.exists() else {}
+    if "outline" not in state:
+        system = render("movie_outline", ctx.app.prompts_dir, seconds=f"{seconds:.0f}",
+                        minutes=f"{seconds / 60:g}", scenes=f"{max(3, round(seconds / 25))}-{max(4, round(seconds / 15))}")
+        prompt = f"Premise: {req['premise']}\nLook: {req.get('look', 'auto')}"
+        o, issues = _best_json(llm, system, prompt, MovieOutline, lambda x: outline_problems(x, seconds),
+                               f"[{run.id}] movie outline")
+        if o is None or not o.scenes:
+            raise ProviderError("the movie outline has no scenes")
+        state = {"outline": o.model_dump(), "outline_problems": issues, "scenes": {}}
+        draft.write_text(json.dumps(state, indent=2, ensure_ascii=False))
+    o = MovieOutline.model_validate(state["outline"])
+    if req.get("look", "auto") != "auto":
+        o.look = req["look"]
+    cast = json.dumps({"cast": [c.model_dump() for c in o.cast], "props": [p.model_dump() for p in o.props]},
+                      ensure_ascii=False)
+    plan = json.dumps({"film_title": o.film_title, "style": o.style,
+                       "acts": [{"act": a.act, "summary": a.summary} for a in o.acts],
+                       "scenes": [{k: v for k, v in sc.model_dump().items()} for sc in o.scenes]}, ensure_ascii=False)
+    prev: list[dict] = []
+    for sc in o.scenes:
+        key = str(sc.scene)
+        if key not in state["scenes"]:
+            system = render("movie_scene", ctx.app.prompts_dir, scene_seconds=f"{sc.seconds:.0f}")
+            prompt = (f"FILM OUTLINE:\n{plan}\n\nCAST AND PROPS:\n{cast}\n\nPREVIOUS SCENE'S SHOTS:\n"
+                      f"{json.dumps(prev, ensure_ascii=False) if prev else '(this is the first scene)'}\n\n"
+                      f"WRITE THE SHOTS OF SCENE {sc.scene}: {sc.setting}\n{sc.summary}\n"
+                      f"Characters in this scene: {', '.join(sc.characters) or 'none'}. About {sc.seconds:.0f} s.")
+
+            def check(x, sc=sc):
+                for s in x.shots:
+                    s.scene = sc.scene
+                if x.shots:
+                    x.shots[0].new_take = True
+                f = _outline_film(o, x.shots)
+                f.scenes = [sc]
+                return problems(f, sc.seconds, whole=False)
+
+            got, issues = _best_json(llm, system, prompt, MovieSceneShots, check, f"[{run.id}] movie scene {sc.scene}")
+            if got is None or not got.shots:
+                raise ProviderError(f"movie scene {sc.scene} has no shots")
+            check(got)
+            state["scenes"][key] = {"shots": [s.model_dump() for s in got.shots], "problems": issues}
+            draft.write_text(json.dumps(state, indent=2, ensure_ascii=False))
+        prev = state["scenes"][key]["shots"]
+    shots = [FilmShot.model_validate(s) for sc in o.scenes for s in state["scenes"][str(sc.scene)]["shots"]]
+    film = _outline_film(o, shots)
+    _clean(film)
+    if film.shots:
+        film.shots[0].sting = False
+    run.write_json("film.json", film)
+    run.write_json("script.json", to_script(film))
+    run.stage("script").notes.update({"format": "movie", "look": film.look, "shots": len(film.shots),
+                                      "scenes": len(film.scenes), "takes": len(take_groups(film)),
+                                      "seconds": round(sum(shot_need(s) for s in film.shots)),
+                                      "cast": [c.id for c in film.cast], "problems": problems(film, seconds)})
+    return film
+
+
 def _clean(film: FilmScript) -> None:
     """Repairs that don't need the LLM: unknown or extra characters dropped, dialogue without its speaker shown
     becomes a voice-over (action), a character's line with the character on screen becomes dialogue."""
     film.cast = [c for c in film.cast if c.id != "narrator" and c.voice != "narrator"]
     ids = {c.id for c in film.cast}
     for k, s in enumerate(film.shots):
-        if s.continues and (k == 0 or film.shots[k - 1].scene != s.scene or one_take(film)):
+        if is_movie(film):  # a take may go on from the previous take's last frame; inside a take it can't
+            if k == 0:
+                s.new_take = True
+            if s.continues and (k == 0 or not s.new_take):
+                s.continues = False
+        elif s.continues and (k == 0 or film.shots[k - 1].scene != s.scene or one_take(film)):
             s.continues = False  # nothing to continue from
         s.characters = [c for c in dict.fromkeys(s.characters) if c in ids][:2]
         s.props = [p for p in dict.fromkeys(s.props) if p in {x.id for x in film.props}][:2 - len(s.characters)]
@@ -319,6 +596,10 @@ def _clean(film: FilmScript) -> None:
         keep = ("pause", "loud", "soft", "slow", "joy", "fear", "sad")
         s.line = re.sub(r"\s{2,}", " ", MARK.sub(lambda m: m.group(0) if m.group(1).lower() in keep else " ",
                                                  s.line)).strip()
+        if silent(s):  # a silent beat (movies): nobody speaks in it
+            s.speaker = "narrator"
+            if s.kind == "dialogue":
+                s.kind = "action"
         if s.kind == "dialogue" and s.speaker not in s.characters:
             s.kind = "action"
         elif s.kind != "dialogue" and s.speaker in ids and s.speaker in s.characters:
@@ -351,12 +632,12 @@ def make_cast(ctx: Context, run: Run) -> None:
         out = portrait(run, c.id)
         if not out.exists():
             log.info("[%s] cast: portrait of %s", run.id, c.id)
-            make_portrait(ctx, c, out, run.manifest.seed + 100 + k)
+            make_portrait(ctx, c, out, run.manifest.seed + 100 + k, film)
     for k, p in enumerate(film.props):
         out = portrait(run, p.id)
         if not out.exists():
             log.info("[%s] cast: reference picture of prop %s", run.id, p.id)
-            make_prop(ctx, p, out, run.manifest.seed + 200 + k)
+            make_prop(ctx, p, out, run.manifest.seed + 200 + k, film)
     ctx.unload("image")
     voices = _voice_map(ctx)
     narrator = voice_sample(run, "narrator")
@@ -376,16 +657,17 @@ def make_cast(ctx: Context, run: Run) -> None:
                                              for c in film.cast}})
 
 
-def make_portrait(ctx: Context, c, out: Path, seed: int) -> Path:
+def make_portrait(ctx: Context, c, out: Path, seed: int, film: FilmScript | None = None) -> Path:
     """The character's reference portrait from their look; every shot with them is drawn from it."""
-    return ctx.image().generate(prompt=(CREATURE_PORTRAIT if _is_creature(c) else PORTRAIT).format(look=c.look),
-                                negative=NEGATIVE, width=ctx.app.film_portrait_width,
+    template = _studio(film, CREATURE_PORTRAIT if _is_creature(c) else PORTRAIT)
+    return ctx.image().generate(prompt=template.format(look=c.look),
+                                negative=negative(film), width=ctx.app.film_portrait_width,
                                 height=ctx.app.film_portrait_height, seed=seed, out_path=out)
 
 
-def make_prop(ctx: Context, p, out: Path, seed: int) -> Path:
+def make_prop(ctx: Context, p, out: Path, seed: int, film: FilmScript | None = None) -> Path:
     """A prop's reference picture (landscape: cars and ships are wide); shots that list the prop are drawn from it."""
-    return ctx.image().generate(prompt=PROP_PICTURE.format(look=p.look), negative=NEGATIVE,
+    return ctx.image().generate(prompt=_studio(film, PROP_PICTURE).format(look=p.look), negative=negative(film),
                                 width=ctx.app.film_prop_width, height=ctx.app.film_prop_height, seed=seed,
                                 out_path=out)
 
@@ -516,7 +798,7 @@ def shot_prompt(film: FilmScript, index: int) -> tuple[str, list[str]]:
         text = f"{text.rstrip(' ,.')}. {closed}, a moment before speaking"
     setting = setting_of(film, index)
     where = f" Setting: {setting}." if setting else ""
-    return f"{text.rstrip('. ')}.{where}{keep} {LOOK_PROMPT}.", refs
+    return f"{text.rstrip('. ')}.{where}{keep} {look_prompt(film)}.", refs
 
 
 def render_shot(ctx: Context, run: Run, film: FilmScript, i: int, out: Path, seed: int) -> Path:
@@ -524,7 +806,8 @@ def render_shot(ctx: Context, run: Run, film: FilmScript, i: int, out: Path, see
     prompt, refs = shot_prompt(film, i)
     log.info("[%s] shot %d/%d (%s)", run.id, i + 1, len(film.shots), ", ".join(refs) or "no characters")
     gen = ctx.provider("image", ctx.app.film_image_provider)
-    return gen.generate(prompt=prompt, negative=NEGATIVE, width=ctx.app.image_width, height=ctx.app.image_height,
+    z = sizes(ctx.app, film)
+    return gen.generate(prompt=prompt, negative=negative(film), width=z["image_width"], height=z["image_height"],
                         seed=seed, out_path=out, refs=tuple(portrait(run, r) for r in refs))
 
 
@@ -566,7 +849,7 @@ def set_shot_prompt(run: Run, i: int, prompt: str) -> None:
 def make_shots(ctx: Context, run: Run, only: set[int] | None = None) -> None:
     film = load(run)
     run.sub("images").mkdir(parents=True, exist_ok=True)
-    firsts = {g[0]: g for g in scene_groups(film)} if one_take(film) else {}
+    firsts = {g[0]: g for g in take_groups(film)} if one_take(film) else {}
     later = {i: g[0] for g in firsts.values() for i in g[1:]}
     for i in range(len(film.shots)):
         out = run.scene_file("images", i, "png")
@@ -986,11 +1269,10 @@ def _render_take(ctx: Context, run: Run, film: FilmScript, shots: list[int], tim
     """A scene as one continuous take, cut into its shots at the lines; later shots' keyframes become the take's
     frames where they start (the storyboard then shows what the shot really is)."""
     lead = getattr(getattr(primary, "settings", None), "lead_in", 0.0) or 0.0
-    need = [timings[i].duration + 0.8 if film.shots[i].speaker == "narrator" else line_seconds(film.shots[i])
-            for i in shots]
+    need = [_take_need(film, i, timings) for i in shots]
     room = TAKE_SECONDS - lead - 0.01
     length = min(room, max(sum(need), sum(timings[i].slot for i in shots)))
-    raw = run.sub("clips", f"take_scene{film.shots[shots[0]].scene}.mp4")
+    raw = run.sub("clips", take_file(film, shots))
     log.info("[%s] scene %d as one take of %.1f s: shots %s", run.id, film.shots[shots[0]].scene, length,
              [i + 1 for i in shots])
     plan = [x * length / sum(need) for x in need]
@@ -1009,7 +1291,7 @@ def _render_take(ctx: Context, run: Run, film: FilmScript, shots: list[int], tim
             pieces = [b - a for a, b in zip([0.0, *cuts], [*cuts, total])]
             # a narrator piece shorter than its line would be slowed down to fit it: visible in a continuous take
             short = sum(max(0.0, timings[i].duration + 0.3 - p) for i, p in zip(shots, pieces)
-                        if film.shots[i].speaker == "narrator")
+                        if film.shots[i].speaker == "narrator" and not silent(film.shots[i]))
             log.info("[%s] take %d cut at %s s (lines at %s), narration short by %.1f s", run.id, attempt + 1,
                      [round(c, 2) for c in cuts],
                      {shots[k] + 1: (round(a, 2), round(b, 2)) for k, (a, b) in spans.items()}, short)
@@ -1041,6 +1323,23 @@ def _render_take(ctx: Context, run: Run, film: FilmScript, shots: list[int], tim
         if key.exists():
             _keep_old_keyframe(run, i)
         ffmpeg.run(["-i", clip, "-frames:v", "1", "-vf", f"format=rgb24{size}", "-update", "1", key])
+
+
+def take_file(film: FilmScript, shots: list[int]) -> str:
+    """The raw take's name in clips/: one per scene (legends), one per take (movies: several takes a scene)."""
+    if is_movie(film):
+        return f"take_shot{shots[0] + 1:02d}.mp4"
+    return f"take_scene{film.shots[shots[0]].scene}.mp4"
+
+
+def _take_need(film: FilmScript, i: int, timings) -> float:
+    """Seconds shot i takes in its continuous take: the narrator's recorded line with a breath, a character's line
+    as LTX will say it, or a silent beat's planned length; never shorter than the shot's planned seconds."""
+    s = film.shots[i]
+    if silent(s):
+        return max(s.seconds, 1.5)
+    base = timings[i].duration + 0.8 if s.speaker == "narrator" else line_seconds(s)
+    return max(base, s.seconds)
 
 
 def take_slot(run: Run, i: int) -> float | None:
@@ -1220,17 +1519,20 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
     sound: dict[str, bool] = {}
     spoken: dict[str, bool] = {}
     text: dict[str, int] = dict(notes.get("text", {}))
-    if one_take(film):  # legends: every scene is one continuous take, cut into its shots
+    if one_take(film):  # legends: every scene is one continuous take, cut into its shots (movies: a few takes)
         approve = run.stage("approve").notes.get("motion", {})
-        for group in scene_groups(film):
-            if all(scene_file(run, "clips", i) and not (only and i in only) for i in group):
+        for group in take_groups(film):
+            first = film.shots[group[0]]
+            moved = is_movie(film) and first.continues and group[0] > 0 and _continue_from(run, group[0])
+            if not moved and all(scene_file(run, "clips", i) and not (only and i in only) for i in group):
                 continue
             if any(approve.get(str(i + 1), "ai") != "ai" for i in group):
                 continue  # the user chose another motion for a shot: shot by shot below
             for i in group:
                 if (old := scene_file(run, "clips", i)):
                     old.unlink()
-            _render_take(ctx, run, film, group, timings, primary)
+            with styled_motion(primary, film, ctx.app):
+                _render_take(ctx, run, film, group, timings, primary)
             for i in group:
                 used[str(i + 1)] = f"{primary.describe()}+take"
                 talking = film.shots[i].kind == "dialogue"
@@ -1283,8 +1585,9 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
                 else:
                     kw = dict(prompt=motion_prompt(film, i), duration=t.slot,
                               accents=scene_accents(run, scene, t.start, t.duration))
-                text[str(i + 1)] = _animate_clean(ctx, run, p, i, out, camera=scene.camera,
-                                                  keep_start=shot.continues, **kw)
+                with styled_motion(p, film, ctx.app):
+                    text[str(i + 1)] = _animate_clean(ctx, run, p, i, out, camera=scene.camera,
+                                                      keep_start=shot.continues, **kw)
                 if talking:
                     speech_from_clip(ctx, run, i, out)
                     spoken[str(i + 1)] = True

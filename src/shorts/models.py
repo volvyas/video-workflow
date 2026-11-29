@@ -51,7 +51,7 @@ class MusicSpec(BaseModel):
 
 
 # ---------------------------------------------------------------- films (shorts film)
-FilmFormat = Literal["trailer", "story", "dialogue", "legend"]
+FilmFormat = Literal["trailer", "story", "dialogue", "legend", "movie"]
 FilmLook = Literal["technicolor", "black_and_white"]
 ShotKind = Literal["dialogue", "action", "quiet"]
 VoiceType = Literal["man_deep", "man_young", "man_british", "woman", "woman_british", "child", "creature"]
@@ -83,6 +83,11 @@ class FilmScene(BaseModel):
     scene: int = Field(description="Scene number, 1-based")
     setting: str = Field(description="Where and when: the place, time of day and lighting, identical for every shot "
                          "of the scene, e.g. 'the dusty main street of a 1950s desert town at noon, harsh sunlight'")
+    # movies (`shorts movie`): the outline's plan for the scene, kept for writing its shots and for the storyboard
+    act: int = Field(default=0, description="Number of the act this scene belongs to")
+    summary: str = Field(default="", description="What happens in the scene, 2-3 sentences")
+    seconds: float = Field(default=0.0, description="Planned length of the scene in seconds")
+    characters: list[str] = Field(default_factory=list, description="Ids of cast members in the scene")
 
 
 class FilmShot(BaseModel):
@@ -106,6 +111,10 @@ class FilmShot(BaseModel):
                             "the previous shot's last frame")
     props: list[str] = Field(default_factory=list, description="Ids of props whose reference picture this shot is "
                              "drawn from; characters + props at most 2")
+    seconds: float = Field(default=0.0, description="Movies: how long the shot lasts in seconds (silent shots "
+                           "have no line: this is their whole length); 0 = as long as the line")
+    new_take: bool = Field(default=False, description="Movies: True when this shot starts a new continuous camera "
+                           "take within its scene (a cut to a new angle, with a new first frame)")
     sting: bool = Field(default=False, description="True when this shot starts a scary moment (the threat appears, a shock, an attack): a low orchestral hit plays on its first frame. 2-4 shots per film, never the first or the promo shot")
 
 
@@ -125,6 +134,44 @@ class FilmScript(BaseModel):
                               "empty)")
     shots: list[FilmShot]
     music: MusicSpec
+    # movies (`shorts movie`, 2026-11-29): any genre and era, 16:9, several acts with their own music
+    aspect: Literal["portrait", "landscape"] = "portrait"
+    style: str = Field(default="", description="The film's look for every picture and video prompt: era, genre, "
+                       "film stock, lighting, e.g. '1966 color film, small-town thriller, 35mm, natural light'; "
+                       "'' = the 1950s sci-fi look")
+    aged: bool = Field(default=True, description="Aged print look: grade, grain, scratches and dust")
+    acts: list["MovieAct"] = Field(default_factory=list)
+
+
+class MovieAct(BaseModel):
+    act: int = Field(description="Act number, 1-based")
+    summary: str = Field(description="What the act does in the story, 1-2 sentences")
+    music: MusicSpec = Field(description="The act's score (its mood); the acts' cues are joined with crossfades")
+
+
+class MovieOutline(BaseModel):
+    """Step 1 of a movie script: the story as acts and scenes, without shots (the local LLM can't write 40-70 shots
+    in one answer)."""
+    title: str = Field(description="YouTube title, max 70 characters")
+    description: str = Field(description="YouTube description, 2-4 sentences plus hashtags")
+    tags: list[str]
+    film_title: str = Field(description="The film's title for the title card")
+    tagline: str = Field(description="The closing card, e.g. 'THE END'")
+    look: FilmLook = Field(description="technicolor (color) or black_and_white")
+    style: str = Field(description="The film's look in one line: era, genre, film stock, lighting")
+    aged: bool = Field(description="True for an old film print look (grain, scratches); False for a clean picture")
+    cast: list[CastMember]
+    props: list[Prop]
+    acts: list[MovieAct]
+    scenes: list[FilmScene]
+
+
+class MovieSceneShots(BaseModel):
+    """Step 2 of a movie script: one scene's shots."""
+    shots: list[FilmShot]
+
+
+FilmScript.model_rebuild()
 
 
 class Script(BaseModel):

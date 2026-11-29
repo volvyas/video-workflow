@@ -87,7 +87,7 @@ def take_shots(run: Run, i: int) -> list[int]:
     f = film.load(run)
     if not film.one_take(f):
         return [i]
-    return next((g for g in film.scene_groups(f) if i in g), [i])
+    return next((g for g in film.take_groups(f) if i in g), [i])
 
 
 def regenerate_clip(ctx: Context, run: Run, i: int) -> list[int]:
@@ -397,7 +397,7 @@ def edit_cast(ctx: Context, run: Run, cid: str, *, name: str | None = None, look
     if looked or new_portrait:
         tmp = run.sub("cast", "candidates", f"{cid}_new.png")
         make = film.make_prop if is_prop else film.make_portrait
-        make(ctx, c, tmp, seed if seed is not None else random.randint(0, 2**31 - 1))
+        make(ctx, c, tmp, seed if seed is not None else random.randint(0, 2**31 - 1), f)
         ctx.unload("image")
         _keep_portrait(run, cid)
         tmp.replace(film.portrait(run, cid))
@@ -530,6 +530,7 @@ def build_preview(ctx: Context, run: Run) -> Path:
 
     Preview clips are cached per scene and only re-rendered when the scene image changed.
     """
+    from shorts import film
     from shorts.media.assemble import assemble
 
     kb = ctx.provider("motion", "kenburns")
@@ -542,7 +543,7 @@ def build_preview(ctx: Context, run: Run) -> Path:
             kb.animate(image=img, prompt=scene.motion_prompt, camera=scene.camera, duration=t.slot,
                        seed=run.manifest.seed + i, out_path=clip)
         clips.append(clip)
-    return assemble(ctx.app, run, clips, out=preview_path(run), work_dir=run.path / "preview" / "segments",
+    return assemble(film.app_for(ctx.app, run), run, clips, out=preview_path(run), work_dir=run.path / "preview" / "segments",
                     preset="veryfast", crf=26)
 
 
@@ -606,6 +607,15 @@ def summary(run: Run) -> dict[str, Any]:
 
     f = _film.load(run) if _film.is_film(run) and (run.path / "film.json").exists() else None
     speakers = ["narrator", *(c.id for c in f.cast)] if f else []
+    # movies: 40-70 shots, so each card says which scene and take it belongs to
+    where: dict[int, str] = {}
+    if f is not None and _film.is_movie(f):
+        takes: dict[int, int] = {}
+        for g in _film.take_groups(f):
+            n = f.shots[g[0]].scene
+            takes[n] = takes.get(n, 0) + 1
+            for i in g:
+                where[i] = f"scene {n} · take {takes[n]}"
     scenes = []
     for i, sc in enumerate(script.scenes if script else []):
         img = _scene_image(run, i)
@@ -620,7 +630,7 @@ def summary(run: Run) -> dict[str, Any]:
             "motion": motion_choice(run, i) or "ai", "qa": (qa.get(str(i + 1)) or [None])[-1],
             "speaker": f.shots[i].speaker if f and i < len(f.shots) else None,
             "on_screen": bool(f and i < len(f.shots) and f.shots[i].kind == "dialogue"),
-            "speakers": speakers,
+            "speakers": speakers, "where": where.get(i, ""),
             **_clip_summary(run, i, f),
         })
     music = music_file(run)
@@ -633,6 +643,7 @@ def summary(run: Run) -> dict[str, Any]:
         "music": {"file": _rel(run, music) if music else None, "mtime": music.stat().st_mtime if music else 0,
                   **(script.music.model_dump() if script else {})},
         "review": review, "scenes": scenes, "cast": _cast_summary(run),
+        "wide": bool(f is not None and _film.landscape(f)),  # movies: 16:9 pictures and video
         "preview": _rel(run, preview_path(run)) if preview_path(run).exists() else None,
         "preview_mtime": preview_path(run).stat().st_mtime if preview_path(run).exists() else 0,
         "final": _rel(run, run.final_video) if run.final_video.exists() and run.is_done("assemble") else None,

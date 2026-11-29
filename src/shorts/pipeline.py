@@ -51,7 +51,7 @@ def _runner(stage: str) -> Callable[[Context, Run, set[int] | None], object]:
         "music": lambda c, r, o: music.make_music(c, r),
         "approve": lambda c, r, o: storyboard.require_approval(c, r),
         "motion": lambda c, r, o: (film.generate_motion if film.is_film(r) else visuals.generate_motion)(c, r, o),
-        "assemble": lambda c, r, o: assemble(c.app, r, [visuals.scene_file(r, "clips", t.index) for t in r.timings()]),
+        "assemble": lambda c, r, o: assemble(film.app_for(c.app, r), r, [visuals.scene_file(r, "clips", t.index) for t in r.timings()]),
         "images": lambda c, r, o: film.make_shots(c, r, o),  # films only; fact videos use the batch below
     }[stage]
 
