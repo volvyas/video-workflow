@@ -245,7 +245,12 @@ class Storyboard:
             return 200, {"ok": True}
         if action == "screenshot":  # {"file": "final.mp4", "t": 12.34} -> <Title>-sample.png in the run folder
             out = storyboard.screenshot(run, body.get("file") or "final.mp4", float(body.get("t", 0)))
-            return 200, {"ok": True, "file": out.name}
+            try:  # and the title card alone, transparent, to paste anywhere (the user, 2026-11-30)
+                title = storyboard.title_png(run, ctx.app.caption_fonts_dir)
+            except Exception as e:  # noqa: BLE001 - the frame is saved either way
+                log.warning("[%s] title picture: %s", run.id, e)
+                title = None
+            return 200, {"ok": True, "file": out.name, "title": title.name if title else None}
         if action == "archive":  # context menu "Cleanup and archive": {"dry": true} only reports what it would do
             from shorts import archive
 

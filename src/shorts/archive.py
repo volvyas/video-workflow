@@ -28,7 +28,7 @@ def kind(rel: Path) -> str:
         return "keep"
     if top and ext == ".mp4":
         return "keep"
-    if top and rel.name.endswith(".png") and "-sample" in rel.name:  # the user's Screenshot frames
+    if top and rel.name.endswith(".png") and ("-sample" in rel.name or rel.name.endswith("-title.png")):  # Screenshot
         return "keep"
     if ext == ".json":
         return "zip"

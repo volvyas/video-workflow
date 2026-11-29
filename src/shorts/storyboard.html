@@ -377,7 +377,7 @@ async function screenshot(rel) {
   const v = document.querySelector("#main video");
   if (!v) return;
   v.pause();
-  try { const r = await api(`${R()}/screenshot`, {file: rel, t: v.currentTime}); toast(`Saved ${r.file} (${v.currentTime.toFixed(2)} s)`); }
+  try { const r = await api(`${R()}/screenshot`, {file: rel, t: v.currentTime}); toast(`Saved ${r.file}${r.title ? " and " + r.title : ""} (${v.currentTime.toFixed(2)} s)`); }
   catch (e) { toast("Error: " + e.message, 6000); }
 }
 const preview = () => act(() => api(`${R()}/preview`, {}), "Preview queued");

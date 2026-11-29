@@ -48,6 +48,12 @@ def test_movie_end_to_end(tmp_path):
     assert "Did you hear that, Mary?" in srt.replace("\n", " ") and "-->" in srt
     assert "Sub,," not in (run.path / "captions.ass").read_text()
     assert ",Title,," in (run.path / "captions.ass").read_text()  # the arched title card, letter by letter
+    # the title card alone, transparent, to paste anywhere (the Screenshot button saves it too)
+    from shorts import storyboard
+
+    with Image.open(storyboard.title_png(run)) as im:
+        assert im.mode == "RGBA" and im.getpixel((0, 0))[3] == 0 and im.getextrema()[3][1] == 255
+    assert not (run.path / "title_only.ass").exists()
 
 
 def test_movie_script_resumes_from_its_draft(tmp_path):

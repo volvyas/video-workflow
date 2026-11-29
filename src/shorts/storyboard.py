@@ -522,6 +522,66 @@ def screenshot(run: Run, rel: str, t: float) -> Path:
     return out
 
 
+def title_png(run: Run, fonts_dir: str | None = None) -> Path | None:
+    """The film's title card alone on a transparent background, cropped to it, full size: <Title>-title.png next to
+    the Screenshot frames, to paste the title anywhere (the user, 2026-11-30). Drawn from the run's captions.ass
+    with the fade and the slow zoom taken out, once on black and once on white: the difference gives the alpha,
+    so the soft shadow stays. None when the run has no title card."""
+    import subprocess
+
+    import numpy as np
+    from PIL import Image
+
+    from shorts.media.ffmpeg import ffmpeg_bin
+    from shorts.media.assemble import _filter_escape
+
+    ass = run.path / "captions.ass"
+    if not ass.exists():
+        return None
+    head, title = [], []
+    for line in ass.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("Dialogue:"):
+            head.append(line)
+        elif line.split(",", 4)[3] == "Title":
+            f = line.split(",", 9)
+            f[1], f[2] = "0:00:00.00", "0:00:05.00"
+            text = re.sub(r"\\fad\([^)]*\)|\\t\([^()]*(\([^)]*\)[^()]*)*\)", "", f[9])
+            f[9] = re.sub(r"\\fsc([xy])\d+(\.\d+)?", r"\\fsc\g<1>100", text)
+            title.append(",".join(f))
+    if not title:
+        return None
+    w = int(next(x for x in head if x.startswith("PlayResX:")).split(":")[1])
+    h = int(next(x for x in head if x.startswith("PlayResY:")).split(":")[1])
+    tmp = run.path / "title_only.ass"
+    tmp.write_text("\n".join(head + title) + "\n", encoding="utf-8")
+    sub = f"subtitles='{_filter_escape(tmp.resolve())}'"
+    if fonts_dir and Path(fonts_dir).is_dir():
+        sub += f":fontsdir='{_filter_escape(Path(fonts_dir).resolve())}'"
+    shots = []
+    try:
+        for bg in ("black", "white"):
+            png = run.path / f"title_on_{bg}.png"
+            subprocess.run([ffmpeg_bin(), "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"color=c={bg}:s={w}x{h}:d=2",
+                            "-vf", sub, "-ss", "1", "-frames:v", "1", "-update", "1", str(png)], check=True)
+            shots.append(png)
+        b, wh = (np.asarray(Image.open(p).convert("RGB"), dtype=np.float32) for p in shots)
+    finally:
+        for p in [tmp, *shots]:
+            p.unlink(missing_ok=True)
+    alpha = np.clip(1 - (wh - b).mean(axis=2) / 255, 0, 1)
+    rgb = np.where(alpha[..., None] > 0.004, b / np.maximum(alpha[..., None], 0.004), 0)
+    rgba = np.dstack([np.clip(rgb, 0, 255), alpha * 255]).astype(np.uint8)
+    ys, xs = np.nonzero(alpha > 0.02)
+    if not len(xs):
+        return None
+    m = round(min(w, h) * 0.03)
+    box = (max(0, xs.min() - m), max(0, ys.min() - m), min(w, xs.max() + m + 1), min(h, ys.max() + m + 1))
+    title_name = run.script().title if (run.path / "script.json").exists() else run.id
+    out = run.path / sample_name(title_name).replace("-sample.png", "-title.png")
+    Image.fromarray(rgba, "RGBA").crop(box).save(out)
+    return out
+
+
 def preview_path(run: Run) -> Path:
     return run.path / "preview" / "preview.mp4"
 
