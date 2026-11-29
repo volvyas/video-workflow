@@ -276,9 +276,10 @@ def insert_shot(ctx: Context, run: Run, after: int, shot: Any) -> int:
     f = film.load(run)
     shot = FilmShot.model_validate(shot if isinstance(shot, dict) else shot.model_dump())
     _shift_shot_files(run, new)
-    cont = shot.continues
+    cont, take = shot.continues, shot.new_take
     film._clean(f.model_copy(update={"shots": [shot]}))  # repair only the new shot (the user's lines stay as written)
     shot.continues = cont and f.shots[after].scene == shot.scene  # (alone in that copy it had nothing to continue)
+    shot.new_take = take  # (alone in that copy a movie's shot always starts a take)
     f.shots.insert(new, shot)
     run.write_json("film.json", f)
     script = run.script()  # only the new scene is added: the user's edits in the others stay as they are
