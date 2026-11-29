@@ -546,6 +546,8 @@ def write_movie(ctx: Context, run: Run, req: dict) -> FilmScript:
             def check(x, sc=sc):
                 for s in x.shots:
                     s.scene = sc.scene
+                    if not s.speaker.strip():  # a silent beat or the narrator: _clean makes it 'narrator' anyway,
+                        s.speaker = "narrator"  # not worth an LLM retry (the Mothman, 2026-11-29)
                 if x.shots:
                     x.shots[0].new_take = True
                 f = _outline_film(o, x.shots)
