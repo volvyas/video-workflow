@@ -117,3 +117,31 @@ def test_hand_written_movie_script(tmp_path):
     run = film.create_from(ctx, FilmScript.model_validate(d))
     assert run.is_done("script") and film.load(run).format == "movie"
     assert film.load(run).shots[0].new_take  # the first shot always starts a take
+
+
+def test_inserting_a_shot_moves_the_take_files_too(tmp_path):
+    from shorts import storyboard
+
+    ctx = make_ctx(tmp_path, **MOVIE)
+    run = film.create(ctx, "a river town", "movie", minutes=0.5)
+    clips = run.path / "clips"
+    clips.mkdir(parents=True)
+    for name in ("take_shot03.mp4", "scene_03.mp4", "take_shot01.mp4"):
+        (clips / name).write_text(name)
+    storyboard._shift_shot_files(run, 1)  # a shot inserted as the 2nd: the 3rd moves to the 4th
+    assert (clips / "take_shot04.mp4").read_text() == "take_shot03.mp4"
+    assert (clips / "scene_04.mp4").read_text() == "scene_03.mp4"
+    assert (clips / "take_shot01.mp4").exists() and not (clips / "take_shot03.mp4").exists()
+
+
+def test_regenerate_on_a_run_without_clips_makes_only_that_take(tmp_path):
+    from shorts import storyboard
+
+    ctx = make_ctx(tmp_path, **MOVIE)
+    run = film.create(ctx, "a river town", "movie", minutes=0.5)
+    pipeline.execute(ctx, [run], ["script", "review", "cast", "voice", "align", "music", "images"])
+    f = film.load(run)
+    storyboard.regenerate_clip(ctx, run, 3)  # shot 4: the second scene's first take
+    made = sorted(p.name for p in (run.path / "clips").glob("*.mp4"))
+    g = next(g for g in film.take_groups(f) if 3 in g)
+    assert made == sorted([film.take_file(f, g)] + [f"scene_{i + 1:02d}.mp4" for i in g]), made

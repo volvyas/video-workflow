@@ -1509,7 +1509,10 @@ def end_cut(clip: Path) -> list[float] | None:
     return cut if cut and cut[0] >= 0.6 * ffmpeg.duration(clip) else None
 
 
-def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dict[str, str]:
+def generate_motion(ctx: Context, run: Run, only: set[int] | None = None, strict: bool = False) -> dict[str, str]:
+    """Clips for the shots that have none, plus the shots in `only` made again. `strict`: only the shots in `only`
+    (and their takes), missing ones left alone (the storyboard's Regenerate on a run without clips rendered the
+    whole film while shots were being inserted, 2026-11-29)."""
     from shorts.stages.visuals import scene_accents, scene_file
 
     film, script, timings = load(run), run.script(), run.timings()
@@ -1526,7 +1529,7 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
         for group in take_groups(film):
             first = film.shots[group[0]]
             moved = is_movie(film) and first.continues and group[0] > 0 and _continue_from(run, group[0])
-            if not moved and all(scene_file(run, "clips", i) and not (only and i in only) for i in group):
+            if not moved and all((scene_file(run, "clips", i) or strict) and not (only and i in only) for i in group):
                 continue
             if any(approve.get(str(i + 1), "ai") != "ai" for i in group):
                 continue  # the user chose another motion for a shot: shot by shot below
@@ -1545,7 +1548,7 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
     if getattr(primary, "multishot", False):  # LTX-2.5: a whole scene in one generation, cut back into shots
         approve = run.stage("approve").notes.get("motion", {})
         for group in scene_groups(film):
-            todo = [i for i in group if not scene_file(run, "clips", i) or (only and i in only)]
+            todo = [i for i in group if (not scene_file(run, "clips", i) and not strict) or (only and i in only)]
             if len(group) < 2 or todo != group or any(approve.get(str(i + 1), "ai") != "ai" for i in group):
                 continue
             for i in group:
@@ -1567,8 +1570,8 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None) -> dic
         if film.shots[i].continues and i > 0 and _continue_from(run, i) and existing:
             existing.unlink()  # its first frame changed: the clip is made again
             existing = None
-        if existing and not (only and i in only):
-            used[str(i + 1)] = notes.get("providers", {}).get(str(i + 1), "existing")
+        if (existing or strict) and not (only and i in only):
+            used[str(i + 1)] = notes.get("providers", {}).get(str(i + 1), "existing" if existing else "none")
             sound[str(i + 1)] = notes.get("sound", {}).get(str(i + 1), False)
             continue
         if existing:

@@ -871,9 +871,9 @@ def test_regenerate_clip_remakes_the_whole_take_with_a_new_seed(tmp_path, monkey
     seen = []
     real = film.generate_motion
 
-    def spy(c, r, only=None):
+    def spy(c, r, only=None, strict=False):
         seen.append((r.manifest.seed, only))
-        return real(c, r, only=only)
+        return real(c, r, only=only, strict=strict)
 
     monkeypatch.setattr(film, "generate_motion", spy)
     seed = run.manifest.seed

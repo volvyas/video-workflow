@@ -101,7 +101,7 @@ def regenerate_clip(ctx: Context, run: Run, i: int) -> list[int]:
     seed = run.manifest.seed
     run.manifest.seed = seed + random.randint(1, 999_999)  # in memory only: this generation's seed
     try:
-        film.generate_motion(ctx, run, only={i})
+        film.generate_motion(ctx, run, only={i}, strict=True)  # this shot's take only, never the whole film
     finally:
         run.manifest.seed = seed
     if run.is_done("assemble"):
@@ -240,15 +240,18 @@ def _shift_shot_files(run: Run, first: int) -> None:
     """Renumber every per-shot file and note from 0-based shot `first` on one place up (a shot is inserted there)."""
     import re
 
-    pat = re.compile(r"^scene_(\d{2})(.*)$")
+    # scene_NN*: per-shot files; take_shotNN*: a movie's or legend's take, named by its first shot (they were left
+    # behind once, and the render took the wrong take for the shot: the Mothman movie, 2026-11-30)
+    pat = re.compile(r"^(scene_|take_shot)(\d{2})(.*)$")
     for d in ("images", "images/candidates", "audio", "clips", "preview/clips", "segments"):
         folder = run.path / d
         if not folder.is_dir():
             continue
-        found = [(int(m.group(1)), m.group(2), p) for p in folder.iterdir() if p.is_file() and (m := pat.match(p.name))]
-        for n, rest, p in sorted(found, key=lambda x: -x[0]):  # from the end, so no name is taken yet
+        found = [(m.group(1), int(m.group(2)), m.group(3), p) for p in folder.iterdir()
+                 if p.is_file() and (m := pat.match(p.name))]
+        for pre, n, rest, p in sorted(found, key=lambda x: -x[1]):  # from the end, so no name is taken yet
             if n - 1 >= first:
-                p.rename(folder / f"scene_{n + 1:02d}{rest}")
+                p.rename(folder / f"{pre}{n + 1:02d}{rest}")
 
     def shift(d: dict) -> dict:  # notes keyed by the 1-based shot number
         return {(str(int(k) + 1) if k.isdigit() and int(k) - 1 >= first else k): v for k, v in d.items()}
