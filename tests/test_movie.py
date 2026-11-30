@@ -145,3 +145,21 @@ def test_regenerate_on_a_run_without_clips_makes_only_that_take(tmp_path):
     made = sorted(p.name for p in (run.path / "clips").glob("*.mp4"))
     g = next(g for g in film.take_groups(f) if 3 in g)
     assert made == sorted([film.take_file(f, g)] + [f"scene_{i + 1:02d}.mp4" for i in g]), made
+
+
+def test_segments_keep_the_picture_in_step_with_the_voices(tmp_path):
+    """Each segment trimmed to its slot rounded down lost up to a frame: a 40-shot movie ended a second early."""
+    from shorts.config import AppSettings
+    from shorts.media.assemble import normalize_clip
+
+    app = AppSettings(video_width=64, video_height=36, video_fps=30)
+    src = tmp_path / "src.mp4"
+    ffmpeg.run(["-f", "lavfi", "-i", "testsrc=size=64x36:rate=25:duration=3", "-pix_fmt", "yuv420p", src])
+    slots, end, total = [1.01, 0.99, 1.02, 1.03, 0.98, 1.01], 0.0, 0
+    for k, slot in enumerate(slots):
+        frames = round((end + slot) * 30) - round(end * 30)
+        end += slot
+        seg = tmp_path / f"seg{k}.mp4"
+        normalize_clip(app, src, slot, seg, frames=frames)
+        total += round(ffmpeg.duration(seg) * 30)
+    assert total == round(sum(slots) * 30)

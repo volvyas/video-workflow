@@ -92,9 +92,15 @@ def music_gain(app: AppSettings, voice: Path, music: Path) -> float:
     return 10 ** (gain_db / 20)
 
 
-def normalize_clip(app: AppSettings, clip: Path, target: float, out: Path) -> None:
-    """Scale/crop to the output frame, then trim, or slow down (≤ max_slowdown) and freeze, to hit `target`."""
+def normalize_clip(app: AppSettings, clip: Path, target: float, out: Path, frames: int | None = None) -> None:
+    """Scale/crop to the output frame, then trim, or slow down (≤ max_slowdown) and freeze, to hit `target`.
+
+    `frames`: the exact frame count to cut to. `assemble` passes it so that the segments' rounding to whole frames
+    doesn't add up: trimming each one to `target` rounded down lost up to a frame per shot, and a 40-shot movie's
+    picture ended a second ahead of its voices."""
     W, H, fps = app.video_width, app.video_height, app.video_fps
+    if frames is not None:
+        target = frames / fps
     src = ffmpeg.duration(clip)
     chain = []
     if src < target - 0.02:
@@ -104,8 +110,11 @@ def normalize_clip(app: AppSettings, clip: Path, target: float, out: Path) -> No
         remaining = target - src * factor
         if remaining > 0.01:
             chain.append(f"tpad=stop_mode=clone:stop_duration={remaining + 0.1:.3f}")
+    elif frames is not None:  # rounding up may need one frame more than the clip has
+        chain.append("tpad=stop_mode=clone:stop_duration=0.1")
+    cut = f"trim=end_frame={frames}" if frames is not None else f"trim=duration={target:.3f}"
     chain += [f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos", f"crop={W}:{H}", "setsar=1",
-              f"fps={fps}", f"trim=duration={target:.3f}", "setpts=PTS-STARTPTS"]
+              f"fps={fps}", cut, "setpts=PTS-STARTPTS"]
     ffmpeg.run(["-i", clip, "-an", "-vf", ",".join(chain), "-c:v", "libx264", "-preset", "veryfast",
                 "-crf", "17", "-pix_fmt", "yuv420p", out])
 
@@ -118,9 +127,12 @@ def assemble(app: AppSettings, run: Run, clips: list[Path], *, out: Path | None 
     seg_dir = work_dir or run.path / "segments"
     seg_dir.mkdir(parents=True, exist_ok=True)
     segs = []
+    fps, end = app.video_fps, 0.0
     for clip, t in zip(clips, timings):
         seg = seg_dir / f"seg_{t.index + 1:02d}.mp4"
-        normalize_clip(app, clip, t.slot, seg)
+        frames = round((end + t.slot) * fps) - round(end * fps)  # each cut on the frame nearest its true time
+        end += t.slot
+        normalize_clip(app, clip, t.slot, seg, frames=frames)
         segs.append(seg)
     concat_list = seg_dir / "list.txt"
     concat_list.write_text("".join(f"file '{s.resolve()}'\n" for s in segs))
