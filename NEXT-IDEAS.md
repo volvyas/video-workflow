@@ -26,3 +26,21 @@ Ideas for `shorts film` trailers (1950s-60s photorealistic sci-fi thrillers, pra
 - **The Mothman: myth or true?**: trailer, finished 2026-11-22.
 - **The Lake Beneath**, **The Dead Frequency**, **They Never Blink**: trailers from the three ideas above, at the
   storyboard 2026-11-22.
+
+## Urban legends, batch 3 (2026-11-27; scripts in scratch/film/legend_new3.py, runs created 2026-11-27)
+
+- **Going Down** (urban legend): "At the Lexington Hotel, if the elevator girl says 'Going down' when you pressed
+  up, take the stairs. The hotel has no basement." Businessman + calm elevator girl (two-shot in the car), the brass
+  floor dial sweeping past its last mark, the empty elevator with his suitcase in the morning.
+- **The Knocking Under Miller's Pond** (urban legend): "Skate on Miller's pond after sundown and you'll hear
+  knocking under the ice. Never knock back." Brother and sister skating at dusk, he knocks back, a pale hand under
+  the ice; in the morning his red mitten is frozen into the ice, from underneath.
+- **The Third Chair** (urban legend): "Sal's barbershop has three chairs and two barbers. Never sit in the third."
+  Old barber Sal + cocky Dale (two-shot), the reflection that smiles a moment too long, the empty chair turning to
+  the mirror at night.
+
+## To explore (the user, 2026-11-30)
+
+- **Sitcom** genre with `shorts movie` (16:9, any genre): a 1950s-60s TV sitcom look (living-room set, studio
+  lighting, laugh track?). Not started.
+- **Apocalypse** genre with `shorts movie`: end-of-the-world story. Not started.

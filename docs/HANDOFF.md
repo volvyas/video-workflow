@@ -167,3 +167,15 @@ Whisper: every scripted line right. Open issues offered to the user: LTX invents
 (~55 s); photographer missing in reporter shots 14-15 and 36-38 (2-reference limit: reporter + sheriff); shot 17 the
 sheriff walks into the lens; 21 the creature barely moves (all takes); 22 glowing lights in the forest; 27-28 nearly
 frozen; end of 30 Claire turns into another person. Waiting for the user's review.
+
+### Mothman movie, render 3 (2026-11-30 afternoon)
+
+The user's show stoppers after render 2, fixed: A/V desync (frame rounding per segment, commit "picture stays in
+step"); the creature looked different in every shot -> MOTHMAN prop = the trailer's creature (crop of trailer
+shot 5 keyframe; the user: all references must come from the trailer), keyframes 3, 21, 31 redrawn (3 needs bunker +
+mothman as the two references, the couple in words with "exactly two people"); shot 16 three palms (new keyframe +
+simpler hand action); shot 13 the Visitor now walks out of the fog; shot 12 arguing townspeople: LTX walks them
+away after ~2 s in every try (4 tries, backups in `scratch/film/mothman_movie_creature_before/`); "points up at the
+rooftops" tilted the camera up to a garbled sign. Final 253.6 s, cuts within 0.04 s. Note: whisper timestamps drift
+over long silences in the full mix; check line placement with an RMS envelope, not whisper times. Render 2 backup:
+`scratch/film/mothman_movie_render2/`.
