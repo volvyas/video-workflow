@@ -163,3 +163,19 @@ def test_segments_keep_the_picture_in_step_with_the_voices(tmp_path):
         normalize_clip(app, src, slot, seg, frames=frames)
         total += round(ffmpeg.duration(seg) * 30)
     assert total == round(sum(slots) * 30)
+
+
+def test_a_clip_a_hair_short_of_its_frames_is_padded(tmp_path):
+    """The clip's length counts its sound, which can outlast the picture: a 1.64 s clip (1.60 s of picture) given
+    50 frames at 30 fps was slowed for 1.64 s and came out 49 frames, and three such shots put the Mothman movie's
+    picture 3 frames ahead of its voices."""
+    from shorts.config import AppSettings
+    from shorts.media.assemble import normalize_clip
+
+    app = AppSettings(video_width=64, video_height=36, video_fps=30)
+    src = tmp_path / "src.mp4"
+    ffmpeg.run(["-f", "lavfi", "-i", "testsrc=size=64x36:rate=25:duration=1.6", "-f", "lavfi", "-i",
+                "sine=duration=1.64", "-pix_fmt", "yuv420p", "-c:a", "aac", src])
+    seg = tmp_path / "seg.mp4"
+    normalize_clip(app, src, 1.64, seg, frames=50)
+    assert round(ffmpeg.duration(seg) * 30) == 50

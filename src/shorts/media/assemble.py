@@ -108,8 +108,8 @@ def normalize_clip(app: AppSettings, clip: Path, target: float, out: Path, frame
         if factor > 1.001:
             chain.append(f"setpts={factor:.4f}*PTS")
         remaining = target - src * factor
-        if remaining > 0.01:
-            chain.append(f"tpad=stop_mode=clone:stop_duration={remaining + 0.1:.3f}")
+        if remaining > 0.01 or frames is not None:  # a slowed clip can still end a frame short after `fps`
+            chain.append(f"tpad=stop_mode=clone:stop_duration={max(remaining, 0) + 0.1:.3f}")
     elif frames is not None:  # rounding up may need one frame more than the clip has
         chain.append("tpad=stop_mode=clone:stop_duration=0.1")
     cut = f"trim=end_frame={frames}" if frames is not None else f"trim=duration={target:.3f}"
