@@ -183,3 +183,7 @@ Then (same day): shot 31's creature re-drawn man-sized on the bridge; ending lin
 it again. Or the man in black. Not there." (the user's idea); shot 12 shortened to 3.3 s (try 2, before the group
 walks off); a second sync fix (clips whose sound outlasts the picture ended a frame short). Final 249.9 s, every cut
 on its frame. The user likes the bird flocks before the collapse.
+Evening: the user changed lines 14 ("...And that man in black...") and 27 ("They have seen it near the bunker. Send
+team two.") and re-rolled keyframe 31; takes re-rendered (whisper: both lines right). Shot 31's take swooped down
+and landed at the camera with an owl-like face: trimmed to the first 3.6 s (take-off); the full clip is
+`scratch/film/mothman_movie_dialogue_before/scene_31_full_swoop.mp4`. Final 253.2 s.
