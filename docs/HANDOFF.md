@@ -75,6 +75,38 @@ then Row Thirteen, Halloran's and Route 9 as legends (keep them out of car inter
 - Next: Route 9 fixes (Mrs. Pruitt's look, two Harolds, "rainy night"), the Layout-to-Render test (the user updates ComfyUI-LTXVideo first).
 - New: storyboard **Cleanup and archive** (run context menu): only the run's .mp4s and archive.zip stay.
 
+## 2026-11-25: Blender blockout -> LTX test (lab scene, for future 3-5 min landscape films)
+
+The user: v3 "another level". Pipeline (all in `scratch/film/blender/`, not product code yet):
+- `lab_scene2.py` (Blender 5.2.5 at `~/opt/blender-5.2.5-linux-x64/`): MPFB2 humans (user-installed extension +
+  system assets: suits, shoes) on the `cmu_mb` rig, CMU mocap walk (`mocap/16_33.bvh`, retarget in
+  `mocap/mocap_test.py`), Milds' poses keyed by hand, the user's set dressing copied from `lab_set.blend` (`set_*`
+  collections). `--pass depth` renders the IC-LoRA guide. 1920x1152 (stage-1 latent must be even), crop to 1080.
+- `ltx/lab_ltx.py`: LTX-2.3 + Union Control IC-LoRA (depth) on our film workflow; `render --nokey` first, then
+  `restyle` (klein swaps the two portraits into that render's frame 1), then `render --key <frame>`. `SETTING`
+  says what each blockout shape is. Runner: `ltx/run_v2.sh` / `run_v3_ltx.sh`.
+- Results: `ltx/compare_v1_v2.mp4`, `ltx/compare_v2_v3.mp4`, `ltx/lab_v3_1080.mp4`.
+- Next: dialogue in this shot (`render --dialogue --seconds 13` with a 13 s depth pass, `--frames 313`; started
+  and stopped: the user had only minutes of AI box time; it takes ~15 min), then a design doc for a `shorts movie`
+  entry point (user reviews before building).
+
+## 2026-11-26/27: Blender -> LTX without people (car on a hill road): postponed
+
+`scratch/film/blender/car/` (car_scene.py builds car_scene.blend, car_render.py, car_ltx.py; result car_movie.mp4,
+compare_car.mp4). LTX made convincing footage from the depth passes (crash and hang shots best), but the user found
+the trees unnatural, the car bad and the landscape poor. A better car needs a real model (no realistic CC0 one
+without a login); the user postponed the Blender route as more time-consuming than plain LTX.
+
+## 2026-11-29: `shorts movie` built (3-5 min 16:9 films), first film: the Mothman
+
+Design and status: `docs/MOVIE.md`; usage: SETUP 7d. Commit 0762f3e, mock-tested only (AI box off). The user's
+answers: any genre (set by the script), narrator up to the script, `.srt` subtitles only, length from the script
+(4 min for the first). **Next with the AI box on:**
+1. `uv run shorts movie "<Mothman premise, Point Pleasant 1966>" --minutes 4 --until script` (the LLM writes it).
+2. Claude edits the script (`movie_draft.json` / `film.json`) and shows the user; the user agreed to this.
+3. A one-scene landscape test: 1024x576 vs 1280x720 side by side, and the join between two takes.
+4. Then `resume` to the approve gate; the user approves.
+
 ## Rendered 2026-11-24: four urban-legend trailers (waiting for the user's review)
 
 Hand-written scripts (`scratch/film/rewrite_legends.py`, LLM versions in `scratch/film/legends_script1/`). The user
@@ -123,3 +155,15 @@ Memory: `project-indextts-emotions`. Summary:
 - Untested so far: the script LLM placing delivery marks by itself (it did on the Mothman: `[pause 1.2]` on shot 3),
   and the two-shot rule on more films.
 - `workflows/film_action_ltx23_hq.json` is untracked (an old experiment). Ask before deleting.
+
+## 2026-11-30: Mothman movie, render 2
+
+`runs/20261129_the-mothman-point-pleasant-west-virginia-novembe/final.mp4` (255.7 s, 40 shots, 1280x720 LTX).
+Render 1 (`scratch/film/mothman_movie_render1_stale/`) had wrong takes in 18-32: Regenerate was clicked on a run
+without clips while the forest shots were being inserted, so it rendered the whole film mid-renumbering, and
+`take_shotNN` files weren't shifted by insert_shot. Fixed (89137cb: `generate_motion(strict=True)` for Regenerate,
+`_shift_shot_files` moves take files); 18-32 re-rendered by `scratch/film/movie_mothman_fix_takes.py`.
+Whisper: every scripted line right. Open issues offered to the user: LTX invents "It was a man." in silent shot 10
+(~55 s); photographer missing in reporter shots 14-15 and 36-38 (2-reference limit: reporter + sheriff); shot 17 the
+sheriff walks into the lens; 21 the creature barely moves (all takes); 22 glowing lights in the forest; 27-28 nearly
+frozen; end of 30 Claire turns into another person. Waiting for the user's review.
