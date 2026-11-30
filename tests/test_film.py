@@ -911,6 +911,22 @@ def test_take_cuts_keep_each_line_whole():
     assert film.take_cuts([5, 5], 20.0, {}) == pytest.approx([10.0])
 
 
+def test_a_line_starts_its_shot_a_short_beat_before_the_first_word():
+    # LTX spoke late (11.0 s, planned cut 10.0 s): with a lead the cut moves to 0.7 s before the line
+    assert film.take_cuts([4, 6, 5], 15.0, {2: (11.0, 13.0)}, lead=0.7) == pytest.approx([4.0, 10.3])
+    # two lines back to back: the cut never goes into the line before
+    assert film.take_cuts([5, 5], 10.0, {0: (1.0, 4.8), 1: (5.2, 7.0)}, lead=0.7) == pytest.approx([5.0])
+    # a take opening on a line: its silent head (LTX waits ~2 s) is left out, and the cuts move with it
+    f = FilmScript.model_validate(json.loads(json.dumps(_legend())))
+    f.shots += [f.shots[0].model_copy()]
+    f.shots[0].kind, f.shots[0].speaker = "dialogue", "tom"
+    start, cuts = film._cut_plan(f, [0, 1], [3, 5], 10.0, {0: (2.2, 3.5)}, 0.7)
+    assert start == pytest.approx(1.5) and cuts == pytest.approx([1.5 + 8.5 * 3 / 8])
+    assert film._cut_plan(f, [0, 1], [3, 5], 10.0, {0: (2.2, 3.5)}, 0.0)[0] == 0.0
+    f.shots[0].continues = True  # a seamless join keeps its first frames
+    assert film._cut_plan(f, [0, 1], [3, 5], 10.0, {0: (2.2, 3.5)}, 0.7)[0] == 0.0
+
+
 def test_legend_script_rules():
     f = FilmScript.model_validate(json.loads(json.dumps(_legend())))
     assert not [p for p in film.problems(f, 40) if "promo" in p or "take" in p]

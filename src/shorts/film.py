@@ -1148,9 +1148,10 @@ def find_cuts(clip: Path, n: int, min_gap: float = 1.0, ratio: float = 4.0) -> l
     return sorted((k + 1) / fps for k in picked)
 
 
-def split_clip(clip: Path, cuts: list[float], outs: list[Path]) -> None:
-    """Write the pieces of `clip` between the cuts (video and audio) to `outs`."""
-    bounds = [0.0, *cuts, ffmpeg.duration(clip)]
+def split_clip(clip: Path, cuts: list[float], outs: list[Path], start: float = 0.0) -> None:
+    """Write the pieces of `clip` between the cuts (video and audio) to `outs`; `start`: the first piece's start (the
+    take's head before it is left out)."""
+    bounds = [start, *cuts, ffmpeg.duration(clip)]
     for k, out in enumerate(outs):
         a, b = bounds[k], bounds[k + 1]
         ffmpeg.run(["-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", clip, "-c:v", "libx264", "-preset", "veryfast",
@@ -1224,10 +1225,11 @@ def take_prompt(film: FilmScript, shots: list[int], plan: list[float] | None = N
 
 
 def take_cuts(plan: list[float], total: float, spans: dict[int, tuple[float, float]],
-              min_piece: float = 1.0) -> list[float]:
+              min_piece: float = 1.0, lead: float = 0.0) -> list[float]:
     """Where to cut a continuous take into its shots: at the planned lengths (scaled to the take), moved so that
     each character line (spans: shot k -> (first word start, last word end) in the take) stays whole in its own
-    shot, with a breath before and after."""
+    shot, with a breath before and after. `lead` > 0: a shot with a line starts that long before its first word,
+    also when LTX spoke later than planned (the silence then ends the shot before; FILM_LINE_LEAD)."""
     n = len(plan)
     scale = total / sum(plan)
     bounds = [0.0]
@@ -1235,13 +1237,32 @@ def take_cuts(plan: list[float], total: float, spans: dict[int, tuple[float, flo
         bounds.append(bounds[-1] + x * scale)
     bounds.append(total)
     for k, (a, b) in sorted(spans.items()):
-        if k > 0:
+        if k > 0 and lead > 0:
+            bounds[k] = a - lead
+            if k - 1 in spans:  # never into the line before
+                bounds[k] = max(bounds[k], min(spans[k - 1][1] + 0.3, a - 0.2))
+        elif k > 0:
             bounds[k] = min(bounds[k], a - 0.2)
         if k + 1 < n:
             bounds[k + 1] = max(bounds[k + 1], b + 0.3)
     for k in range(1, n):  # every shot keeps at least min_piece seconds
         bounds[k] = min(max(bounds[k], bounds[k - 1] + min_piece), total - (n - k) * min_piece)
     return bounds[1:-1]
+
+
+def take_start(spans: dict[int, tuple[float, float]], lead: float) -> float:
+    """Where a take's first shot starts when it opens on a character line: `lead` before the first word (LTX waits
+    ~2 s before it, the Mothman movie's 11 takes, 2026-11-30); 0 when it opens otherwise or lead is 0."""
+    return max(0.0, spans[0][0] - lead) if lead > 0 and 0 in spans else 0.0
+
+
+def _cut_plan(film: FilmScript, shots: list[int], need: list[float], total: float,
+              spans: dict[int, tuple[float, float]], lead: float) -> tuple[float, list[float]]:
+    """(start, cuts) of a take: its head before the first line left out, unless the first shot continues the clip
+    before it (the join must stay seamless)."""
+    start = 0.0 if film.shots[shots[0]].continues else take_start(spans, lead)
+    moved = {k: (a - start, b - start) for k, (a, b) in spans.items()}
+    return start, [c + start for c in take_cuts(need, total - start, moved, lead=lead)]
 
 
 def _line_spans(ctx: Context, take: Path, film: FilmScript, shots: list[int]) -> dict[int, tuple[float, float]]:
@@ -1279,7 +1300,7 @@ def _render_take(ctx: Context, run: Run, film: FilmScript, shots: list[int], tim
              [i + 1 for i in shots])
     plan = [x * length / sum(need) for x in need]
     seed = run.manifest.seed
-    best: tuple[float, Path, list[float]] | None = None
+    best: tuple[float, Path, tuple[float, list[float]]] | None = None
     try:
         for attempt in range(1 + max(0, ctx.app.film_take_retries)):
             run.manifest.seed = seed + 7919 * attempt  # in memory only: another seed for the whole take
@@ -1289,18 +1310,18 @@ def _render_take(ctx: Context, run: Run, film: FilmScript, shots: list[int], tim
                            speech=any(film.shots[i].kind == "dialogue" for i in shots))
             total = ffmpeg.duration(take)
             spans = _line_spans(ctx, take, film, shots)
-            cuts = take_cuts(need, total, spans)
-            pieces = [b - a for a, b in zip([0.0, *cuts], [*cuts, total])]
+            start, cuts = _cut_plan(film, shots, need, total, spans, ctx.app.film_line_lead)
+            pieces = [b - a for a, b in zip([start, *cuts], [*cuts, total])]
             # a narrator piece shorter than its line would be slowed down to fit it: visible in a continuous take
             short = sum(max(0.0, timings[i].duration + 0.3 - p) for i, p in zip(shots, pieces)
                         if film.shots[i].speaker == "narrator" and not silent(film.shots[i]))
-            log.info("[%s] take %d cut at %s s (lines at %s), narration short by %.1f s", run.id, attempt + 1,
-                     [round(c, 2) for c in cuts],
+            log.info("[%s] take %d from %.2f s, cut at %s s (lines at %s), narration short by %.1f s", run.id,
+                     attempt + 1, start, [round(c, 2) for c in cuts],
                      {shots[k] + 1: (round(a, 2), round(b, 2)) for k, (a, b) in spans.items()}, short)
             if best is None or short < best[0]:
                 if best is not None:
                     best[1].unlink(missing_ok=True)
-                best = (short, take, cuts)
+                best = (short, take, (start, cuts))
             elif take != best[1]:
                 take.unlink(missing_ok=True)
             if short < 0.5:
@@ -1310,9 +1331,13 @@ def _render_take(ctx: Context, run: Run, film: FilmScript, shots: list[int], tim
     assert best is not None
     if best[1] != raw:
         best[1].replace(raw)
-    cuts = best[2]
+    _split_take(run, shots, raw, *best[2])
+
+
+def _split_take(run: Run, shots: list[int], raw: Path, start: float, cuts: list[float]) -> None:
+    """Cut the take into its shots' clips; later shots' keyframes become the take's frames where they start."""
     outs = [run.scene_file("clips", i, "mp4") for i in shots]
-    split_clip(raw, cuts, outs)
+    split_clip(raw, cuts, outs, start=start)
     key0 = run.scene_file("images", shots[0], "png")
     size = ""
     if key0.exists():
@@ -1325,6 +1350,41 @@ def _render_take(ctx: Context, run: Run, film: FilmScript, shots: list[int], tim
         if key.exists():
             _keep_old_keyframe(run, i)
         ffmpeg.run(["-i", clip, "-frames:v", "1", "-vf", f"format=rgb24{size}", "-update", "1", key])
+
+
+def recut_takes(ctx: Context, run: Run, only: set[int] | None = None) -> dict[int, tuple[list[float], list[float]]]:
+    """Cut the finished takes that have a character line into their shots again with the current rules
+    (FILM_LINE_LEAD), without rendering; the dialogue shots' line audio is taken from the new clips. A take whose
+    clips don't add up to it (trimmed by hand, or its head already cut) is left alone. Returns the take's first
+    shot -> (old, new) piece lengths. Then voice.synthesize + align + assemble."""
+    film, timings = load(run), run.timings()
+    out: dict[int, tuple[list[float], list[float]]] = {}
+    for shots in take_groups(film) if one_take(film) else []:
+        raw = run.sub("clips", take_file(film, shots))
+        clips = [run.scene_file("clips", i, "mp4") for i in shots]
+        if (only and not set(shots) & only) or not raw.exists() or not all(c.exists() for c in clips):
+            continue
+        if not any(film.shots[i].kind == "dialogue" for i in shots):
+            continue
+        total = ffmpeg.duration(raw)
+        old = [ffmpeg.duration(c) for c in clips]
+        if abs(sum(old) - total) > 0.3:
+            log.warning("[%s] take of shot %d: its clips (%.2f s) don't add up to it (%.2f s), left alone", run.id,
+                        shots[0] + 1, sum(old), total)
+            continue
+        need = [_take_need(film, i, timings) for i in shots]
+        start, cuts = _cut_plan(film, shots, need, total, _line_spans(ctx, raw, film, shots), ctx.app.film_line_lead)
+        new = [b - a for a, b in zip([start, *cuts], [*cuts, total])]
+        if all(abs(a - b) < 0.05 for a, b in zip(old, new)):
+            continue
+        _split_take(run, shots, raw, start, cuts)
+        for i in shots:
+            if film.shots[i].kind == "dialogue":
+                speech_from_clip(ctx, run, i, run.scene_file("clips", i, "mp4"))
+        log.info("[%s] take of shot %d re-cut: %s -> %s s", run.id, shots[0] + 1, [round(x, 2) for x in old],
+                 [round(x, 2) for x in new])
+        out[shots[0]] = (old, new)
+    return out
 
 
 def take_file(film: FilmScript, shots: list[int]) -> str:

@@ -114,6 +114,9 @@ class AppSettings(BaseModel):
     # legends: render a scene's continuous take again (another seed) when a character speaks so early that the
     # narrator's piece of the take is shorter than its line (it would be slowed down to fit, 2026-11-24)
     film_take_retries: int = 2
+    film_line_lead: float = 0.7  # a shot cut from a take starts this long before its character's first word: LTX
+    # waits ~2 s before the first line of a take, and inside a take the cut stayed at the planned point when LTX
+    # spoke late (3 s of silence before "Did you hear that?", Mothman movie, 2026-11-30). 0 = cut as planned
     film_deblink: bool = True  # a character who never blinks (look or action says so) has the blinks removed from
     # the clip: LTX blinks whatever the prompt says (Mr. Grant, THEY NEVER BLINK, 2026-11-23)
     film_face_model: str = "models/face_landmarker.task"  # MediaPipe face landmarks (downloaded on first use)

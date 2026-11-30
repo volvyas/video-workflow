@@ -494,7 +494,7 @@ generation of up to 20 s (`TAKE_SECONDS` in `film.py`) started from the scene's 
 beats of that take. The prompt (`take_prompt`) gives the beats times ("From 0 to 6 seconds, nobody speaks: ...",
 "At 6 seconds: the woman says ..."), so characters don't speak over the narrator's part. Whisper finds each
 character line in the take and the take is cut into the shots around them (`take_cuts`); a shot cut from a take
-keeps its piece's length on the timeline. When a narrator's piece comes out shorter than its line, the take is
+keeps its piece's length on the timeline. A shot with a character line starts `FILM_LINE_LEAD` (0.7 s) before its first word: at a take's start the silent head is cut off (LTX waits ~2 s before the first line), inside a take the cut moves to the line (0 = the planned cuts). Re-cut finished takes without the AI box: `film.recut_takes(ctx, run)`, then `voice.synthesize`, `align`, assemble. When a narrator's piece comes out shorter than its line, the take is
 rendered again with another seed (`FILM_TAKE_RETRIES=2`). Later shots' keyframes become the take's frames where they
 start. Long-take test (2026-11-24, `scratch/film/longtake/`): one 20 s generation beat chaining 7 s clips from the last
 frame (a stall at each join, faces changing) and chaining with 1-3 s of video context (seamless joins, but the same

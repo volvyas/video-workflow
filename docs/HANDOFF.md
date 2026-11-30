@@ -187,3 +187,10 @@ Evening: the user changed lines 14 ("...And that man in black...") and 27 ("They
 team two.") and re-rolled keyframe 31; takes re-rendered (whisper: both lines right). Shot 31's take swooped down
 and landed at the camera with an owl-like face: trimmed to the first 3.6 s (take-off); the full clip is
 `scratch/film/mothman_movie_dialogue_before/scene_31_full_swoop.mp4`. Final 253.2 s.
+Then: shots with a character line start 0.7 s before the first word (`FILM_LINE_LEAD`): LTX waited ~2 s before
+the first line of every take, and inside a take the cut stayed at the planned point when LTX spoke late. The 14
+takes with lines were re-cut from the existing renders (`film.recut_takes`, `scratch/film/movie_mothman_linelead.py`):
+final 236.5 s (was 253.2 s), picture and timeline both 7095 frames. Before/after: 
+`scratch/film/linelead_compare/compare_line_lead.mp4`; backup `scratch/film/mothman_movie_linelead_before/`.
+Found while checking: the sheriff's shot 6 line ("You kids been drinking out at the plant?") is not in take 5-6 at
+all (LTX never said it; same before the re-cut). Fixing it needs a re-render of take 5 with the AI box on.
