@@ -179,3 +179,7 @@ away after ~2 s in every try (4 tries, backups in `scratch/film/mothman_movie_cr
 rooftops" tilted the camera up to a garbled sign. Final 253.6 s, cuts within 0.04 s. Note: whisper timestamps drift
 over long silences in the full mix; check line placement with an RMS envelope, not whisper times. Render 2 backup:
 `scratch/film/mothman_movie_render2/`.
+Then (same day): shot 31's creature re-drawn man-sized on the bridge; ending line now "No one in Point Pleasant saw
+it again. Or the man in black. Not there." (the user's idea); shot 12 shortened to 3.3 s (try 2, before the group
+walks off); a second sync fix (clips whose sound outlasts the picture ended a frame short). Final 249.9 s, every cut
+on its frame. The user likes the bird flocks before the collapse.
