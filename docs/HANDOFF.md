@@ -194,3 +194,8 @@ final 236.5 s (was 253.2 s), picture and timeline both 7095 frames. Before/after
 `scratch/film/linelead_compare/compare_line_lead.mp4`; backup `scratch/film/mothman_movie_linelead_before/`.
 Found while checking: the sheriff's shot 6 line ("You kids been drinking out at the plant?") is not in take 5-6 at
 all (LTX never said it; same before the re-cut). Fixing it needs a re-render of take 5 with the AI box on.
+2026-12-01: take 5-6 re-rendered (`scratch/film/movie_mothman_take5.py`): the old take had been cut at 8.9 s where
+LTX cut to another picture, before the sheriff's line planned at 8 s. All three new tries also cut away (7.6, 5.7,
+13.0 s); the 13 s one is kept, shot 6 trimmed to 5.05 s (a smeared fast move at the very end). Whisper of the final:
+"It was taller than a man. It had wings and red eyes. You kids been drinking out at the plant?". Final 241.3 s,
+7241 frames. Backup `scratch/film/mothman_movie_take5_before/`.
