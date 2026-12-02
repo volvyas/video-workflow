@@ -56,6 +56,9 @@ source of truth for shots, cast, lines), `script.json` (per-scene view used by t
 - **Comparing takes or methods: make one side-by-side video** (the user loves it). Scale each version to the same
   size, label it with `drawtext`, pad short ones with `tpad=stop_mode=clone`, `hstack` them, keep one sound track, and
   give the user that single file plus the separate versions. Example: `scratch/film/longtake/compare_ABC.mp4`.
+- **Update `docs/HANDOFF.md` as you go, not only at the end of a session**: after every new run, render, user
+  verdict or decision, add a line (run path, what was done, what's waiting) and commit it (docs-only commits need no
+  tests). Sessions that ended early or ran from Telegram left five films out of it (2026-11-27..12-01).
 - Keep backups before destructive edits to a finished run (`scratch/film/…`). Give the user full paths.
 - The user writes in English and is not a native speaker. Sometimes Ukrainian words come in. Answer in English.
 
