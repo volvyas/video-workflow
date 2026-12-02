@@ -113,3 +113,20 @@ line flows into the first and invites a replay).
 | Own voice (cloning via Chatterbox in ComfyUI; F5 weights are non-commercial) | ⏸ works (`tts_chatterbox_clone.json`), but the internal-mic sample sounds worse than the stock voice; revisit with a better mic. Default is now the Chatterbox stock voice |
 | Several video formats (myth vs. fact, top-3, what-if, Q&A) chosen per idea | ⬜ against the template signal |
 | Cross-posting uploaders (TikTok / Reels): their APIs need an app review | ⬜ later |
+
+## Upload log
+
+Newest last. Status: planned / uploaded / analytics. Drafts live in `scratch/promo/<run>.md`.
+
+| Date | Video | Series | Status | Title used | Cross-posts | Numbers |
+|---|---|---|---|---|---|---|
+| about 2026-11-22, exact date not confirmed (premiere 2 AM EET = 7 PM ET) | THEY CAME FROM THE SAND! | Trailer | uploaded | (not recorded) | a horror film Facebook group | 2026-11-23: 0 views, 0 feed impressions so far |
+| 2026-11-28 (planned: Sat 7 PM ET = Sun 29 Nov 02:00 EET) | Urban Legends: The Blue Streetcar (43.8 s) | Urban Legends | planned, not uploaded | pick: "Never Board the Blue Streetcar \| Urban Legends" | none yet | - |
+
+Blue Streetcar details: description and tags in `scratch/promo/20261124_the-blue-streetcar-an-urban-legend-1950s-if-a-bl.md`;
+cover frame 16.0 s (Tom in the lit streetcar door, Jane in front); first Urban Legends upload; suggested creating
+the "Urban Legends" playlist with it.
+
+### Learned so far
+- A new channel's first Short got 0 feed impressions in its first days: YouTube hasn't tested it yet. Keep a steady
+  rhythm (about one a day, same time) and check Analytics -> Reach -> "Shown in feed" after 48 h.
