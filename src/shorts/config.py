@@ -82,6 +82,13 @@ class AppSettings(BaseModel):
     film_title_font: str = "Ultra"  # period title card (assets/fonts/Ultra-Regular.ttf)
     film_title_size: int = 132
     film_title_seconds: float = 2.8  # how long the title card stays over the opening shot
+    # when the title card appears: "after_line" = once the opening shot's line is said, so the face and the first words
+    # come first, uncovered; "start" = over the opening shot from its first frame. The Mothman trailer, whose face
+    # and line were visible at once, kept 64 % of viewers; Dead Frequency, title over the face, 50 % (2026-12-02)
+    film_title_at: str = "after_line"
+    # short films open cold: shot 1 is a character on camera saying a short, tense line (the Mothman trailer's
+    # "It's an owl, for sure." kept 64 % of viewers past the first second; Row Thirteen's still wide shot 50 %)
+    film_cold_open: bool = True
     film_sub_font: str = "Libre Baskerville"  # period subtitles; narrator in italics
     film_sub_margin: int = 300
     film_line_lufs: float | None = -18.0  # every line (narrator, characters) at the same loudness; off = as made

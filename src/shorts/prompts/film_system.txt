@@ -50,6 +50,7 @@ SCENES
 SHOTS
 - $shots shots. Each shot is ONE camera setup lasting 5-9 seconds, with ONE line (max 16 words) said by the
   narrator or one character.
+$cold_open
 - characters: the ids visible in the shot, AT MOST 2. Group scenes: show at most 2, or none (a wide shot of a
   crowd, a town, a saucer).
 - kind: 'dialogue' when the speaker is a visible character speaking on camera (medium or close-up shot, facing

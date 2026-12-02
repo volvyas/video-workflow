@@ -477,6 +477,12 @@ switched off so our prompt goes in as written). ~55 s per 4 s dialogue shot.
   (`FILM_TITLE_SECONDS`), the tagline over the last shot, and plain white serif subtitles (`FILM_SUB_FONT`),
   narrator in italics, no karaoke highlighting. The promo line's flying title cards sit in the lower third
   (`FILM_PROMO_Y`, the card's centre as a share of the height) so the last shot stays visible.
+- **Cold open** (`FILM_COLD_OPEN=true`, short films): shot 1 is a character in a medium close-up saying a short,
+  tense line from the first second; the script LLM is told so and `problems()` flags other openings. The title card
+  then lands after that line (`FILM_TITLE_AT=after_line`, may run into shot 2; `start` = over the opening shot from
+  its first frame), so the face and the first words come uncovered. Why: on YouTube the Mothman trailer (a face and
+  "It's an owl, for sure." at once) kept 64 % of viewers past the first second, Row Thirteen (still wide shot) and
+  Dead Frequency (title over the face) 50 % (2026-12-02).
 - **Era look**: practical effects only (matte unlit miniature saucers, rubber suits, smoke and fire where the scene
   needs them; no glow, beams, lasers or lens flares) in the image, video and negative prompts; the final grade ages
   the print (faded colour or B&W, very slight softness, heavy grain, flicker, vignette, gate weave).

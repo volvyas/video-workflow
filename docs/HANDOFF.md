@@ -199,3 +199,12 @@ LTX cut to another picture, before the sheriff's line planned at 8 s. All three 
 13.0 s); the 13 s one is kept, shot 6 trimmed to 5.05 s (a smeared fast move at the very end). Whisper of the final:
 "It was taller than a man. It had wings and red eyes. You kids been drinking out at the plant?". Final 241.3 s,
 7241 frames. Backup `scratch/film/mothman_movie_take5_before/`.
+
+## 2026-12-02: YouTube numbers -> cold open
+
+The user's stats ("viewed vs swiped away"): Mothman trailer 64 % (30 views), Row Thirteen 50 % (47 views), Dead
+Frequency 50 % (uploaded 2026-12-01, no Shorts-feed test yet), 4-min Mothman movie 0 views; other channel "Your bone
+will crush" 425 views (96 % Shorts feed, all from the Philippines = YouTube's test market), 44 %. The Mothman trailer
+opens on a face saying "It's an owl, for sure."; the 50 % ones on a still wide shot or a title over the face. So short
+films now open cold (`FILM_COLD_OPEN`) and the title lands after the opening line (`FILM_TITLE_AT`). The user won't
+re-upload re-cuts (reused-content risk): the next new film is the test; compare its viewed % with 64/50.

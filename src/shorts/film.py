@@ -235,10 +235,16 @@ def _line_words(text: str) -> str:
     return " ".join(re.findall(r"[a-z']+", plain(text).lower().replace("\u2019", "'")))
 
 
-def problems(film: FilmScript, seconds: float, whole: bool = True) -> list[str]:
+def problems(film: FilmScript, seconds: float, whole: bool = True, cold_open: bool = False) -> list[str]:
     """What's wrong with a film script (empty = fine). `whole=False`: only the shots' own rules (a movie scene
-    written on its own)."""
+    written on its own). `cold_open`: a short film must open on a character saying a line (FILM_COLD_OPEN)."""
     out = []
+    first = film.shots[0] if film.shots else None
+    if cold_open and whole and first and not is_movie(film) and (
+            first.speaker == "narrator" or first.kind != "dialogue" or silent(first)):
+        out.append("shot 1: open cold on a face: a 'dialogue' shot (medium close-up) where a character says a short, "
+                   "tense line from the first second (a denial, a fear, a question); the narrator and the wide shot "
+                   "come after")
     ids = {c.id for c in film.cast}
     if not film.cast:
         out.append("the cast is empty")
@@ -403,6 +409,13 @@ def to_script(film: FilmScript) -> Script:
                   visual_style=film.look.replace("_", " "), scenes=scenes, music=film.music)
 
 
+# FILM_COLD_OPEN: viewers decide in the first second; the Mothman trailer, a face saying "It's an owl, for sure." at
+# once, kept 64 % of them, the films opening on a still wide shot or a title over the face 50 % (2026-12-02)
+COLD_OPEN = """- COLD OPEN: shot 1 is a 'dialogue' shot, a medium close-up of a character whose face is clearly visible, saying
+  a short, tense line from the very first second (a denial, a fear, an urgent question) that makes the viewer
+  wonder what is going on. No narrator and no wide establishing shot first: they come after it."""
+
+
 def write_script(ctx: Context, run: Run) -> FilmScript:
     req = request(run)
     if req["format"] == "movie":
@@ -411,7 +424,8 @@ def write_script(ctx: Context, run: Run) -> FilmScript:
     shots = max(6, round(seconds / SHOT_SECONDS))
     lo, hi = word_range(req["format"] if req["format"] != "auto" else "story", seconds)
     words = f"{lo}-{hi}"
-    system = render("film_system", ctx.app.prompts_dir, seconds=seconds, words=words, shots=f"{shots - 1}-{shots + 1}")
+    system = render("film_system", ctx.app.prompts_dir, seconds=seconds, words=words, shots=f"{shots - 1}-{shots + 1}",
+                    cold_open=COLD_OPEN if ctx.app.film_cold_open else "")
     base = render("film_user", ctx.app.prompts_dir, premise=req["premise"], format=req["format"], look=req["look"],
                   history="")
     llm = ctx.llm("script")
@@ -423,7 +437,7 @@ def write_script(ctx: Context, run: Run) -> FilmScript:
             film.format = req["format"]
         if req["look"] != "auto":
             film.look = req["look"]
-        issues = problems(film, seconds)
+        issues = problems(film, seconds, cold_open=ctx.app.film_cold_open)
         if len(issues) < best_n:
             best, best_n = film, len(issues)
         if not issues:
@@ -444,7 +458,8 @@ def write_script(ctx: Context, run: Run) -> FilmScript:
     run.write_json("film.json", best)
     run.write_json("script.json", to_script(best))
     run.stage("script").notes.update({"format": best.format, "look": best.look, "shots": len(best.shots),
-                                      "cast": [c.id for c in best.cast], "problems": problems(best, seconds)})
+                                      "cast": [c.id for c in best.cast],
+                                      "problems": problems(best, seconds, cold_open=ctx.app.film_cold_open)})
     return best
 
 

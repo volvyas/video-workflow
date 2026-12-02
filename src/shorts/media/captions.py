@@ -285,11 +285,20 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             events.append(f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Sub,,0,0,0,,{style}{_clean(sub)}")
     if timings and title.strip():
         t0 = timings[0]
-        end = min(t0.slot, app.film_title_seconds)
+        begin, end = t0.start, t0.start + min(t0.slot, app.film_title_seconds)
+        said = [w for w in words if t0.start - 0.05 <= w.start < t0.start + t0.duration + 0.05]
+        if app.film_title_at == "after_line" and said and 0 != promo_index:
+            # the face and the opening line first, uncovered; the title lands after the last word and may run into
+            # the second shot (not into the promo, which has its own cards)
+            nxt = timings[1] if len(timings) > 1 and promo_index != 1 else t0
+            begin = said[-1].end + 0.3
+            end = min(begin + app.film_title_seconds, nxt.start + nxt.slot)
+            if end - begin < 1.0:  # no room after the line: over the opening shot as before
+                begin, end = t0.start, t0.start + min(t0.slot, app.film_title_seconds)
         for piece, x, y, rot, size in arch_title(_clean(title.strip().upper()), title_size, W, H * 0.36, font):
             fx = (r"{\an5\pos(" + f"{x:.1f},{y:.1f}" + r")\frz" + f"{rot:.2f}" + r"\fs" + str(size) +
-                  r"\fad(250,400)\fscx94\fscy94\t(0," + str(round(end * 1000)) + r",\fscx102\fscy102)}")
-            events.append(f"Dialogue: 2,{ass_time(t0.start)},{ass_time(t0.start + end)},Title,,0,0,0,,{fx}{piece}")
+                  r"\fad(250,400)\fscx94\fscy94\t(0," + str(round((end - begin) * 1000)) + r",\fscx102\fscy102)}")
+            events.append(f"Dialogue: 2,{ass_time(begin)},{ass_time(end)},Title,,0,0,0,,{fx}{piece}")
     if timings and tagline.strip():
         tl = timings[-1]
         # movies: the closing card ("THE END") big in the middle of the frame, like the title

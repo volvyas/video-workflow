@@ -1016,3 +1016,32 @@ def test_an_empty_take_never_mentions_people():
     empty = film.take_prompt(f, film.scene_groups(f)[1])
     assert "people" not in empty and "empty as in the first frame" in empty
     assert "the people in the picture stay" in film.take_prompt(f, [1])  # tom is in shot 2
+
+
+def test_short_films_open_cold_on_a_face(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    hero = f.cast[0].id
+    f.shots[0].speaker, f.shots[0].kind, f.shots[0].characters = hero, "dialogue", [hero]
+    f.shots[0].line = "It's an owl, I tell you."
+    assert not any("open cold" in p for p in film.problems(f, 10, cold_open=True))
+    f.shots[0].speaker = "narrator"
+    assert any("open cold" in p for p in film.problems(f, 10, cold_open=True))
+    assert not any("open cold" in p for p in film.problems(f, 10))  # FILM_COLD_OPEN off
+
+
+def test_title_lands_after_the_opening_line():
+    from shorts.config import AppSettings
+    from shorts.media.captions import build_film_ass
+    from shorts.models import SceneTiming, WordTiming
+
+    t = [SceneTiming(index=0, start=0, duration=4, slot=4.5), SceneTiming(index=1, start=4.5, duration=4, slot=4.5)]
+    w = [WordTiming(word="It's", start=0.1, end=0.4), WordTiming(word="an", start=0.4, end=0.6),
+         WordTiming(word="owl.", start=0.6, end=1.2), WordTiming(word="Run.", start=5.0, end=5.5)]
+    lines = [("It's an owl.", False), ("Run.", True)]
+    titles = [ln for ln in build_film_ass(AppSettings(), w, t, lines, "The Moth", "", "b").splitlines()
+              if ",Title," in ln]
+    assert titles and all(ln.split(",")[1] == "0:00:01.50" for ln in titles)  # after "owl.", not over the face
+    titles = [ln for ln in build_film_ass(AppSettings(film_title_at="start"), w, t, lines, "The Moth", "", "b")
+              .splitlines() if ",Title," in ln]
+    assert all(ln.split(",")[1] == "0:00:00.00" for ln in titles)
