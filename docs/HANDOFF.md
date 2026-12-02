@@ -2,6 +2,11 @@
 
 Updated 2026-11-24. Update this file at the end of a working session. Facts that don't change belong in `AGENTS.md`.
 
+**2026-12-02: every run is in "done" status** (the user confirmed: They Never Blink, The Lake Beneath and the others
+are finished). The "waiting for the user" notes in the sections below are history. Still open: Route 9 legend fixes
+(maybe moot), the emotional narrator test, the LTX resolution test, the Layout-to-Render test, and the first new film
+with the cold open (see the last section).
+
 ## Published
 
 - **THEY CAME FROM THE SAND!** (giant ant trailer):
