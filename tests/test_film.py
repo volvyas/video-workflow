@@ -1055,7 +1055,7 @@ def test_people_talking_look_at_each_other_not_the_camera(tmp_path):
     s = f.shots[two]
     other = film._who(f, next(c for c in s.characters if c != s.speaker), s)
     p = film.take_prompt(f, [two])
-    assert f"to {other}, looking at {other}, not at the camera" in p
+    assert f"to {other}, turned toward {other}, eyes on {other}'s face" in p and "camera" not in p.split("Sound:")[0]
     assert f"looking at {film._who(f, s.speaker, s)}" in p  # the listener looks at the speaker
     assert "faces the camera" not in film.scene_prompt(f, [two])
 

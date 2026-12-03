@@ -95,7 +95,9 @@ narrator delivery. `[emotion N]` and effect-based joy/fear sounded fake.
 ## Hard-won technical knowledge (films)
 
 LTX-2.5 (`workflows/film_action_ltx25.json`, 576×1024 then 2× latent upscale, ≤20 s per shot):
-- Mentioning "subtitles"/"text" in the prompt **causes** burned-in text. `textcheck.text_frames` detects it and
+- Mentioning "subtitles"/"text" in the prompt **causes** burned-in text. Same for the camera: say where people look ("eyes on the woman's
+  face"), never "not at the camera". LTX follows what a prompt names, not its negations. The negative prompt does
+  nothing (cfg 1); NAG (`MOTION_FILM_NAG_SCALE`) made it apply but changed almost nothing (2026-12-03). `textcheck.text_frames` detects it and
   `_animate_clean` re-renders (`FILM_TEXT_RETRIES`).
 - It obeys "fade to black" literally (fades are stripped, and `fades_out` is checked).
 - It animates only what the prompt names. Background motion comes from `ambient_motion()`. A camera-only action means

@@ -1222,7 +1222,10 @@ def _beat(film: FilmScript, i: int) -> str:
     # people talking look at each other, not into the lens: LTX turned Tommy to the camera for his line though
     # the keyframe had him looking up at his mother (The January Truck, 2026-12-03)
     quiet = "".join(f" {w[0].upper() + w[1:]} only listens, mouth closed, looking at {who}." for w in others)
-    to = f" to {others[0]}, looking at {'them' if len(others) > 1 else others[0]}, not at the camera" if others else ""
+    # said positively, without "camera": naming the camera (even "not at the camera") draws the eyes to it, as
+    # "subtitles" draws text; LTX follows what a prompt names, not its negations (the user's find, 2026-12-03)
+    them = "them" if len(others) > 1 else others[0] if others else ""
+    to = f" to {others[0]}, turned toward {them}, eyes on {them}'s face" if others else ""
     from shorts.media.speech import TONES, pieces
 
     tone = next((TONES[x.tone] for x in pieces(s.line, 0.0, 0.0) if x.tone in TONES), "")

@@ -301,4 +301,7 @@ NAG test (`scratch/film/nag/`, `compare_*.mp4` and `front_compare_*.mp4`, same s
 only slightly; with the old frontal keyframe Tommy and Ellen look at the lens just as often as without it, and all
 three cut to another picture at ~7 s. Verdict: NAG doesn't fix gaze; left off (`MOTION_FILM_NAG_SCALE=0`). Profile
 keyframes remain the working fix; the MediaPipe gaze check is still an option.
+Gaze, the user's find: no negations in prompts. take_prompt now says "turned toward the woman, eyes on the woman's
+face" instead of "looking at the woman, not at the camera". Same frontal keyframe and seed: Ellen turns to Tommy
+~1 s sooner and faces the lens less (`scratch/film/nag/compare_positive_gaze.mp4`); a modest gain, one seed.
 
