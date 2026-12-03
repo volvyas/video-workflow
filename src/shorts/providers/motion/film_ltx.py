@@ -36,6 +36,12 @@ class FilmLTXSettings(ProviderSettings):
                      "laser, energy, lens flare, CGI, digital effects, neon, sparks, fireworks, glitter, "
                      "on-screen text, captions, names, title card, letters, words, subtitles, burned-in subtitles, "
                      "closed captions, lower third, typography")
+    # Normalized Attention Guidance (ComfyUI core NAGuidance): the workflow samples at cfg 1.0 (the distilled LoRA), and
+    # at cfg 1 the negative prompt above has no effect at all; NAG applies it inside attention instead. 0 = off (the
+    # workflow as it is). Testing 2026-12-03 against faces turning to the camera and burned-in subtitles
+    nag_scale: float = 0.0
+    nag_alpha: float = 0.5
+    nag_tau: float = 1.5
     style: str = "1950s science fiction film, photorealistic, 35mm film, practical effects, lit by ordinary film lights"
 
 
@@ -90,7 +96,10 @@ class FilmLTX(MotionProvider):
         self.log.info("film shot %s: %ds%s", image.name, seconds,
                       " (lip sync)" if "audio" in need and audio is not None else "")
         raw = out_path.with_name(out_path.stem + "_raw" + out_path.suffix)
-        got = self._client.run(template.fill(wf, {k: v for k, v in values.items() if k in need}), raw, kind="video")
+        filled = template.fill(wf, {k: v for k, v in values.items() if k in need})
+        if s.nag_scale > 0:
+            add_nag(filled, s.nag_scale, s.nag_alpha, s.nag_tau)
+        got = self._client.run(filled, raw, kind="video")
         cut = s.lead_in
         if speech and cut > 0:  # LTX sometimes speaks from the first frame: the cut took the reporter's "I"
             # (the lake's shot 2, 2026-11-23), so stop it just before the voice starts
@@ -136,3 +145,18 @@ def onset(samples, rate: int, win: float = 0.02, rel_db: float = -14.0) -> float
         return None
     above = np.nonzero(rms >= loud * 10 ** (rel_db / 20))[0]
     return float(above[0] * win) if len(above) else None
+
+
+def add_nag(wf: dict, scale: float, alpha: float, tau: float) -> int:
+    """Put one NAGuidance node between the model and every CFGGuider of an API workflow; returns how many guiders."""
+    guiders = [n for n in wf.values() if n.get("class_type") == "CFGGuider"]
+    nag_ids: dict[tuple, str] = {}  # one NAG node per distinct model source
+    for g in guiders:
+        src = tuple(g["inputs"]["model"])
+        if src not in nag_ids:
+            nid = f"nag_{len(nag_ids) + 1}"
+            wf[nid] = {"class_type": "NAGuidance", "inputs": {"model": list(src), "nag_scale": scale,
+                                                              "nag_alpha": alpha, "nag_tau": tau}}
+            nag_ids[src] = nid
+        g["inputs"]["model"] = [nag_ids[src], 0]
+    return len(guiders)

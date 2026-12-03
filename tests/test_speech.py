@@ -111,3 +111,10 @@ def test_editx_lines_are_checked_plain_then_edited(tmp_path, monkeypatch):
     edits.clear()
     voice._spoken(ctx, Tts(), "[joy] Ha... we did it.", tmp_path / "m.wav", None)
     assert edits == ["Ha..."]  # one chuckle
+
+
+def test_editx_is_told_the_sentence_without_ellipsis():
+    from shorts.stages.voice import editx_text
+
+    assert editx_text("And every January...") == "And every January"
+    assert editx_text("Wait… listen... now.") == "Wait, listen, now."

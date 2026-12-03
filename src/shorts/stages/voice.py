@@ -109,6 +109,14 @@ def _record(ctx: Context, tts, text: str, out, sample, seed_offset: int = 0, edi
         f.unlink(missing_ok=True)
 
 
+def editx_text(text: str) -> str:
+    """The sentence as EditX is told it: no "..." (it cut the words short), a comma inside."""
+    import re
+
+    said = re.sub(r"\s*(\.\.\.|\u2026)\s*$", "", text)
+    return re.sub(r"\s*(\.\.\.|\u2026)\s*", ", ", said)
+
+
 def _edit(ctx: Context, path, text: str, edit: tuple[str, str, str]) -> None:
     """Edit a recorded sentence in place with Step Audio EditX on ComfyUI (FILM_EMOTION_EDIT): a chuckle before it
     ([joy]) or whispered ([fear])."""
@@ -117,12 +125,20 @@ def _edit(ctx: Context, path, text: str, edit: tuple[str, str, str]) -> None:
 
     app = ctx.app
     kind, option, words = edit
+    # EditX cut "And every January..." to its first syllable with the "..." in the text, and whispered every word
+    # without it (The January Truck, 2026-12-03); the pause after it comes from our own silence anyway
+    said = editx_text(text)
+    before = ffmpeg.duration(path)
     c = ComfyClient(app.comfy_url, app.comfy_timeout, app.comfy_poll_interval)
     wf = template.fill(template.load(app.film_editx_workflow), {
-        "model": app.film_editx_model, "source": c.upload_image(path), "text": words.format(text=text),
+        "model": app.film_editx_model, "source": c.upload_image(path), "text": words.format(text=said),
         "edit_type": kind, "emotion": "none", "style": option if kind == "style" else "none", "iterations": 1,
         "filename_prefix": "shorts/editx"})
     got = c.run(wf, path.with_name(path.stem + "_editx.flac"), kind="audio")
+    if ffmpeg.duration(got) < 0.75 * before:  # words were lost: a plain sentence beats a missing one
+        log.warning("EditX made %r %.2f s from %.2f s: keeping it plain", text, ffmpeg.duration(got), before)
+        got.unlink(missing_ok=True)
+        return
     ffmpeg.run(["-i", got, "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", path])
     got.unlink(missing_ok=True)
 

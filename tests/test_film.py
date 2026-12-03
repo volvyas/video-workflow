@@ -1,6 +1,7 @@
 """`shorts film`: film script, cast, per-character voices, reference shots, motion per shot kind, film assembly."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -1072,3 +1073,16 @@ def test_legends_count_words_per_scene(tmp_path):
     f.shots[first[-1]].line = " ".join(["word"] * 30)
     assert any("at most 26 per scene" in p for p in words())
     assert "words per scene" in film.words_text("legend", 55)
+
+
+def test_nag_goes_between_model_and_guiders():
+    import json as _json
+
+    from shorts.providers.motion.film_ltx import add_nag
+
+    wf = _json.loads(Path("workflows/film_action_ltx25.json").read_text())
+    models = {tuple(n["inputs"]["model"]) for n in wf.values() if n.get("class_type") == "CFGGuider"}
+    assert add_nag(wf, 5.0, 0.5, 1.5) == 2
+    nags = [k for k, n in wf.items() if n["class_type"] == "NAGuidance"]
+    assert len(nags) == len(models) and {tuple(wf[k]["inputs"]["model"]) for k in nags} == models
+    assert all(n["inputs"]["model"][0] in nags for n in wf.values() if n.get("class_type") == "CFGGuider")
