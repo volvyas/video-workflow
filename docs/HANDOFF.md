@@ -309,4 +309,7 @@ The user compared the gaze wording: "new is better" (positive gaze, no camera). 
 recording with 3 EditX passes (b56311c). Line 6 re-recorded: "And every January, the truck comes back" all
 whispered, whisper hears every word. final.mp4 34.2 s; backup `scratch/film/january_truck_render6/`. Tests in
 `scratch/film/editx_diag/`. Waiting for the user's verdict.
+The user likes this final (whole phrase whispered): **The January Truck is done**
+(`runs/20261203_the-january-truck-an-urban-legend-1950s-if-you-h/final.mp4`). After upload, ask for its
+viewed-vs-swiped % (the first cold-open film; compare with 64 % Mothman trailer, 50 % Row 13 / Dead Frequency).
 
