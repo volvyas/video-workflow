@@ -282,3 +282,9 @@ subtitles, text" vs without (compare video); (2) a gaze check like textcheck: Me
 during the line in shots with 2+ people, retake when frontal; (3) keyframes staged in profile already work.
 New rule: script LLM research twice a month (`docs/LLM_CHECKS.md`).
 
+The January Truck, final approved by the user 15:33 (profile scene 1). Then the user found shot 3: when the truck's
+side door opens, the brass bell appears on the streetlamp (the lamp post stood in front of the truck, and the action
+animated the bell). Fix prepared, needs the AI box: `scratch/film/january_truck_fix6.py keyframe` (backup + new
+keyframe 3 with the truck clear of the lamp post; look at it), then `... take` (scene 2 take + assemble). The keyframe
+re-roll resets the approve gate: the user approves again.
+
