@@ -19,6 +19,28 @@ these sizes (EQ-Bench Creative Writing v3 has no dates and ranks opposite to are
 | Hemmingway-1 27B (Altworld) | 2026-09 | Q4 | No: a Qwen3.8-27B finetune for short everyday messages; licence unclear (Apache-2.0 vs CC BY-NC). |
 | Kimi K3.1 Pro, Ripple-65B | 2026-11 | no (2.8T MoE / 39 GB Q4) | Too big. |
 
-Verdict: no clear upgrade over Qwen3.8-27B. Worth one side-by-side when the AI box is on: the same two premises
+### Test run (same evening, `scratch/llm_compare/compare.py`, results JSON next to it)
+
+32K context, thinking off. Two premises: a trailer (lighthouse keeper and daughter, wet footprints) and a legend (the
+party line). Problems per answer (first answer, then retries with the problem list), seconds per answer:
+
+| Model | Trailer | Legend | s/answer |
+|---|---|---|---|
+| qwen3.8-27b | 6 -> 0 | 4 -> 2 -> 2 | 30-80 |
+| gemma4-26b-a4b | 1 -> 0 | 5 -> 3 -> 4 | 8-16 |
+| gemma4-31b | 1 -> 0 | 6 -> 3 -> 4 | 180-260 |
+
+Reading the scripts: Qwen's trailer is the best: tense, the characters carry it ("Don't look at the door. It's not
+a ghost." / "Dad... don't turn around."). Both Gemmas write stock trailer cliches ("No one can hear you scream",
+"Some secrets should stay buried", "From the depths... comes a nightmare") and put [pause 1.2] into almost every line,
+characters' too. Gemma 31B had the best legend twist (her house is the only one on the road, no neighbours for
+miles) but is 3-5x slower than Qwen. No model wrote a valid legend: all ignored the cold open, overfilled the 19 s
+takes and wrote too few words - points at the legend instructions, not the models.
+
+Verdict: keep Qwen3.8-27B. Gemma 4 26B-A4B is 5x faster with fewer first-try problems but weaker writing; worth
+keeping for bulk ideas/premises. Next: make the legend rules in film_system.txt easier to meet (say 3-4 scenes and
+about N words per scene, instead of a total word range plus a per-take time limit).
+
+Earlier verdict: no clear upgrade over Qwen3.8-27B. Worth one side-by-side when the AI box is on: the same two premises
 (trailer + legend) through Qwen3.8-27B, Gemma 4 31B IQ3_XS and Gemma 4 26B-A4B; compare `problems()` counts,
 copied example lines, and the user's read of the scripts.
