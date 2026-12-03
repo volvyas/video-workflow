@@ -287,4 +287,7 @@ side door opens, the brass bell appears on the streetlamp (the lamp post stood i
 animated the bell). Fix prepared, needs the AI box: `scratch/film/january_truck_fix6.py keyframe` (backup + new
 keyframe 3 with the truck clear of the lamp post; look at it), then `... take` (scene 2 take + assemble). The keyframe
 re-roll resets the approve gate: the user approves again.
+Fix 6 done 16:43: new keyframe 3 (truck clear of the lamp post), scene 2 re-taken (10.3 s): Tommy walks to the truck,
+its side door opens by itself near the end, no bell on the lamp. Backup `scratch/film/january_truck_render4/`.
+Waiting for the user's approval (assembles).
 
