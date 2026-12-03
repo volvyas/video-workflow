@@ -235,4 +235,9 @@ truck (prop) under a streetlamp at night, Tommy walks out to it; morning, Ellen 
 in the middle of the street. The last narrator line uses `[fear]` (EditX whisper, first real use). Script stage done,
 AI box was off. Next with the box on: `uv run shorts resume <run>` (cast portraits + truck picture, voice, keyframes;
 stops at approve), contact-sheet the keyframes, check the truck has no lettering.
+2026-12-03 afternoon: at the approve gate (cast, truck prop, voices, keyframes in 4 min). Keyframe 5 re-made (Ellen in
+a dress at the door), keyframe 6 re-rolled 3 times (paw prints and a hammer-like stick, then two sticks; the third is
+right: boot prints stop mid-street, one stick). Old pictures in `scratch/film/january_truck_keys1/` and as storyboard
+candidates. Tommy wears jeans, not pajama pants (klein). Waiting for the user's approval; scratch/ cleaned (12 GB ->
+582 MB: scripts, .md notes, blender/, cbnode/, voices/editx/, promo/ and compare_ABC.mp4 kept).
 
