@@ -305,4 +305,8 @@ Gaze, the user's find: no negations in prompts. take_prompt now says "turned tow
 face" instead of "looking at the woman, not at the camera". Same frontal keyframe and seed: Ellen turns to Tommy
 ~1 s sooner and faces the lens less (`scratch/film/nag/compare_positive_gaze.mp4`); a modest gain, one seed.
 The user compared the gaze wording: "new is better" (positive gaze, no camera). Kept as the default.
+20:30: the user: only "And" was whispered. EditX whispers short pieces in part; now the [fear] phrase is one
+recording with 3 EditX passes (b56311c). Line 6 re-recorded: "And every January, the truck comes back" all
+whispered, whisper hears every word. final.mp4 34.2 s; backup `scratch/film/january_truck_render6/`. Tests in
+`scratch/film/editx_diag/`. Waiting for the user's verdict.
 
