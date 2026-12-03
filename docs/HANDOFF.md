@@ -304,4 +304,5 @@ keyframes remain the working fix; the MediaPipe gaze check is still an option.
 Gaze, the user's find: no negations in prompts. take_prompt now says "turned toward the woman, eyes on the woman's
 face" instead of "looking at the woman, not at the camera". Same frontal keyframe and seed: Ellen turns to Tommy
 ~1 s sooner and faces the lens less (`scratch/film/nag/compare_positive_gaze.mp4`); a modest gain, one seed.
+The user compared the gaze wording: "new is better" (positive gaze, no camera). Kept as the default.
 
