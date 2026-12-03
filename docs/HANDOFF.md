@@ -312,4 +312,7 @@ whispered, whisper hears every word. final.mp4 34.2 s; backup `scratch/film/janu
 The user likes this final (whole phrase whispered): **The January Truck is done**
 (`runs/20261203_the-january-truck-an-urban-legend-1950s-if-you-h/final.mp4`). After upload, ask for its
 viewed-vs-swiped % (the first cold-open film; compare with 64 % Mothman trailer, 50 % Row 13 / Dead Frequency).
+Uploaded 2026-12-03. The user changed its YouTube title to "If the ice cream truck comes in January... | Urban
+Legends" (hook first; "Urban Legends: ..." ranked below big channels in search, the video was findable by "January
+Truck", so no shadowban). Ask for viewed-vs-swiped % around 2026-12-06 (first cold open + hook title).
 
