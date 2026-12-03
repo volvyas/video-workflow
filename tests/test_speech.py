@@ -107,7 +107,7 @@ def test_editx_lines_are_checked_plain_then_edited(tmp_path, monkeypatch):
     ctx = SimpleNamespace(app=AppSettings(), aligner=lambda: Ear())
     voice._spoken(ctx, Tts(), "[fear] And every January... the truck comes back.", tmp_path / "l.wav", None)
     assert heard == [0]  # checked before any whisper
-    assert edits == ["And every January...", "the truck comes back."]  # the whole phrase whispered
+    assert edits == ["And every January... the truck comes back."]  # the whole phrase whispered in one edit
     edits.clear()
     voice._spoken(ctx, Tts(), "[joy] Ha... we did it.", tmp_path / "m.wav", None)
     assert edits == ["Ha..."]  # one chuckle
@@ -118,3 +118,7 @@ def test_editx_is_told_the_sentence_without_ellipsis():
 
     assert editx_text("And every January...") == "And every January"
     assert editx_text("Wait… listen... now.") == "Wait, listen, now."
+
+
+def test_whisper_is_three_edit_passes():
+    assert speech.EDITS["fear"][3] == 3 and speech.EDITS["joy"][3] == 1

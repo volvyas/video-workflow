@@ -41,12 +41,15 @@ STYLES = {
 }
 # FILM_EMOTION_EDIT=editx: these marks are done by editing the plain recording with Step Audio EditX instead of the
 # STYLES settings and effects: (edit_type, option, text template). The user's picks, 2026-12-03
+# A 4th value is the number of edit passes: one whisper pass left "January" voiced; three whisper every word and
+# whisper still hears them all (The January Truck, 2026-12-03)
 EDITS = {
-    "joy": ("paralinguistic", "none", "<chuckle> {text}"),  # speaking through laughter: a chuckle, then the words
-    "fear": ("style", "whisper", "{text}"),
+    "joy": ("paralinguistic", "none", "<chuckle> {text}", 1),  # speaking through laughter: a chuckle, then the words
+    "fear": ("style", "whisper", "{text}", 3),
 }
 # a mark carries on after a "..." pause ("[fear] And every January... the truck comes back." is one whispered phrase,
-# The January Truck 2026-12-03); these edits apply again to such a continuation (one chuckle is enough)
+# The January Truck 2026-12-03); for these edits the continuation is recorded and edited together with the sentence
+# before it (EditX whispered short pieces only in part), for the others it stays plain (one chuckle is enough)
 EDIT_CARRIES = {"fear"}
 # how LTX is asked to act a character's line with that mark (it speaks those lines itself)
 TONES = {

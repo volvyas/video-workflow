@@ -76,6 +76,15 @@ def _record(ctx: Context, tts, text: str, out, sample, seed_offset: int = 0, edi
     import inspect
 
     parts = speech.pieces(text, ctx.app.film_sentence_pause, ctx.app.film_ellipsis_pause)
+    if ctx.app.film_emotion_edit == "editx":  # a whispered phrase is one recording and one edit
+        joined: list[speech.Piece] = []
+        for p in parts:
+            if joined and p.carried and p.tone in speech.EDIT_CARRIES and joined[-1].tone == p.tone:
+                joined[-1].text = f"{joined[-1].text} {p.text}"
+                joined[-1].pause = p.pause
+            else:
+                joined.append(p)
+        parts = joined
     styled = "style" in inspect.signature(tts.synthesize).parameters
     base_seed = getattr(getattr(tts, "settings", None), "seed", 0) or 0
     files, gaps = [], []
@@ -124,7 +133,7 @@ def _edit(ctx: Context, path, text: str, edit: tuple[str, str, str]) -> None:
     from shorts.comfy.client import ComfyClient
 
     app = ctx.app
-    kind, option, words = edit
+    kind, option, words, passes = edit
     # EditX cut "And every January..." to its first syllable with the "..." in the text, and whispered every word
     # without it (The January Truck, 2026-12-03); the pause after it comes from our own silence anyway
     said = editx_text(text)
@@ -132,7 +141,7 @@ def _edit(ctx: Context, path, text: str, edit: tuple[str, str, str]) -> None:
     c = ComfyClient(app.comfy_url, app.comfy_timeout, app.comfy_poll_interval)
     wf = template.fill(template.load(app.film_editx_workflow), {
         "model": app.film_editx_model, "source": c.upload_image(path), "text": words.format(text=said),
-        "edit_type": kind, "emotion": "none", "style": option if kind == "style" else "none", "iterations": 1,
+        "edit_type": kind, "emotion": "none", "style": option if kind == "style" else "none", "iterations": passes,
         "filename_prefix": "shorts/editx"})
     got = c.run(wf, path.with_name(path.stem + "_editx.flac"), kind="audio")
     if ffmpeg.duration(got) < 0.75 * before:  # words were lost: a plain sentence beats a missing one
