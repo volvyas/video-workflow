@@ -12,8 +12,11 @@ Runs made 2026-11-27..12-01 that no session wrote down here (all `final.mp4`, do
 URBAN LEGENDS: GOING DOWN, THE KNOCKING UNDER MILLER'S POND, THE THIRD CHAIR (11-27), THE STAIN (11-28), and
 MEET THE MORTONS (12-01, a 1950s TV sitcom made with the legend format). Route 9 fixes: dropped by the user.
 Resolution: shorts still render at 576x1024 (`MOTION_FILM_WIDTH`); the 720 test was for the 16:9 movies
-(`MOVIE_LTX_HEIGHT=720`). Step Audio EditX (emotional narrator) fails on the AI box: protobuf runtime older than
-sentencepiece's gencode (see the last section).
+(`MOVIE_LTX_HEIGHT=720`). Step Audio EditX (emotional narrator) works on the AI box since 2026-12-03 (the user upgraded protobuf to 7.36.2,
+installed torchcodec + FFmpeg shared DLLs next to it). 9 variants of the Chatterbox narrator, 2025-11-28 model,
+"Shared Runtime" mode: `scratch/film/voices/editx/` (`ALL_in_order.wav` = beep, original, then each variant; script
+`editx_test.py`). Whisper: words intact in all (humour x2 slightly slurred "On now"). Waiting for the user's pick by
+ear; then wire the winner in behind a `.env` switch. The 2026-01-23 model was not retried after the fixes.
 
 ## Published
 
