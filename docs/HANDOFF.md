@@ -3,9 +3,10 @@
 Updated 2026-11-24. Update this file at the end of a working session. Facts that don't change belong in `AGENTS.md`.
 
 **2026-12-02: every run is in "done" status** (the user confirmed: They Never Blink, The Lake Beneath and the others
-are finished). The "waiting for the user" notes in the sections below are history. Still open: Route 9 legend fixes
-(maybe moot), the emotional narrator test, the LTX resolution test, the Layout-to-Render test, and the first new film
-with the cold open (see the last section).
+are finished). The "waiting for the user" notes in the sections below are history. Still open: the emotional
+narrator test (blocked on protobuf, below) and the first new film with the cold open (see the last section).
+Dropped 2026-12-03: Route 9 fixes; the 720x1280 shorts test (the user: no visible difference on phones); the
+"Layout-to-Render" test (a note's name for the Blender -> LTX idea, postponed as too time-consuming).
 
 Runs made 2026-11-27..12-01 that no session wrote down here (all `final.mp4`, done; details only in the runs):
 URBAN LEGENDS: GOING DOWN, THE KNOCKING UNDER MILLER'S POND, THE THIRD CHAIR (11-27), THE STAIN (11-28), and
