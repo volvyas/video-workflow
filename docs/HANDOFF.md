@@ -245,4 +245,8 @@ Rendered 2026-12-03 14:16 (approved by the user after they changed the truck pro
 every line right except the last whispered sentence ("And every January" heard as "in Hifery, January"). Scene 2
 pushes in until the truck's window fills the frame, so Tommy walking to it is lost; the truck's pink band looks like
 garbled lettering up close. Shot 6 barely moves (all 3 takes). Waiting for the user's review.
+Fix 1 (14:27, `scratch/film/january_truck_fix1.py`, backup `scratch/film/january_truck_render1/`): scene 2 re-taken
+with a static camera (Tommy walks to the truck in view, no invented lettering), last line re-recorded whispered as a
+whole phrase (code fix: marks carry over "...", EditX lines checked plain then edited). The user: shot 6's stillness
+is good. Waiting for the user's review of the new final.
 
