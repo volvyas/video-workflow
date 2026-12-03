@@ -255,4 +255,7 @@ burned-in subtitles that textcheck missed ("The che ise cremurtick is outadde!")
 (manifest seed + 104729 in memory), clean, 10.8 s, both lines right. Bad takes in
 `scratch/film/january_truck_take1_text/`, previous final in `scratch/film/january_truck_render2/`. Waiting for the
 user to approve again (assembles from the existing clips).
+Approved again 14:45: final.mp4 32.9 s, checked (whisper: every line right; contact sheet clean). Done unless the user
+wants the last ~1 s of scene 1 trimmed (Ellen walks into the lens). Upload: ask for its viewed-vs-swiped % after a
+few days; compare with 64 % (Mothman trailer) and 50 % (Row 13, Dead Frequency).
 
