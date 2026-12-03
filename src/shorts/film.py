@@ -1034,7 +1034,8 @@ def talk_prompt(film: FilmScript, index: int) -> str:
             " After the line the face keeps reacting naturally.")
     others = dict.fromkeys(w for c in s.characters if c != s.speaker and (w := _who(film, c, s)) != speaker)
     # two people in the frame: LTX lets either one speak unless told who stays silent
-    quiet = "".join(f" {w[0].upper() + w[1:]} only listens, mouth closed, reacting silently." for w in others)
+    quiet = "".join(f" {w[0].upper() + w[1:]} only listens, mouth closed, looking at {speaker}, reacting silently."
+                    for w in others)
     looks = f"looks at {next(iter(others))}" if others else "looks ahead with the head up"
     acting = "Natural facial expressions and small gestures while speaking, lips moving with the words."
     if _STILL.search(s.action):  # an inhuman stillness (the lake's swimmer, 2026-11-23): the usual gestures and
@@ -1118,7 +1119,10 @@ def scene_prompt(film: FilmScript, shots: list[int]) -> str:
         if s.kind == "dialogue":
             who = _who(film, s.speaker)
             voice = VOICE_DESC.get(next((c.voice for c in film.cast if c.id == s.speaker), ""), "")
-            body = (f"{who[0].upper() + who[1:]} faces the camera with the head up and says {voice}: "
+            other = next((_who(film, c, s) for c in s.characters if c != s.speaker), "")
+            face = (f"turns to {other}, looks at {other} and says {voice}" if other else
+                    f"faces the camera with the head up and says {voice}")  # people talking face each other
+            body = (f"{who[0].upper() + who[1:]} {face}: "
                     f"\"{plain(s.line).replace(chr(34), chr(39))}\", lips moving with the words")
         sound = f" Sound: {s.sound.rstrip('. ')}."
         if k == 0:
@@ -1187,11 +1191,14 @@ def _beat(film: FilmScript, i: int) -> str:
     who = _who(film, s.speaker, s)
     voice = VOICE_DESC.get(next((c.voice for c in film.cast if c.id == s.speaker), ""), "")
     others = [w for c in s.characters if c != s.speaker and (w := _who(film, c, s)) != who]
-    quiet = "".join(f" {w[0].upper() + w[1:]} only listens, mouth closed." for w in others)
+    # people talking look at each other, not into the lens: LTX turned Tommy to the camera for his line though
+    # the keyframe had him looking up at his mother (The January Truck, 2026-12-03)
+    quiet = "".join(f" {w[0].upper() + w[1:]} only listens, mouth closed, looking at {who}." for w in others)
+    to = f" to {others[0]}, looking at {'them' if len(others) > 1 else others[0]}, not at the camera" if others else ""
     from shorts.media.speech import TONES, pieces
 
     tone = next((TONES[x.tone] for x in pieces(s.line, 0.0, 0.0) if x.tone in TONES), "")
-    said = f'{who[0].upper() + who[1:]} says {voice}{", " + tone if tone else ""}: ' \
+    said = f'{who[0].upper() + who[1:]} says {voice}{to}{", " + tone if tone else ""}: ' \
            f'"{plain(s.line).replace(chr(34), chr(39))}", lips moving with the words.{quiet}'
     return f"{said} Then {action[0].lower() + action[1:]}" if action else said
 

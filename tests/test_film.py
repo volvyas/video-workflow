@@ -1045,3 +1045,15 @@ def test_title_lands_after_the_opening_line():
     titles = [ln for ln in build_film_ass(AppSettings(film_title_at="start"), w, t, lines, "The Moth", "", "b")
               .splitlines() if ",Title," in ln]
     assert all(ln.split(",")[1] == "0:00:00.00" for ln in titles)
+
+
+def test_people_talking_look_at_each_other_not_the_camera(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    two = next(i for i, s in enumerate(f.shots) if s.kind == "dialogue" and len(s.characters) == 2)
+    s = f.shots[two]
+    other = film._who(f, next(c for c in s.characters if c != s.speaker), s)
+    p = film.take_prompt(f, [two])
+    assert f"to {other}, looking at {other}, not at the camera" in p
+    assert f"looking at {film._who(f, s.speaker, s)}" in p  # the listener looks at the speaker
+    assert "faces the camera" not in film.scene_prompt(f, [two])
