@@ -59,6 +59,12 @@ source of truth for shots, cast, lines), `script.json` (per-scene view used by t
 - **Update `docs/HANDOFF.md` as you go, not only at the end of a session**: after every new run, render, user
   verdict or decision, add a line (run path, what was done, what's waiting) and commit it (docs-only commits need no
   tests). Sessions that ended early or ran from Telegram left five films out of it (2026-11-27..12-01).
+- **Script LLM check, twice a month** (the user, 2026-12-03): around the 1st and the 15th (or whenever the last check in
+  `docs/LLM_CHECKS.md` is more than ~2 weeks old), research newer local LLMs that could write better film scripts
+  than the current one (`.env` LLM settings, today Qwen3.8-27B on llama-swap). Limits: runs on the AI box (RTX 5070 Ti
+  16 GB, quantized GGUF via llama-swap), local and free (no paid or billed APIs), licence fine for a YouTube channel.
+  Write the date, the candidates, why they would be better and a verdict in `docs/LLM_CHECKS.md`, tell the user, and
+  propose a side-by-side script test before any switch.
 - Keep backups before destructive edits to a finished run (`scratch/film/…`). Give the user full paths.
 - The user writes in English and is not a native speaker. Sometimes Ukrainian words come in. Answer in English.
 
