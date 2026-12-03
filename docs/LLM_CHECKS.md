@@ -41,6 +41,17 @@ Verdict: keep Qwen3.8-27B. Gemma 4 26B-A4B is 5x faster with fewer first-try pro
 keeping for bulk ideas/premises. Next: make the legend rules in film_system.txt easier to meet (say 3-4 scenes and
 about N words per scene, instead of a total word range plus a per-take time limit).
 
+### Round 2: new legend rules (3-4 scenes, at most 26 words per scene, 40-90 in all)
+
+| Model | Trailer | Legend |
+|---|---|---|
+| qwen3.8-27b | 3 -> 1 -> 3 | 3 -> **1** -> 1 |
+| gemma4-26b-a4b | 2 -> 1 -> 1 | 5 -> 4 -> 2 |
+
+Qwen no longer overfills the takes; its best legend is short by 3 words. Still ignored now and then: the cold open
+(shot 1 a character's line). The trailer numbers moved only by sampling (rules unchanged). Round 1 results:
+`scratch/llm_compare/round1/`.
+
 Earlier verdict: no clear upgrade over Qwen3.8-27B. Worth one side-by-side when the AI box is on: the same two premises
 (trailer + legend) through Qwen3.8-27B, Gemma 4 31B IQ3_XS and Gemma 4 26B-A4B; compare `problems()` counts,
 copied example lines, and the user's read of the scripts.

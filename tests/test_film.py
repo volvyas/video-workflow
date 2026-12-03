@@ -1057,3 +1057,18 @@ def test_people_talking_look_at_each_other_not_the_camera(tmp_path):
     assert f"to {other}, looking at {other}, not at the camera" in p
     assert f"looking at {film._who(f, s.speaker, s)}" in p  # the listener looks at the speaker
     assert "faces the camera" not in film.scene_prompt(f, [two])
+
+
+def test_legends_count_words_per_scene(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    f.format = "legend"
+    words = lambda: [p for p in film.problems(f, 40) if "words" in p]  # noqa: E731
+    for s in f.shots:
+        s.line = "One two three four five six seven eight nine ten eleven twelve thirteen."
+    f.shots[0].line = "Tommy? Tommy!"  # a short beat is fine
+    assert not [p for p in words() if "per scene" in p and "at most" in p]
+    first = [i for i, s in enumerate(f.shots) if s.scene == f.shots[0].scene]
+    f.shots[first[-1]].line = " ".join(["word"] * 30)
+    assert any("at most 26 per scene" in p for p in words())
+    assert "words per scene" in film.words_text("legend", 55)

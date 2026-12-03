@@ -217,6 +217,24 @@ def _words(film: FilmScript) -> int:
 # share of the shot time that is spoken: trailers are short punchy lines over longer shots
 # thrillers: short tense lines over long takes, with silences (measured: the LLM writes ~65-90 words for 55 s)
 SPOKEN = {"trailer": 0.5, "story": 0.65, "dialogue": 0.75, "legend": 0.6}
+# legends: words per scene instead of a total. A total of 72-98 words plus the 19 s limit per take was too hard to
+# balance: Qwen3.8-27B, Gemma 4 31B and Gemma 4 26B all failed it in 3 tries (2026-12-03). 26 words + breaths fill a
+# take; the finished legends had 54-67 words in 3-4 scenes
+LEGEND_SCENES = (3, 4)
+LEGEND_SCENE_WORDS = (10, 26)  # asked for; only the top is enforced: a short beat ("Tommy? Tommy!") is fine
+LEGEND_WORDS = (40, 90)  # the whole legend
+
+
+def words_text(fmt: str, seconds: int) -> str:
+    """The word budget as the script prompt states it."""
+    if fmt == "legend":
+        return (f"about {LEGEND_SCENE_WORDS[0]}-{LEGEND_SCENE_WORDS[1]} words per scene (never more than "
+                f"{LEGEND_SCENE_WORDS[1]}) in {LEGEND_SCENES[0]}-{LEGEND_SCENES[1]} scenes, "
+                f"{LEGEND_WORDS[0]}-{LEGEND_WORDS[1]} words in all")
+    lo, hi = word_range(fmt if fmt != "auto" else "story", seconds)
+    return f"{lo}-{hi} words"
+
+
 MIN_CHARACTER_LINES = {"trailer": 4, "story": 1, "dialogue": 4, "legend": 1, "movie": 4}
 
 
@@ -286,14 +304,14 @@ def problems(film: FilmScript, seconds: float, whole: bool = True, cold_open: bo
         if len(plain(s.line).split()) > 18:
             out.append(f"shot {i}: line has {len(plain(s.line).split())} words (max 16)")
     known = {sc.scene for sc in film.scenes}
-    most = 4 if one_take(film) else 3  # legends: short scenes are fine (Row Thirteen: a 4 s title shot, 2026-11-25)
+    least, most = LEGEND_SCENES if one_take(film) else (2, 3)  # legends: short scenes are fine (Row Thirteen)
     if is_movie(film):
         if whole and len(film.scenes) < 3:
             out.append(f"a movie needs at least 3 scenes; you wrote {len(film.scenes)}")
         if any(s.scene not in known for s in film.shots):
             out.append("every shot's scene number must be one of the scenes in scenes[]")
-    elif not 2 <= len(film.scenes) <= most:
-        out.append(f"write 2-{most} scenes (each one place and time) in scenes[]; you wrote {len(film.scenes)}")
+    elif not least <= len(film.scenes) <= most:
+        out.append(f"write {least}-{most} scenes (each one place and time) in scenes[]; you wrote {len(film.scenes)}")
     elif any(s.scene not in known for s in film.shots):
         out.append("every shot's scene number must be one of the scenes in scenes[]")
     if _PROMO.search(film.tagline) or re.search(r"coming soon", film.tagline, re.IGNORECASE):
@@ -325,6 +343,17 @@ def problems(film: FilmScript, seconds: float, whole: bool = True, cold_open: bo
         if seconds and not 0.7 * seconds <= total <= 1.3 * seconds:
             out.append(f"the shots add up to about {total:.0f} s; {'the scene' if not whole else 'the film'} "
                        f"should be about {seconds:.0f} s")
+        return out
+    if one_take(film):  # legends: a word budget per scene (one take each), not a total
+        top = LEGEND_SCENE_WORDS[1]
+        for group in scene_groups(film):
+            n = sum(len(plain(film.shots[i].line).split()) for i in group)
+            if n > top:
+                out.append(f"scene {film.shots[group[0]].scene} has {n} spoken words; at most {top} per scene "
+                           "(about 10-26)")
+        lo, hi = LEGEND_WORDS
+        if whole and not lo <= (n := _words(film)) <= hi:
+            out.append(f"the lines have {n} words in total; a legend has {lo}-{hi} (about 10-26 per scene)")
         return out
     lo, hi = word_range(film.format, seconds)
     n = _words(film)
@@ -422,8 +451,7 @@ def write_script(ctx: Context, run: Run) -> FilmScript:
         return write_movie(ctx, run, req)
     seconds = ctx.app.film_target_seconds
     shots = max(6, round(seconds / SHOT_SECONDS))
-    lo, hi = word_range(req["format"] if req["format"] != "auto" else "story", seconds)
-    words = f"{lo}-{hi}"
+    words = words_text(req["format"], seconds)
     system = render("film_system", ctx.app.prompts_dir, seconds=seconds, words=words, shots=f"{shots - 1}-{shots + 1}",
                     cold_open=COLD_OPEN if ctx.app.film_cold_open else "")
     base = render("film_user", ctx.app.prompts_dir, premise=req["premise"], format=req["format"], look=req["look"],
