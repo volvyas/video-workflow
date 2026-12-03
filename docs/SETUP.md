@@ -492,6 +492,9 @@ Timing on the 5070 Ti: portrait ~9 s, shot keyframe 4-9 s, LTX shot ~70 s for a 
 `MOTION_FILM_LEAD_IN` (0.5 s) longer and that start is cut, because LTX holds the first frame a moment
 before moving; lip-sync audio is delayed by the same amount so it stays in sync. Shots are long takes of
 5-9 s (`FILM_MIN_SHOT_SECONDS=5`), every one with LTX motion and its own sound.
+The LTX workflow samples at cfg 1 (the distilled LoRA), where its negative prompt (`MOTION_FILM_NEGATIVE`) does
+nothing. `MOTION_FILM_NAG_SCALE` (0 = off; try 5-10, with `_NAG_ALPHA` 0.5, `_NAG_TAU` 1.5) inserts ComfyUI's
+`NAGuidance` before the guiders so the negative applies. Under test (faces turning to the camera, subtitles).
 
 **Legend format (`-f legend`): one continuous take per scene.** "Urban Legends" shorts that tell a legend (not
 trailers): the opening title is `film_title` "URBAN LEGENDS: THE BLUE STREETCAR" (the part before the colon goes on
