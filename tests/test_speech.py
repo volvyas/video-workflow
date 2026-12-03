@@ -77,3 +77,37 @@ def test_joy_and_fear_are_editx_edits_of_the_plain_recording(tmp_path, monkeypat
     voice._record(SimpleNamespace(app=AppSettings(film_emotion_edit="none")), Tts(), "[joy] Hi there.",
                   tmp_path / "m.wav", None)
     assert edits == []  # FILM_EMOTION_EDIT=none: the old effects
+
+
+def test_a_mark_carries_over_an_ellipsis():
+    p = speech.pieces("His footprints stopped. [pause 1] [fear] And every January... the truck comes back. Then.")
+    assert [(x.tone, x.carried) for x in p] == [("", False), ("fear", False), ("fear", True), ("", False)]
+    p = speech.pieces("[joy] Hi... [loud] Run!")
+    assert [(x.tone, x.carried) for x in p] == [("joy", False), ("loud", False)]
+
+
+def test_editx_lines_are_checked_plain_then_edited(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from shorts.config import AppSettings
+    from shorts.media import ffmpeg
+    from shorts.stages import voice
+
+    class Tts:
+        def synthesize(self, text, out, voice=None, style=None):
+            ffmpeg.run(["-f", "lavfi", "-i", "sine=f=300:d=0.5", "-ar", "24000", "-ac", "1", out])
+
+    class Ear:
+        def transcribe(self, audio):
+            heard.append(len(edits))  # how many edits had been made when it listened
+            return "And every January the truck comes back"
+
+    edits, heard = [], []
+    monkeypatch.setattr(voice, "_edit", lambda ctx, path, text, edit: edits.append(text))
+    ctx = SimpleNamespace(app=AppSettings(), aligner=lambda: Ear())
+    voice._spoken(ctx, Tts(), "[fear] And every January... the truck comes back.", tmp_path / "l.wav", None)
+    assert heard == [0]  # checked before any whisper
+    assert edits == ["And every January...", "the truck comes back."]  # the whole phrase whispered
+    edits.clear()
+    voice._spoken(ctx, Tts(), "[joy] Ha... we did it.", tmp_path / "m.wav", None)
+    assert edits == ["Ha..."]  # one chuckle

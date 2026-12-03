@@ -45,6 +45,9 @@ EDITS = {
     "joy": ("paralinguistic", "none", "<chuckle> {text}"),  # speaking through laughter: a chuckle, then the words
     "fear": ("style", "whisper", "{text}"),
 }
+# a mark carries on after a "..." pause ("[fear] And every January... the truck comes back." is one whispered phrase,
+# The January Truck 2026-12-03); these edits apply again to such a continuation (one chuckle is enough)
+EDIT_CARRIES = {"fear"}
 # how LTX is asked to act a character's line with that mark (it speaks those lines itself)
 TONES = {
     "loud": "loudly, almost shouting",
@@ -65,6 +68,7 @@ class Piece:
     tts: dict = field(default_factory=dict)  # TTS settings for this piece (exaggeration, cfg_weight)
     filter: str = ""  # ffmpeg audio filter after the TTS (joy: pitch up, fear: vibrato)
     tone: str = ""  # the mark that styles this piece (loud, soft, slow, joy, fear, emotion) or ""
+    carried: bool = False  # the mark came from the sentence before, which ended in "..."
 
 
 def plain(text: str) -> str:
@@ -89,6 +93,7 @@ def pieces(text: str, sentence_pause: float = 0.35, ellipsis_pause: float = 0.8)
     marked: set[int] = set()  # pieces whose pause a [pause] mark set
     style: tuple[str, float, dict, str] | None = None  # (mark, gain, tts, filter)
     pos = 0
+    carried = False
     tokens: list[tuple[str, str | None, str | None]] = []  # ("text", chunk, None) or ("mark", name, value)
     for m in MARK.finditer(text):
         tokens.append(("text", text[pos:m.start()], None))
@@ -102,9 +107,9 @@ def pieces(text: str, sentence_pause: float = 0.35, ellipsis_pause: float = 0.8)
                     out[-1].pause = float(b) if b else DEFAULT_PAUSE
                     marked.add(len(out) - 1)
             elif a == "emotion":
-                style = ("emotion", 0.0, {"exaggeration": float(b) if b else 0.8}, "")
+                style, carried = ("emotion", 0.0, {"exaggeration": float(b) if b else 0.8}, ""), False
             else:
-                style = (a, *STYLES[a])
+                style, carried = (a, *STYLES[a]), False
             continue
         for sent in _SENTENCE.split(a or ""):
             sent = sent.strip()
@@ -113,8 +118,11 @@ def pieces(text: str, sentence_pause: float = 0.35, ellipsis_pause: float = 0.8)
             ends = sent.rstrip("\"')]")
             pause = ellipsis_pause if ends.endswith(("...", "…")) else sentence_pause
             tone, gain, tts, flt = style or ("", 0.0, {}, "")
-            out.append(Piece(sent, pause, gain, dict(tts), flt, tone))
-            style = None
+            out.append(Piece(sent, pause, gain, dict(tts), flt, tone, carried))
+            # a "..." is a beat inside the phrase: the mark goes on to the next sentence (an explicit mark resets it)
+            carried = bool(style) and ends.endswith(("...", "…"))
+            if not carried:
+                style = None
     if out and len(out) - 1 not in marked:
         out[-1].pause = 0.0  # the scene gap follows the line
     return out

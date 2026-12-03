@@ -39,31 +39,39 @@ def match(expected: str, heard: str) -> float:
 
 def _spoken(ctx: Context, tts, text: str, out, sample) -> None:
     """A film line, recorded and then checked by ear: re-recorded with another seed while what's heard doesn't
-    match the text (the TTS once returned a garbled mix of an older version of the line); the best take is kept."""
+    match the text (the TTS once returned a garbled mix of an older version of the line); the best take is kept.
+    Lines with EditX marks ([joy], [fear]) are checked plain and edited afterwards: a whisper is misheard, so the
+    check kept the least whispered take (The January Truck, 2026-12-03)."""
     import shutil
 
     app = ctx.app
-    best: tuple[float, object] | None = None
+    edited = app.film_emotion_edit == "editx" and any(p.tone in speech.EDITS for p in speech.pieces(text))
+    best: tuple[float, object, int] | None = None
+    chosen = 0
     for attempt in range(1 + max(0, app.film_line_retries)):
-        _record(ctx, tts, text, out, sample, seed_offset=attempt)
+        _record(ctx, tts, text, out, sample, seed_offset=attempt, edits=not edited)
+        chosen = attempt
         if app.film_line_check <= 0:
-            return
+            break
         heard = ctx.aligner().transcribe(out)
         if heard is None:  # this aligner can't listen
-            return
+            break
         score = match(text, heard)
         if best is None or score > best[0]:
             keep = out.with_name(out.stem + "_best.wav")
             shutil.copy(out, keep)
-            best = (score, keep)
+            best = (score, keep, attempt)
         if score >= app.film_line_check:
             break
         log.warning("line heard as %r (%.0f%% of the words); recording it again", heard, score * 100)
     if best is not None:
         best[1].replace(out)
+        chosen = best[2]
+    if edited:  # the same take again (same seed), now with its chuckle or whisper
+        _record(ctx, tts, text, out, sample, seed_offset=chosen, edits=True)
 
 
-def _record(ctx: Context, tts, text: str, out, sample, seed_offset: int = 0) -> None:
+def _record(ctx: Context, tts, text: str, out, sample, seed_offset: int = 0, edits: bool = True) -> None:
     """A film line sentence by sentence, joined with controlled pauses, each with its delivery marks."""
     import inspect
 
@@ -73,8 +81,11 @@ def _record(ctx: Context, tts, text: str, out, sample, seed_offset: int = 0) -> 
     files, gaps = [], []
     for k, p in enumerate(parts):
         f = out.with_name(f"{out.stem}_p{k}.wav")
-        edit = speech.EDITS.get(p.tone) if ctx.app.film_emotion_edit == "editx" else None
-        if edit:  # recorded plain, then edited (a chuckle, a whisper): not the effect-based delivery
+        editx = ctx.app.film_emotion_edit == "editx" and p.tone in speech.EDITS
+        edit = speech.EDITS[p.tone] if editx and edits else None
+        if edit and p.carried and p.tone not in speech.EDIT_CARRIES:
+            edit = None  # one chuckle per mark, not one per sentence
+        if editx:  # recorded plain, then edited (a chuckle, a whisper): not the effect-based delivery
             p = speech.Piece(p.text, p.pause)
         style = {**p.tts, **({"seed": base_seed + 1000 * seed_offset} if seed_offset else {})}
         kw = {"style": style} if styled and style else {}
