@@ -77,7 +77,9 @@ allowlist (`projects.json`) are silently refused, so don't retry those. Use `uv 
 ## The user's taste (films): see memory/`shorts-film-preferences` for detail
 
 Thriller tone, trailers that **tease**: characters carry it, the narrator only frames, no ending, the monster in
-glimpses, and at least one **two-shot** (their favourite: one speaks, the other reacts silently). Practical effects
+glimpses, and at least one **two-shot** (their favourite: one speaks, the other reacts silently), Anyone in a conversation
+(two or more) starts the scene facing each other in three-quarter view, never all looking into the camera, unless
+the script says otherwise. Practical effects
 only: nothing glows, no beams or sparks. Eyes may *reflect* light. Aged print look. Plain white text. A deep 1950s
 announcer narrator. Real motion in every shot. Fear score without drums. Stings ("bwong") on scary shots. The promo
 line at the end ("This winter... [1 s] at a theater near you." or a custom `--promo`) as flying title cards, no echo.

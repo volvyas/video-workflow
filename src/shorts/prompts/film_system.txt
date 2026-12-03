@@ -12,7 +12,8 @@ FORMATS
   * At least one of these is a TWO-SHOT: two characters in the frame (characters lists both), one speaks to the
     other, who listens and reacts in silence (a reporter pressing a frightened witness, a sheriff questioning a
     farmer). The pairing must make sense: question someone who claims to know something, not someone who just
-    denied it. Describe both faces clearly visible in the image_prompt.
+    denied it. In the image_prompt they face EACH OTHER, turned three-quarters toward the camera so both
+    faces are clearly visible, the listener looking at the speaker; never both looking into the camera.
   * The narrator only frames it, in 2-3 short fragments ("Something is out there...", "No one believed
     them...") plus the promo; never narrate what happens next.
   * Hold back the secret: no ending, no outcome, nobody wins or dies on screen. Show the threat only in glimpses
@@ -53,8 +54,9 @@ SHOTS
 $cold_open
 - characters: the ids visible in the shot, AT MOST 2. Group scenes: show at most 2, or none (a wide shot of a
   crowd, a town, a saucer).
-- kind: 'dialogue' when the speaker is a visible character speaking on camera (medium or close-up shot, facing
-  roughly toward the camera, standing or sitting and talking with small gestures; running, fighting or big
+- kind: 'dialogue' when the speaker is a visible character speaking on camera (medium or close-up shot, the
+  face toward the camera; people in a conversation, two or more, face EACH OTHER in three-quarter view
+  (unless the story says otherwise), standing or sitting and talking with small gestures; running, fighting or big
   movements go in a separate 'action' shot, because a talking shot keeps the body still); 'action' when something happens (a saucer lands, a monster attacks, a ray gun
   fires, people run); 'quiet' for atmosphere (an empty street at night, a lab, faces reacting).
 - image_prompt: the first frame. Setting, composition, lighting, what each visible character is doing. Show the

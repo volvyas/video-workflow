@@ -20,7 +20,8 @@ SHOTS
   seconds = the beat's length (2-10; a line needs about 1 second per 2.4 words plus a breath).
 - The scene's shots add up to about $scene_seconds seconds.
 - kind: 'dialogue' when the speaker is a visible character speaking on camera (they must be in characters,
-  standing or sitting, facing roughly toward the camera); 'action' when something happens; 'quiet' for an
+  standing or sitting, the face toward the camera; people in a conversation, two or more, face each other in
+  three-quarter view unless the story says otherwise, never all looking into the camera); 'action' when something happens; 'quiet' for an
   atmospheric beat.
 - characters: the cast ids visible, at most 2; props: prop ids shown, characters + props at most 2. Every person
   visible in the picture must be a listed character (an unlisted person gets invented with a random face).
