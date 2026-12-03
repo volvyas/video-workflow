@@ -263,4 +263,11 @@ now say who a line is said to, "looking at ..., not at the camera", listeners lo
 better (he looks up at Ellen from ~3 s) but still glances at the lens during his line. final.mp4 31.4 s; previous in
 `scratch/film/january_truck_render3/` with `compare_scene1.mp4`. Offered: more seeds, or a keyframe with Tommy more in
 profile. Waiting for the user.
+Fix 5 (15:15): the user preferred take A (restored, recut tighter: 31.4 s, Ellen no longer walks into the lens) but
+Tommy still faced the lens. Keyframe 1 re-made with both in profile (klein put Tommy's pajama pants on Ellen twice:
+her portrait shows no legs; naming her dress in the shot prompt fixed it; her cardigan/apron are missing in that
+frame). New take: Tommy looks up at Ellen for his whole line; Ellen glances at the lens for ~1 s while listening.
+Takes A/B and finals in `scratch/film/january_truck_take_B/`, keyframes in `scratch/film/january_truck_keys1/`.
+Waiting for the user to approve (the re-roll reset the gate); approving assembles from the clips.
+Lesson: a portrait without legs lets klein borrow another character's trousers in a full-body two-shot.
 
