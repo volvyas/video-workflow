@@ -240,4 +240,9 @@ a dress at the door), keyframe 6 re-rolled 3 times (paw prints and a hammer-like
 right: boot prints stop mid-street, one stick). Old pictures in `scratch/film/january_truck_keys1/` and as storyboard
 candidates. Tommy wears jeans, not pajama pants (klein). Waiting for the user's approval; scratch/ cleaned (12 GB ->
 582 MB: scripts, .md notes, blender/, cbnode/, voices/editx/, promo/ and compare_ABC.mp4 kept).
+Rendered 2026-12-03 14:16 (approved by the user after they changed the truck prop and re-rolled its shots): `final.mp4`
+32.9 s, render took 12 min. Opens on Tommy's face, "Mom!" at ~0.5 s, title after his line (cold open works). Whisper:
+every line right except the last whispered sentence ("And every January" heard as "in Hifery, January"). Scene 2
+pushes in until the truck's window fills the frame, so Tommy walking to it is lost; the truck's pink band looks like
+garbled lettering up close. Shot 6 barely moves (all 3 takes). Waiting for the user's review.
 
