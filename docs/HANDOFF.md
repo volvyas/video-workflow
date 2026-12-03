@@ -225,3 +225,14 @@ will crush" 425 views (96 % Shorts feed, all from the Philippines = YouTube's te
 opens on a face saying "It's an owl, for sure."; the 50 % ones on a still wide shot or a title over the face. So short
 films now open cold (`FILM_COLD_OPEN`) and the title lands after the opening line (`FILM_TITLE_AT`). The user won't
 re-upload re-cuts (reused-content risk): the next new film is the test; compare its viewed % with 64/50.
+
+## 2026-12-03: URBAN LEGENDS: THE JANUARY TRUCK (first cold-open film), script only
+
+`runs/20261203_the-january-truck-an-urban-legend-1950s-if-you-h` (hand-written, `scratch/film/legend_january_truck.py`;
+the user picked the premise). 4 scenes, 6 shots, 54 words, ~34 s, `problems()` clean with the cold open. Opens on
+Tommy (9) at the frosted window: "Mom! The ice cream truck is outside!", mother Ellen: "In January?..."; the
+truck (prop) under a streetlamp at night, Tommy walks out to it; morning, Ellen in the doorway; the boot prints stop
+in the middle of the street. The last narrator line uses `[fear]` (EditX whisper, first real use). Script stage done,
+AI box was off. Next with the box on: `uv run shorts resume <run>` (cast portraits + truck picture, voice, keyframes;
+stops at approve), contact-sheet the keyframes, check the truck has no lettering.
+
