@@ -290,4 +290,9 @@ re-roll resets the approve gate: the user approves again.
 Fix 6 done 16:43: new keyframe 3 (truck clear of the lamp post), scene 2 re-taken (10.3 s): Tommy walks to the truck,
 its side door opens by itself near the end, no bell on the lamp. Backup `scratch/film/january_truck_render4/`.
 Waiting for the user's approval (assembles).
+Fix 6 try 1 was wrong (the user): the truck drove away while Tommy walked to it, and a driver sat inside. Retake 19:15
+(`january_truck_fix6.py retake`: "TRUCK stays parked..., wheels never turn", the door opens onto darkness, the seat
+empty): truck stays put, door opens by itself, Tommy steps up into the empty doorway at the end. final.mp4 34.2 s.
+Try 1 in `scratch/film/january_truck_render4/take_scene2_fix6_try1.mp4`. Waiting for the user's verdict.
+NAG (negative prompt at cfg 1) added as `MOTION_FILM_NAG_SCALE` (0 = off); A/B on scene 1: `scratch/film/nag_test.py`.
 
