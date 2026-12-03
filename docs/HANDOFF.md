@@ -295,4 +295,10 @@ Fix 6 try 1 was wrong (the user): the truck drove away while Tommy walked to it,
 empty): truck stays put, door opens by itself, Tommy steps up into the empty doorway at the end. final.mp4 34.2 s.
 Try 1 in `scratch/film/january_truck_render4/take_scene2_fix6_try1.mp4`. Waiting for the user's verdict.
 NAG (negative prompt at cfg 1) added as `MOTION_FILM_NAG_SCALE` (0 = off); A/B on scene 1: `scratch/film/nag_test.py`.
+19:40: the last line had lost "And every January" (EditX cut a sentence ending in "..."; fixed in code 79183aa,
+line re-recorded, final 34.2 s; backup `scratch/film/january_truck_render5/`). Waiting for the user's verdict.
+NAG test (`scratch/film/nag/`, `compare_*.mp4` and `front_compare_*.mp4`, same seed): NAG 5 and 10 change the take
+only slightly; with the old frontal keyframe Tommy and Ellen look at the lens just as often as without it, and all
+three cut to another picture at ~7 s. Verdict: NAG doesn't fix gaze; left off (`MOTION_FILM_NAG_SCALE=0`). Profile
+keyframes remain the working fix; the MediaPipe gaze check is still an option.
 
