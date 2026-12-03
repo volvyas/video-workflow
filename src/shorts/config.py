@@ -65,6 +65,14 @@ class AppSettings(BaseModel):
     film_grade: bool = True  # era look: B&W or Technicolor grade, grain, gate weave
     film_voice_convert: bool = True  # dialogue: convert LTX's voice to the character's cast voice (Chatterbox VC)
     film_vc_workflow: Path = Path("workflows/vc_chatterbox.json")
+    # narrator [joy] and [fear]: the Chatterbox recording is edited by Step Audio EditX (TTS Audio Suite on ComfyUI):
+    # [joy] = a chuckle before the sentence, [fear] = whispered. The user picked these by ear from 9 variants
+    # (scratch/film/voices/editx/, 2026-12-03); the old pitch/vibrato effects only sounded "softened".
+    # "none" = the old effects, no ComfyUI step
+    film_emotion_edit: str = "editx"
+    film_editx_workflow: Path = Path("workflows/edit_stepaudio_editx.json")
+    # the 2026-01-23 weights failed to load on the AI box (tokenizer); not retried since the protobuf fix
+    film_editx_model: str = "Step-Audio-EditX-2025-11-28"
     # narrator lines: each sentence recorded on its own, joined with these pauses (seconds); [pause N] overrides
     film_sentence_pause: float = 0.35
     # each recorded line is transcribed and compared with its text; below this share of matching words it's recorded

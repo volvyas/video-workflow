@@ -1,0 +1,12 @@
+{
+  "1": {"class_type": "StepAudioEditXEngineNode", "_meta": {"title": "Step Audio EditX engine (TTS Audio Suite)"},
+        "inputs": {"model_path": "{{model}}", "device": "auto", "torch_dtype": "bfloat16", "quantization": "none",
+                   "temperature": 0.7, "do_sample": true, "max_new_tokens": 1024,
+                   "runtime_mode": "⚠️ Shared Runtime"}},
+  "2": {"class_type": "LoadAudio", "_meta": {"title": "Recorded line to edit"}, "inputs": {"audio": "{{source}}"}},
+  "3": {"class_type": "StepAudioEditXAudioEditorNode", "_meta": {"title": "Edit: laugh, whisper, emotion"},
+        "inputs": {"input_audio": ["2", 0], "audio_text": "{{text}}", "edit_type": "{{edit_type}}",
+                   "emotion": "{{emotion}}", "style": "{{style}}", "speed": "none",
+                   "n_edit_iterations": "{{iterations}}", "tts_engine": ["1", 0]}},
+  "4": {"class_type": "SaveAudio", "_meta": {"title": "Save"}, "inputs": {"audio": ["3", 0], "filename_prefix": "{{filename_prefix}}"}}
+}

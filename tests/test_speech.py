@@ -52,3 +52,28 @@ def test_sad_mark_is_a_tone_not_a_sound():
     assert plain(line) == "My Mary died on Route 9. Coming home from the dance."
     assert not SOUND.search(line.replace("[pause 1]", ""))
     assert pieces(line, 0.3, 0.8)[0].tone == "sad" and "no smile" in TONES["sad"]
+
+
+def test_joy_and_fear_are_editx_edits_of_the_plain_recording(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from shorts.config import AppSettings
+    from shorts.media import ffmpeg
+    from shorts.stages import voice
+
+    class Tts:
+        def synthesize(self, text, out, voice=None, style=None):
+            styles.append(style)
+            ffmpeg.run(["-f", "lavfi", "-i", "sine=f=300:d=0.5", "-ar", "24000", "-ac", "1", out])
+
+    edits, styles = [], []
+    monkeypatch.setattr(voice, "_edit", lambda ctx, path, text, edit: edits.append((text, edit)))
+    ctx = SimpleNamespace(app=AppSettings())
+    voice._record(ctx, Tts(), "And now... [joy] Meet the Mortons! [fear] It's here.", tmp_path / "l.wav", None)
+    assert edits == [("Meet the Mortons!", speech.EDITS["joy"]), ("It's here.", speech.EDITS["fear"])]
+    assert styles == [None, None, None]  # recorded plain: no joy/fear TTS settings
+    assert speech.EDITS["joy"][2].format(text="Hi.") == "<chuckle> Hi."
+    edits.clear()
+    voice._record(SimpleNamespace(app=AppSettings(film_emotion_edit="none")), Tts(), "[joy] Hi there.",
+                  tmp_path / "m.wav", None)
+    assert edits == []  # FILM_EMOTION_EDIT=none: the old effects

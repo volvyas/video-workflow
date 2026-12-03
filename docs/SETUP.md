@@ -550,6 +550,10 @@ the storyboard's narration box or `script.json`) change it; they're never shown 
 - `[loud]`: the next sentence stronger and louder (Chatterbox exaggeration 0.85, +4 dB); `[soft]`: calmer and
   quieter; `[slow]`: slower; `[sad]`: quiet and slow, grieving; `[emotion 0.9]`: Chatterbox exaggeration set
   directly (0.25 flat, 0.5 normal, 1+ wild).
+- `[joy]`: a chuckle, then the sentence (speaking through laughter); `[fear]`: the sentence whispered. Both are
+  edits of the plain recording by Step Audio EditX (TTS Audio Suite on ComfyUI, `FILM_EMOTION_EDIT=editx`,
+  `workflows/edit_stepaudio_editx.json`, `FILM_EDITX_MODEL`). `FILM_EMOTION_EDIT=none` = the old effects (pitch up /
+  vibrato), which only sounded "softened". Example: `And now... [joy] Meet the Mortons!`
 
 Characters' lines are spoken by LTX: there the marks become acting directions in the video prompt (`TONES` in
 `speech.py`), e.g. `[sad]` = "in a broken, grieving voice, holding back tears, the face full of sorrow, no smile"

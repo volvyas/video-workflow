@@ -8,6 +8,8 @@
   intense, calmer and quieter, slower, joyful (livelier, pitch slightly up), frightened (quieter, a trembling voice),
   grieving (quiet and slow; in a character's line LTX is told: broken voice, holding back tears, no smile), or the
   TTS's emotion intensity set to N (Chatterbox "exaggeration": 0.25 flat, 0.5 normal, 1.0+ dramatic).
+  With FILM_EMOTION_EDIT=editx, [joy] and [fear] in recorded lines are an edit of the plain recording instead
+  (EDITS: a chuckle before the sentence, a whisper).
 - in characters' lines (LTX speaks them) the marks become acting directions in the video prompt (TONES).
 - any other [name] is a sound tag (films): the sound file `name` from FILM_TAG_SOUND_DIR starts playing at the word
   right after it (`sound_tags()`), e.g. "[statics-1] Ten... nine... eight...". Nobody speaks it. A number after the
@@ -36,6 +38,12 @@ STYLES = {
     "joy": (2.0, {"exaggeration": 0.7, "cfg_weight": 0.4}, "rubberband=pitch=1.04"),  # brighter, a smiling voice
     "fear": (-3.0, {"exaggeration": 0.45, "cfg_weight": 0.4}, "vibrato=f=6.5:d=0.18"),  # quieter, the voice trembles
     "sad": (-3.0, {"exaggeration": 0.35, "cfg_weight": 0.3}, ""),  # quiet and slow, no effect (effects sounded fake)
+}
+# FILM_EMOTION_EDIT=editx: these marks are done by editing the plain recording with Step Audio EditX instead of the
+# STYLES settings and effects: (edit_type, option, text template). The user's picks, 2026-12-03
+EDITS = {
+    "joy": ("paralinguistic", "none", "<chuckle> {text}"),  # speaking through laughter: a chuckle, then the words
+    "fear": ("style", "whisper", "{text}"),
 }
 # how LTX is asked to act a character's line with that mark (it speaks those lines itself)
 TONES = {

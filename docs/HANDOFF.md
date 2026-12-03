@@ -15,8 +15,9 @@ Resolution: shorts still render at 576x1024 (`MOTION_FILM_WIDTH`); the 720 test 
 (`MOVIE_LTX_HEIGHT=720`). Step Audio EditX (emotional narrator) works on the AI box since 2026-12-03 (the user upgraded protobuf to 7.36.2,
 installed torchcodec + FFmpeg shared DLLs next to it). 9 variants of the Chatterbox narrator, 2025-11-28 model,
 "Shared Runtime" mode: `scratch/film/voices/editx/` (`ALL_in_order.wav` = beep, original, then each variant; script
-`editx_test.py`). Whisper: words intact in all (humour x2 slightly slurred "On now"). Waiting for the user's pick by
-ear; then wire the winner in behind a `.env` switch. The 2026-01-23 model was not retried after the fixes.
+`editx_test.py`). Whisper: words intact in all (humour x2 slightly slurred "On now"). The user picked joy = `<chuckle>` (1)
+and fear = whisper (10); wired in as `FILM_EMOTION_EDIT=editx` (narrator `[joy]`/`[fear]` in recorded lines). Not yet
+heard in a real film render. The 2026-01-23 model was not retried after the fixes.
 
 ## Published
 

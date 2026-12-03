@@ -73,9 +73,14 @@ def _record(ctx: Context, tts, text: str, out, sample, seed_offset: int = 0) -> 
     files, gaps = [], []
     for k, p in enumerate(parts):
         f = out.with_name(f"{out.stem}_p{k}.wav")
+        edit = speech.EDITS.get(p.tone) if ctx.app.film_emotion_edit == "editx" else None
+        if edit:  # recorded plain, then edited (a chuckle, a whisper): not the effect-based delivery
+            p = speech.Piece(p.text, p.pause)
         style = {**p.tts, **({"seed": base_seed + 1000 * seed_offset} if seed_offset else {})}
         kw = {"style": style} if styled and style else {}
         tts.synthesize(p.text, f, voice=sample, **kw)
+        if edit:
+            _edit(ctx, f, p.text, edit)
         if len(parts) > 1 or p.gain_db or p.filter:  # trim each sentence's own silence, so the pause is as asked
             trim = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.03"
             effect = f",{p.filter}" if p.filter else ""
@@ -91,6 +96,24 @@ def _record(ctx: Context, tts, text: str, out, sample, seed_offset: int = 0) -> 
     ffmpeg.concat_audio(files, gaps, out)
     for f in files:
         f.unlink(missing_ok=True)
+
+
+def _edit(ctx: Context, path, text: str, edit: tuple[str, str, str]) -> None:
+    """Edit a recorded sentence in place with Step Audio EditX on ComfyUI (FILM_EMOTION_EDIT): a chuckle before it
+    ([joy]) or whispered ([fear])."""
+    from shorts.comfy import template
+    from shorts.comfy.client import ComfyClient
+
+    app = ctx.app
+    kind, option, words = edit
+    c = ComfyClient(app.comfy_url, app.comfy_timeout, app.comfy_poll_interval)
+    wf = template.fill(template.load(app.film_editx_workflow), {
+        "model": app.film_editx_model, "source": c.upload_image(path), "text": words.format(text=text),
+        "edit_type": kind, "emotion": "none", "style": option if kind == "style" else "none", "iterations": 1,
+        "filename_prefix": "shorts/editx"})
+    got = c.run(wf, path.with_name(path.stem + "_editx.flac"), kind="audio")
+    ffmpeg.run(["-i", got, "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", path])
+    got.unlink(missing_ok=True)
 
 
 def synthesize(ctx: Context, run: Run, only: set[int] | None = None) -> list[SceneTiming]:
