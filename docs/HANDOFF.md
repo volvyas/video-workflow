@@ -249,4 +249,10 @@ Fix 1 (14:27, `scratch/film/january_truck_fix1.py`, backup `scratch/film/january
 with a static camera (Tommy walks to the truck in view, no invented lettering), last line re-recorded whispered as a
 whole phrase (code fix: marks carry over "...", EditX lines checked plain then edited). The user: shot 6's stillness
 is good. Waiting for the user's review of the new final.
+Fix 2: the user re-rolled keyframe 1 (Tommy and Ellen look at each other: new rule, nobody in a conversation looks
+into the camera) - that reset the approve gate and removed final.mp4. The first re-take kept a take with garbled
+burned-in subtitles that textcheck missed ("The che ise cremurtick is outadde!"); re-taken with fresh seeds
+(manifest seed + 104729 in memory), clean, 10.8 s, both lines right. Bad takes in
+`scratch/film/january_truck_take1_text/`, previous final in `scratch/film/january_truck_render2/`. Waiting for the
+user to approve again (assembles from the existing clips).
 
