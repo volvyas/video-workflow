@@ -271,3 +271,14 @@ Takes A/B and finals in `scratch/film/january_truck_take_B/`, keyframes in `scra
 Waiting for the user to approve (the re-roll reset the gate); approving assembles from the clips.
 Lesson: a portrait without legs lets klein borrow another character's trousers in a full-body two-shot.
 
+## 2026-12-03: research, faces turning to the camera (LTX)
+
+LTX's guides say nothing on gaze; the only lever they name is spelling out where a person looks. Found: our LTX-2.5
+workflow runs both CFGGuiders at cfg 1.0, so the `negative` prompt in `film_ltx.py` (incl. "subtitles", "text") has
+**no effect at all** - likely also why LTX still burns in subtitles. ComfyUI core has `NAGuidance` (Normalized
+Attention Guidance: negative prompts for distilled models at cfg 1) and `APG`. Plan offered to the user, needs the AI
+box: (1) A/B scene 1 of The January Truck with NAG + negative "looking at the camera, eye contact with the viewer,
+subtitles, text" vs without (compare video); (2) a gaze check like textcheck: MediaPipe head pose of the speaker
+during the line in shots with 2+ people, retake when frontal; (3) keyframes staged in profile already work.
+New rule: script LLM research twice a month (`docs/LLM_CHECKS.md`).
+
