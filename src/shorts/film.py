@@ -1363,7 +1363,7 @@ def take_prompt(film: FilmScript, shots: list[int], plan: list[float] | None = N
                 parts.append(f"{'At first' if k == 0 else 'Then'}: {beat}.")
             elif film.shots[i].kind == "dialogue":
                 parts.append(f"At {at:.0f} seconds: {beat}.")
-            elif film.format == "quick":  # grunts, gasps and laughs are the gag's sound
+            elif film.format == "quick":  # grunts and gasps are the gag's sound
                 parts.append(f"From {at:.0f} to {end:.0f} seconds: {beat}.")
             else:
                 parts.append(f"From {at:.0f} to {end:.0f} seconds, nobody speaks: {beat}.")
@@ -1372,9 +1372,10 @@ def take_prompt(film: FilmScript, shots: list[int], plan: list[float] | None = N
     if sounds:
         parts.append(f"Sound: {', '.join(sounds)}.")
     spoken = any(film.shots[i].kind == "dialogue" for i in shots)
-    if film.format == "quick":  # no words beyond the quoted ones, but the effort and surprise are heard
+    if film.format == "quick":  # no words beyond the quoted ones, but the effort and surprise are heard; "laugh"
+        # made everyone laugh, the loser too (Rock Beats Paper, 2026-12-04): a laugh belongs in a beat's action
         parts.append(("The quoted words are the only words; " if spoken else "Nobody says any words; ") +
-                     "the people grunt, gasp and laugh as they act.")
+                     "the people grunt and gasp with the effort of what they do.")
     else:
         parts.append("Only the quoted words are spoken; no one else speaks." if spoken else
                      "No speech, no dialogue, no voices.")

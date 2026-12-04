@@ -1115,7 +1115,7 @@ def test_quick_action_films(tmp_path):
     f.shots[1].kind, f.shots[1].line = "dialogue", "Ha!"
     assert film.problems(f, 25, cold_open=True) == []
     p = film.take_prompt(f, list(range(len(f.shots))))
-    assert "grunt, gasp and laugh" in p and "nobody speaks" not in p
+    assert "grunt and gasp" in p and "laugh" not in p and "nobody speaks" not in p
     assert film.one_take(f) and "at most 12 words" in film.words_text("quick", 25)
 
 
