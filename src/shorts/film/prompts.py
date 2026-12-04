@@ -11,7 +11,9 @@ from shorts.media.speech import plain
 from shorts.models import FilmScript, FilmShot
 from shorts.run import Run
 
-from shorts.film.core import load, log, look_prompt, negative, one_take, setting_of, sizes, take_groups, to_script
+from shorts.film.core import (
+    _is_creature, load, log, look_prompt, negative, one_take, setting_of, sizes, take_groups, to_script,
+)
 from shorts.film.cast import portrait, prop_words
 
 
@@ -362,7 +364,12 @@ def take_prompt(film: FilmScript, shots: list[int], plan: list[float] | None = N
     # made LTX walk men into Row Thirteen's empty morning lot (2026-11-25)
     # the count, said positively: Going Down's lobby got a woman in a grey suit walking in after Cole (2026-11-28)
     who = {c for i in shots for c in film.shots[i].characters}
-    count = {1: "this one person", 2: "these two people", 3: "these three people"}.get(len(who), f"these {len(who)} people")
+    # a monster is not one of the "people": Big Fella's sheriff and ant were "these two people" (2026-12-04)
+    cast = {c.id: c for c in film.cast}
+    beasts = sorted(_who(film, c) for c in who if c in cast and _is_creature(cast[c]))
+    n = len(who) - len(beasts)
+    count = {0: "", 1: "this one person", 2: "these two people", 3: "these three people"}.get(n, f"these {n} people")
+    count = " and ".join(x for x in (count, *dict.fromkeys(beasts)) if x)
     people = (" the people in the picture stay in the frame until the end, each one keeps doing something "
               f"(breathing, looking around, small gestures) when their part is done. The whole shot shows only "
               f"{count}." if who else

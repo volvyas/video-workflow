@@ -1167,3 +1167,21 @@ def test_retake_scene_backs_up_rerecords_lines_and_uses_fresh_seeds(tmp_path, mo
     assert Run.open(run.path).stage("motion").notes["retakes"] == {str(scene): 1}
     film.retake_scene(ctx, run, scene, backup_root=tmp_path / "bk")  # the next retake: other seeds again
     assert seen[-1][0] == seed + 2 * film.RETAKE_SEED_STEP
+
+
+def test_take_prompt_does_not_count_a_monster_among_the_people():
+    f = FilmScript.model_validate({
+        "title": "t", "description": "d", "tags": [], "format": "quick", "look": "black_and_white",
+        "film_title": "", "tagline": "",
+        "cast": [{"id": "sheriff", "name": "S", "look": "a sheriff", "voice": "man_deep", "voice_effect": "none"},
+                 {"id": "ant", "name": "A", "look": "a giant ant", "voice": "creature", "voice_effect": "none"}],
+        "scenes": [{"scene": 1, "setting": "a desert"}],
+        "shots": [{"scene": 1, "speaker": "sheriff", "line": "Big fella.", "characters": ["sheriff"],
+                   "kind": "dialogue", "image_prompt": "SHERIFF crouches", "action": "he shakes his head",
+                   "sound": "wind", "camera": "zoom_in", "accent": ""},
+                  {"scene": 1, "speaker": "sheriff", "line": "", "characters": ["sheriff", "ant"], "kind": "action",
+                   "image_prompt": "same", "action": "the ANT lowers its head over SHERIFF", "sound": "clicking",
+                   "camera": "zoom_in", "seconds": 4, "accent": ""}],
+        "music": {"tags": "fear", "bpm": 70, "key": "C minor"}})
+    p = film.take_prompt(f, [0, 1])
+    assert "shows only this one person and the creature." in p and "two people" not in p
