@@ -60,7 +60,8 @@ class MockLLM(LLMProvider):
                 shots.append(FilmShot(scene=1 if i < (self.settings.scenes + 1) // 2 else 2, speaker=spk, line="This winter... at a theater near you." if last else
                                       f"Shot {i + 1} line, they came from beyond the stars.",
                                       characters=chars, kind=kind,
-                                      image_prompt=f"HERO and ALIEN in a desert at night, shot {i + 1}",
+                                      image_prompt=(f"{' and '.join(c.upper() for c in chars)} in a desert at night, "
+                                                    f"shot {i + 1}" if chars else f"A desert at night, shot {i + 1}"),
                                       action="slow push-in", sound="theremin hum", camera=_CAMERAS[i % len(_CAMERAS)],
                                       accent="beyond", sting=i == 2))
             return FilmScript(title="Mock film", description="A mock film. #shorts", tags=["film"], format="trailer",

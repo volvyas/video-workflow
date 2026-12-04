@@ -60,6 +60,7 @@ def test_shot_prompt_uses_reference_numbers(tmp_path):
     ctx = make_ctx(tmp_path, **FILM)
     f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
     f.shots[0].characters = ["alien"]
+    f.shots[0].image_prompt = "HERO and ALIEN in a desert at night"  # HERO named without a portrait
     prompt, refs = film.shot_prompt(f, 0)
     assert refs == ["alien"]
     assert "the character from image 1" in prompt and "Dr. Carter" in prompt and "HERO" not in prompt
@@ -1110,8 +1111,26 @@ def test_quick_action_films(tmp_path):
     cast = f.cast[0].id
     for s in f.shots:
         s.speaker, s.characters, s.kind, s.line, s.seconds, s.scene = cast, [cast], "action", "", 4.0, 1
+        s.image_prompt = f"{cast.upper()} in a desert at night"
     f.shots[1].kind, f.shots[1].line = "dialogue", "Ha!"
     assert film.problems(f, 25, cold_open=True) == []
     p = film.take_prompt(f, list(range(len(f.shots))))
     assert "grunt, gasp and laugh" in p and "nobody speaks" not in p
     assert film.one_take(f) and "at most 12 words" in film.words_text("quick", 25)
+
+
+def test_prompt_rules_are_checked(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    assert film.prompt_problems(f) == []
+    two = next(i for i, s in enumerate(f.shots) if len(s.characters) == 2)
+    s = f.shots[two]
+    s.image_prompt += " A projector beam lights the screen."
+    s.action += "; both look into the camera"
+    s.sound += ", subtitles"
+    found = " | ".join(film.prompt_problems(f))
+    assert "projector beam" in found and "into the camera" in found and "subtitles" in found
+    empty = f.shots[next(i for i, x in enumerate(f.shots) if i != two)]
+    empty.characters, empty.image_prompt = [], f"An empty street, nobody there, {f.cast[0].id.upper()} far away."
+    found = " | ".join(film.prompt_problems(f))
+    assert "'nobody'" in found and "needs their portrait" in found

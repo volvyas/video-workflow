@@ -33,8 +33,9 @@ Updated 2026-12-04.
 ## Planned (agreed with the user 2026-12-04, from outside feedback)
 
 1. Done: this file cut down to the current state, the diary in `docs/history/`.
-2. `problems()` checks for the AGENTS.md prompt rules that can be checked in text (light beams, "subtitles"/"text"
-   in actions, people named in an empty scene, a visible person without a portrait, "camera" in a gaze).
+2. Done: `film.prompt_problems()` (in `problems()`) checks light beams, naming text, "nobody" in an empty shot, a
+   person named without a portrait, "camera" in a gaze. Over the old films it found Row 13's projector beams, the
+   Mothman movie's CLAIRE and DAVE without portraits, and The January Truck's "neither of them looks at the camera".
 3. `shorts retake <run> --scene N`: re-record the scene's lines, fresh seeds, render, check, assemble (the scratch
    fix needed four times: January Truck fixes, quick re-time, cavemen take 1).
 4. Split `src/shorts/film.py` (~1900 lines) into a package (prompts, takes, audio/effects, cast, checks) that keeps

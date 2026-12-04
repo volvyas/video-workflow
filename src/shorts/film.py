@@ -252,6 +252,47 @@ def word_range(fmt: str, seconds: int) -> tuple[int, int]:
 
 # example lines in film_system.txt: the LLM copied them word for word into every trailer (lake, signal and neighbours
 # all had "Did you see it with your own eyes?" and "No one believed them...", 2026-11-22)
+# AGENTS.md prompt rules that can be checked in text (outside feedback, 2026-12-04: rules as checks, not notes)
+# a light beam: klein drew "projector beam" as a searchlight from the sky and LTX kept it (Row Thirteen, 2026-11-25)
+_BEAM = re.compile(r"\b(projector beams?|light beams?|beams? of light|searchlights?|shafts? of light|light rays?)\b",
+                   re.IGNORECASE)
+# naming text makes LTX and klein draw it (burned-in subtitles), even "no text"
+_TEXTY = re.compile(r"\b(subtitles?|captions?|on-screen text|title cards?|text|letters|lettering|written words)\b",
+                    re.IGNORECASE)
+# people named in a shot without people: "nobody comes" walked men into Row Thirteen's empty lot (2026-11-25)
+# (crowd shots without cast are fine; it's naming the absence that brings people in)
+_PEOPLE = re.compile(r"\b(nobody|no one|no-one|no people|no person|no man|no woman|no figures?|empty of people)\b",
+                     re.IGNORECASE)
+# a gaze at the camera, also negated: naming the camera draws the eyes to it (The January Truck, 2026-12-03)
+_LENS_GAZE = re.compile(r"\b(look\w*|star\w*|gaz\w*|glanc\w*|eyes?)\b[^.;]{0,25}?\b(at|into|to|toward)\s+the\s+"
+                        r"(camera|lens|viewer)\b", re.IGNORECASE)
+
+
+def prompt_problems(film: FilmScript) -> list[str]:
+    """The written rules for picture and video prompts (AGENTS.md), checked in the shots' text."""
+    out = []
+    ids = {c.id.lower() for c in film.cast}
+    for i, s in enumerate(film.shots, 1):
+        drawn = f"{s.image_prompt} {s.action}"
+        if (m := _BEAM.search(f"{drawn} {setting_of(film, i - 1)}")):
+            out.append(f"shot {i}: '{m.group(0)}': never write light beams, they are drawn as searchlights from the "
+                       "sky; say where the light falls instead")
+        if (m := _TEXTY.search(f"{drawn} {s.sound}")):
+            out.append(f"shot {i}: '{m.group(0)}' in the picture, action or sound: naming text makes it appear on "
+                       "screen; leave it out (also 'no text')")
+        if not s.characters and (m := _PEOPLE.search(drawn)):
+            out.append(f"shot {i}: '{m.group(0)}' in a shot without people: an empty shot must not mention people "
+                       "at all; describe only what is there")
+        named = {w.lower() for w in re.findall(r"\b[A-Z][A-Z0-9_]{1,}\b", drawn)} & ids
+        if (missing := sorted(named - {c.lower() for c in s.characters})):
+            out.append(f"shot {i}: {', '.join(x.upper() for x in missing)} in the picture but not in characters: "
+                       "every visible person needs their portrait (add them, or leave them out of the prompt)")
+        if len(s.characters) >= 2 and (m := _LENS_GAZE.search(drawn)):
+            out.append(f"shot {i}: '{m.group(0)}': people in a conversation look at each other; say where they look "
+                       "('eyes on the woman's face'), never mention the camera in a gaze")
+    return out
+
+
 EXAMPLE_LINES = ("it's just a rumor folks", "did you see it with your own eyes", "put one right between its eyes",
                  "something is out there", "no one believed them", "no one believed it", "you need to be prepared")
 
@@ -311,6 +352,7 @@ def problems(film: FilmScript, seconds: float, whole: bool = True, cold_open: bo
             out.append(f"shot {i}: '{copied}' is an example from the instructions; write this film's own words")
         if len(plain(s.line).split()) > 18:
             out.append(f"shot {i}: line has {len(plain(s.line).split())} words (max 16)")
+    out += prompt_problems(film)
     known = {sc.scene for sc in film.scenes}
     least, most = (1, 2) if film.format == "quick" else LEGEND_SCENES if one_take(film) else (2, 3)  # legends: short scenes are fine (Row Thirteen)
     if is_movie(film):

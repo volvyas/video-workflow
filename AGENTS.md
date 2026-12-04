@@ -125,6 +125,10 @@ the people best. Timed beats keep two things in sync (Walter speaks, then the ma
 that turns away comes back as a slightly different person. A person whose beat is done walks out of the frame
 unless told to keep doing something. Without times in the prompt, characters speak their lines too early.
 
+Checked in text by `film.prompt_problems()` (part of `problems()`): light beams, naming text/subtitles, "nobody"
+in an empty shot, a person named without their portrait, "camera" in a gaze. The rules below that can't be
+checked in text stay as notes.
+
 Keyframes (klein): every shot copies face/hair/**clothes** from the cast portrait. Fix props (badges, hats) in the
 **portrait/look**, not in the shot prompt (two sheriff stars came from the portrait). The style line `PRACTICAL` must
 not name smoke/fire/suits: they then appear everywhere. Big camera moves reveal garbled signs.
