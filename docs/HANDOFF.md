@@ -20,11 +20,11 @@ Updated 2026-12-04.
     same render to its last three waves (`scratch/film/quick_cavemen_waves.py`, beats now planned 1 s each): 13.9 s.
     Backup `scratch/film/quick_render1/cavemen_waves_before/`. Waiting for the user's verdict.
   - FASCINATING. `runs/20261204_a-1950s-scientist-pours-a-chemical-into-a-tall-g` (`scratch/film/quick_foam.py`):
-    re-take 1 (22 s): the user: at 6-7 s the foam shoots up out of the tube, then take 2 starts with it inside
-    again; it must stay inside until he looks in. Take 1's actions now keep it below the rim. Retake 1 (15:06):
-    foam stayed inside, but Betty walked out of the frame and a second scientist appeared (backup
-    `scratch/film/retake/<run>/scene1_retake2`). Betty is now told to stay; retake 2 running (log
-    `scratch/foam_retake2.log`).
+    the user: the foam shot out of the tube at 6-7 s, then was back inside in take 2; it must stay in until he looks
+    in. Three `shorts retake --scene 1` (Betty walked out twice; now "BETTY stands still ... eyes on the cylinder",
+    foam "fills only its lower half"). Retake 3 (15:15, 19.5 s): both stay, the foam stays inside, "Fascinating." at
+    4.9 s, at 6.5-8 s he bends over and peers into the tube, then take 2: the eruption. Backups
+    `scratch/film/retake/<run>/scene1_retake1..3`. Waiting for the user's verdict.
 
 ## Waiting for the user
 
