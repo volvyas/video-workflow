@@ -8,22 +8,23 @@ Updated 2026-12-04.
 
 ## In progress
 
-- **Quick gags: four approved and rendering, TAKE ME TO YOUR LEADER waits for review** (its saucer was tiny; new keyframe, `quick_batch1_fix3.py`) (hand-written, `scratch/film/quick_batch1.py`; one continuous take
-  each, 12-13 s). Cast, voices, music and keyframes done 2026-12-04 evening; keyframes checked
-  (`scratch/film/quick_batch1/sheet_*.jpg`). Fixed: GRAVITY's lab had a modern screen and appliance on the bench,
-  MORE TEA?'s first keyframe had a second woman instead of the robot (then two cups, trouser legs); new prompts in
-  `scratch/film/quick_batch1_fix1.py`/`_fix2.py`, old images kept as candidates, backups in
-  `scratch/film/quick_batch1/backup/`. Next: check each finished final.mp4 (contact sheet, whisper):
-  - TAKE ME TO YOUR LEADER `runs/20261204_a-small-alien-steps-out-of-its-landed-saucer-on` (alien, farmer, cow)
-  - GRAVITY STILL WORKS `runs/20261204_dr-halvorsen-switches-on-his-antigravity-machine` (Halvorsen, Betty, apple)
-  - THE FIRST WHEEL `runs/20261204_ugg-proudly-shows-grog-his-invention-a-square-st` (Grog, Ugg, square wheel)
-  - BIG FELLA `runs/20261204_a-desert-sheriff-measures-a-huge-track-in-the-sa` (sheriff, giant ant; B&W thriller)
-  - MORE TEA? `runs/20261204_a-1950s-household-robot-pours-tea-for-a-housewif` (robot, housewife)
-  Grog/Ugg and Halvorsen/Betty: portraits and voice samples copied from the first two quick films (same faces).
+- **Quick gags, batch 1** (`scratch/film/quick_batch1.py`, checks in `scratch/film/quick_batch1/`):
+  - Rendered, waiting for the user's verdict: MORE TEA? `runs/20261204_a-1950s-household-robot-pours-tea-for-a-housewif`
+    (reads well: the tea floods the table, "More tea?" 6.7 s, "Lovely." + sip) and BIG FELLA
+    `runs/20261204_a-desert-sheriff-measures-a-huge-track-in-the-sa` (the "ant" came out a toothy lizard-like monster).
+  - At the approve gate: TAKE ME TO YOUR LEADER `runs/20261204_a-small-alien-steps-out-of-its-landed-saucer-on`
+    (big saucer now, `quick_batch1_fix3.py`) and the user's two rewrites (2026-12-04):
+    GRAVITY STILL WORKS `runs/20261204_a-scientist-walks-backwards-measuring-with-a-tap` (`scratch/film/quick_gravity2.py`:
+    walks backwards measuring, falls out of the open window, Betty runs to it, his voice off screen; window
+    keyframe redone, `quick_gravity2_fix1.py`) and THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an`
+    (`scratch/film/quick_wheel2.py`: two takes; Grog rolls a boulder, Ugg "Wait! I have an idea!" runs off; cart on
+    square wheels, "Not easy!"). Grog/Ugg and doctor/Betty portraits copied from the earlier runs.
+  - Superseded, keep unpublished: the first GRAVITY (`..._dr-halvorsen-switches-on-...`) and WHEEL
+    (`..._ugg-proudly-shows-grog-...`): the user "did not get" either.
 
 ## Waiting for the user
 
-- GRAVITY STILL WORKS and THE FIRST WHEEL rendered, the user "did not get" either (premise invisible, payoff too small; the square wheel came out a cube). Keep unpublished. Proposed: quick-gag rules (known premise, readable silent in 2 s, big visible payoff) into film_system.txt; waiting for the user.
+- Proposed: quick-gag rules (known premise, readable silent in 2 s, big visible payoff) into film_system.txt.
 - Rock Beats Paper: 90 views, 49% stayed, 86% from the Shorts feed (2026-12-04 evening), the best film so far: quick gags are the format to push.
 
 - **The January Truck** (uploaded 2026-12-03, title "If the ice cream truck comes in January... | Urban Legends"):
