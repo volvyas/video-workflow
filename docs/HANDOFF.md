@@ -8,19 +8,7 @@ Updated 2026-12-04.
 
 ## In progress
 
-- **Quick action format, first two films** (`-f quick`, SETUP "Quick action format"). Both approved by the user,
-  then re-taken because the first render padded every beat to 5 s (fixed in bb38c2f; backups
-  `scratch/film/quick_render1/`):
-  - ROCK BEATS PAPER `runs/20261204_two-cavemen-play-rock-paper-scissors-for-a-roast` (`scratch/film/quick_cavemen.py`).
-    Current final = the 13.9 s version the user liked (three waves, the stone gag), restored 16:30 from
-    `scratch/film/retake/<run>/scene{1,2}_retake2/`. The user still wants: the loser Grog grim, not laughing, after
-    "Paper wins!", and no turning around in take 2. Two more retakes made it worse ("super bad": no open palm
-    shown, hand on the boulder, the meat morphs into a bone, rough cuts; kept in
-    `scratch/film/quick_render1/cavemen_bad_1620/`). Lesson: re-rendering a whole take for a small acting note
-    loses what worked. 16:35 the user started a re-render themselves ("we are out of sync of what I liked"):
-    don't touch the run; side-by-side of the versions in `scratch/film/quick_render1/cavemen_compare/compare_ABC.mp4`.
-  - FASCINATING. `runs/20261204_a-1950s-scientist-pours-a-chemical-into-a-tall-g`: retake 4 (16:22, 20 s) approved
-    by the user ("yes, this one I like"). Done.
+- Nothing rendering. Next: the `film.py` split (Planned 4).
 
 ## Waiting for the user
 
@@ -52,5 +40,7 @@ Updated 2026-12-04.
 ## Backlog
 
 - `NEXT-IDEAS.md`: film ideas.
+- Quick films: the cut between the two takes feels rough (the user, 2026-12-04, Rock Beats Paper). Try one
+  continuous take for quick gags, or a matching framing for take 2's keyframe.
 - Gaze check (MediaPipe head pose during a line, retake when frontal), offered, not started.
 - `workflows/film_action_ltx23_hq.json` is untracked (an old experiment). Ask before deleting.
