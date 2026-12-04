@@ -329,5 +329,8 @@ shake fists, Grog rock, Ugg paper, "Paper wins!"; take 2 Grog sets a real stone 
 the meat. 16 s, 3 words. Script stage only (AI box off). Next with the box on: `uv run shorts resume <run>`
 (stops at approve), contact-sheet the keyframes. Second idea waiting: the scientist and the blue foam.Second quick film, hand-written: **FASCINATING.** `runs/20261204_a-1950s-scientist-pours-a-chemical-into-a-tall-g`
 (`scratch/film/quick_foam.py`): he pours, matte blue foam rises, "Fascinating."; take 2 the foam bursts into his
-face, Betty holding back a laugh: "Fascinating?". 15 s, 2 words. Script stage only.
+face, Betty holding back a laugh: "Fascinating?". 15 s, 2 words. Script stage only.Both quick films at the approve gate 12:50 (cast + keyframes in ~2 min each). Continuity fixes by re-roll: cavemen
+keyframe 4 (the meat was a thin drumstick in take 2, now the same ham-like haunch as take 1), foam keyframe 1 (a small
+bench cylinder in take 1, a chest-tall one on a white cabinet in take 2: take 1 now matches). Old ones in
+`scratch/film/quick_keys1/` and as candidates. Waiting for the user's approval (approve renders both takes).
 
