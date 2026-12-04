@@ -11,9 +11,9 @@ Updated 2026-12-04.
 - **Quick gags, batch 1** (`scratch/film/quick_batch1.py`, checks in `scratch/film/quick_batch1/`):
   - Rendered, waiting for the user's verdict: MORE TEA? `runs/20261204_a-1950s-household-robot-pours-tea-for-a-housewif`
     (reads well: the tea floods the table, "More tea?" 6.7 s, "Lovely." + sip) and BIG FELLA
-    `runs/20261204_a-desert-sheriff-measures-a-huge-track-in-the-sa` (the "ant" came out a toothy lizard-like monster).
+    `runs/20261204_a-desert-sheriff-measures-a-huge-track-in-the-sa` (the "ant" came out a toothy lizard-like monster; the user doesn't get the joke either: it's a scare, no punchline. Rewrite offered).
   - At the approve gate: TAKE ME TO YOUR LEADER `runs/20261204_a-small-alien-steps-out-of-its-landed-saucer-on`
-    (big saucer now, `quick_batch1_fix3.py`; Clem's "Talk to her." was unclear, now "The cow's the boss." while pointing his pitchfork at the cow, the alien looks at it) and the user's two rewrites (2026-12-04):
+    (big saucer now, `quick_batch1_fix3.py`; Clem's "Talk to her." was unclear: the joke is that he means his wife and the alien takes the cow for her; now "Ask my old lady. She's the boss." with his thumb over his shoulder, the alien looks at the cow) and the user's two rewrites (2026-12-04):
     GRAVITY STILL WORKS `runs/20261204_a-scientist-walks-backwards-measuring-with-a-tap` (`scratch/film/quick_gravity2.py`:
     walks backwards measuring, falls out of the open window, Betty runs to it, his voice off screen; window
     keyframe redone, `quick_gravity2_fix1.py`) and THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an`
