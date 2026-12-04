@@ -23,7 +23,7 @@ Updated 2026-12-04.
 
 ## Waiting for the user
 
-- Rock Beats Paper: 90 views, 49% stayed (2026-12-04 evening), the best film so far: quick gags are the format to push.
+- Rock Beats Paper: 90 views, 49% stayed, 86% from the Shorts feed (2026-12-04 evening), the best film so far: quick gags are the format to push.
 
 - **The January Truck** (uploaded 2026-12-03, title "If the ice cream truck comes in January... | Urban Legends"):
   ask for viewed-vs-swiped % and the retention graph around 2026-12-06. First film with the cold open; compare with
