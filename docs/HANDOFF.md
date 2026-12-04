@@ -23,6 +23,7 @@ Updated 2026-12-04.
 
 ## Waiting for the user
 
+- GRAVITY STILL WORKS and THE FIRST WHEEL rendered, the user "did not get" either (premise invisible, payoff too small; the square wheel came out a cube). Keep unpublished. Proposed: quick-gag rules (known premise, readable silent in 2 s, big visible payoff) into film_system.txt; waiting for the user.
 - Rock Beats Paper: 90 views, 49% stayed, 86% from the Shorts feed (2026-12-04 evening), the best film so far: quick gags are the format to push.
 
 - **The January Truck** (uploaded 2026-12-03, title "If the ice cream truck comes in January... | Urban Legends"):
