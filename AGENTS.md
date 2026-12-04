@@ -113,6 +113,10 @@ LTX-2.5 (`workflows/film_action_ltx25.json`, 576×1024 then 2× latent upscale, 
   shot's action follows the line in `talk_prompt`.
 - Two people in a talking shot: the listener is told "only listens, mouth closed". This only works when `_who()` nouns
   differ ("the man" / "the woman").
+- People face the way they move: "walks backwards toward the window" became turning round, walking to it and
+  climbing out like a jump (Gravity Still Works, twice, 2026-12-05). Start the keyframe where the move ends (his back
+  against the sill) and keep the action short (he leans back and topples). A pushed cart "jolting on square wheels"
+  got round wheels and flipped over: keep objects LTX would have to deform still.
 - It invents things it can't see (a hidden truck got wheels too close together). Long takes drift: the camera
   wanders off. Trim with ffmpeg if needed.
 - Same seed + prompt + keyframe gives an identical clip.
