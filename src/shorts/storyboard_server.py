@@ -25,6 +25,7 @@ from typing import Any, Callable
 from urllib.parse import unquote, urlparse
 
 from shorts import storyboard
+from shorts import tags as run_tags
 from shorts.config import Env
 from shorts.context import Context
 from shorts.run import Run
@@ -135,7 +136,7 @@ class Storyboard:
                 out.append({"id": r.id, "title": title, "topic": r.manifest.topic, "style": r.manifest.style_profile,
                             "state": storyboard.state(r), "created_at": r.manifest.created_at,
                             "thumb": "images/scene_01.png" if thumb.exists() else None,
-                            "archived": (r.path / "archive.zip").exists(),
+                            "archived": (r.path / "archive.zip").exists(), "tags": run_tags.get(r),
                             "rendering": any(j["run"] == r.id and j["kind"] == "render" and
                                              j["status"] in ("queued", "running") for j in self.jobs.active())})
             except Exception as e:  # noqa: BLE001 - a broken run folder must not break the list
@@ -230,6 +231,15 @@ class Storyboard:
                 return 202, {"ok": True, "shots": [i + 1 for i in shots]}
             return 404, {"error": f"unknown cast action {act}"}
         action = rest[0] if rest else ""
+        if action == "tags":  # {"add": "funny"} or {"remove": "gag"}; answers the run's tags
+            try:
+                if body.get("add") is not None:
+                    return 200, {"tags": run_tags.add(run, body["add"])}
+                if body.get("remove") is not None:
+                    return 200, {"tags": run_tags.remove(run, body["remove"])}
+            except ValueError as e:
+                return 400, {"error": str(e)}
+            return 400, {"error": "give add or remove"}
         if action == "music":
             tags, bpm, key = body.get("tags"), body.get("bpm"), body.get("key")
             return 202, submit("gpu", run.id, "music",

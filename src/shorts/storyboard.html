@@ -35,6 +35,15 @@
   .b-done { background: #123826; color: var(--ok); }
   .b-rejected, .b-failed { background: #3a1717; color: var(--bad); }
   .b-draft { background: var(--panel2); color: var(--muted); }
+  .tag { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; padding: 1px 8px; border-radius: 99px;
+    border: 1px solid var(--line); color: var(--muted); background: transparent; margin: 2px 3px 0 0; }
+  .tag button { border: 0; background: none; padding: 0 2px; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; }
+  .tag button:hover { color: var(--bad); }
+  #tagbar { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 10px; }
+  #tagbar .tag { cursor: pointer; font-size: 14px; padding: 3px 10px; }
+  #tagbar .tag.on { background: var(--accent); color: #1b1b1b; border-color: var(--accent); font-weight: 600; }
+  .tagedit { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-top: 6px; }
+  .tagedit input { width: 130px; padding: 2px 8px; font-size: 13px; }
   .b-archived { background: var(--panel2); color: var(--muted); font-style: italic; }
   main { padding: 18px 22px 60px; min-width: 0; }
   .head { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; justify-content: space-between; }
@@ -97,6 +106,7 @@
 <div class="layout">
   <aside>
     <h1>Storyboard</h1>
+    <div id="tagbar"></div>
     <div id="runlist"></div>
   </aside>
   <main id="main"><div class="empty">Pick a run on the left.</div></main>
@@ -132,15 +142,40 @@ async function api(path, body) {
   return j;
 }
 
+// tags (src/shorts/tags.py): the filter keeps the runs that have ALL the picked tags; kept across reloads
+let tagFilter = JSON.parse(localStorage.getItem("tagFilter") || "[]");
+function toggleTag(t) {
+  tagFilter = tagFilter.includes(t) ? tagFilter.filter(x => x !== t) : [...tagFilter, t];
+  localStorage.setItem("tagFilter", JSON.stringify(tagFilter));
+  loadRuns();
+}
+function renderTagbar() {
+  const count = {};
+  for (const r of runs) for (const t of r.tags || []) count[t] = (count[t] || 0) + 1;
+  tagFilter = tagFilter.filter(t => count[t]);  // a tag nobody has any more drops out of the filter
+  const all = Object.keys(count).sort((a, b) => count[b] - count[a] || a.localeCompare(b));
+  $("#tagbar").innerHTML = all.map(t => `<span class="tag ${tagFilter.includes(t) ? "on" : ""}" onclick="toggleTag('${esc(t)}')">${esc(t)} ${count[t]}</span>`).join("")
+    + (tagFilter.length ? `<span class="tag" onclick="tagFilter=[];localStorage.setItem('tagFilter','[]');loadRuns()">× clear</span>` : "");
+}
+async function editTag(op, t) {
+  if (op === "add" && !(t = (t || "").trim())) return;
+  try { data.tags = (await api(`run/${encodeURIComponent(cur)}/tags`, {[op]: t})).tags; render(); loadRuns(); }
+  catch (e) { toast("Error: " + e.message); }
+}
+const tagChips = (tags, edit) => (tags || []).map(t => `<span class="tag">${esc(t)}${edit ? `<button title="remove this tag" onclick="event.stopPropagation(); editTag('remove', '${esc(t)}')">×</button>` : ""}</span>`).join("");
+
 async function loadRuns() {
   runs = await api("runs");
-  $("#runlist").innerHTML = runs.map(r => {
+  renderTagbar();
+  const shown = runs.filter(r => tagFilter.every(t => (r.tags || []).includes(t)));
+  $("#runlist").innerHTML = shown.map(r => {
     const st = r.rendering ? "rendering" : r.state;
     const thumb = r.thumb ? `<img src="/files/${encodeURIComponent(r.id)}/${r.thumb}" alt="" loading="lazy">` : `<div class="ph"></div>`;
     return `<div class="run ${r.id === cur ? "sel" : ""}" onclick="openRun('${esc(r.id)}')" oncontextmenu="runMenu(event, '${esc(r.id)}')">${thumb}
       <div><div class="t">${esc(r.title)}</div><div class="s">${esc(r.topic)} · ${esc(r.style || "-")}</div>
-      <span class="badge b-${st}">${st}</span>${r.archived ? ` <span class="badge b-archived">archived</span>` : ""}</div></div>`;
-  }).join("") || `<div class="empty">No runs yet.</div>`;
+      <span class="badge b-${st}">${st}</span>${r.archived ? ` <span class="badge b-archived">archived</span>` : ""}
+      <div>${tagChips(r.tags, false)}</div></div></div>`;
+  }).join("") || `<div class="empty">${runs.length ? "No run has all these tags." : "No runs yet."}</div>`;
 }
 
 // right-click on a run in the list: open its folder on this computer, or copy its path
@@ -216,6 +251,10 @@ function render() {
     <div class="head">
       <div><h2>${esc(d.title)}</h2>
         <div class="meta">${esc(d.topic)} · style <b>${esc(d.style || "-")}</b> · ${d.seconds ?? "?"} s · ${d.scenes.length} scenes · <span class="badge b-${st}">${st}</span></div>
+        <div class="tagedit">${tagChips(d.tags, true)}
+          <input id="newtag" list="alltags" placeholder="+ tag" title="type a tag and press Enter"
+                 onkeydown="if (event.key === 'Enter') editTag('add', this.value)">
+          <datalist id="alltags">${[...new Set(runs.flatMap(r => r.tags || []))].filter(t => !(d.tags || []).includes(t)).map(t => `<option value="${esc(t)}">`).join("")}</datalist></div>
         <div id="jobs"></div></div>
       <div class="actions">
         <button onclick="preview()" ${runBusy("preview") ? "disabled" : ""}>${runBusy("preview") ? "Building preview…" : "Build preview"}</button>

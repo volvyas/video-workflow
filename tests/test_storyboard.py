@@ -251,3 +251,37 @@ def test_screenshot_saves_a_full_size_frame(tmp_path):
     sb = Storyboard(env_file=__import__("pathlib").Path(_env_file(tmp_path, **FAST)))
     code, body = sb.handle("POST", ["run", run.id, "screenshot"], {"file": "final.mp4", "t": 0.2})
     assert code == 200 and body["file"].endswith("-sample-3.png")
+
+
+def test_tags_base_custom_unique_and_api(tmp_path):
+    """Run tags (src/shorts/tags.py): the base tag is the video type, custom tags are unique, any can be removed,
+    and the API answers them in the run list and the run summary."""
+    import pytest
+
+    from shorts import tags
+    from shorts.storyboard_server import Storyboard
+
+    ctx = make_ctx(tmp_path, **FAST)
+    run = new_run(ctx)
+    assert tags.get(run) == ["fact"] and not (run.path / tags.FILE).exists()
+    assert tags.add(run, "  Funny   Cats ") == ["fact", "funny cats"]
+    assert tags.add(run, "#FUNNY cats") == ["fact", "funny cats"]  # unique
+    assert tags.remove(run, "fact") == ["funny cats"]  # the base tag can go too
+    assert tags.get(run) == ["funny cats"]
+    with pytest.raises(ValueError):
+        tags.add(run, "   ")
+    run.manifest.kind = "film"
+    (run.path / "film.json").write_text(json.dumps({"format": "quick"}))
+    assert tags.base_tag(run) == "gag"
+    (run.path / "film.json").write_text(json.dumps({"format": "legend"}))
+    assert tags.base_tag(run) == "legend"
+    run.manifest.kind = "facts"
+    (run.path / "film.json").unlink()
+
+    sb = Storyboard(env_file=__import__("pathlib").Path(_env_file(tmp_path, **FAST)))
+    code, body = sb.handle("POST", ["run", run.id, "tags"], {"add": "Batch 1"})
+    assert code == 200 and body["tags"] == ["funny cats", "batch 1"]
+    assert sb.handle("POST", ["run", run.id, "tags"], {"add": ""})[0] == 400
+    assert sb.handle("POST", ["run", run.id, "tags"], {"remove": "funny cats"})[1]["tags"] == ["batch 1"]
+    assert next(r for r in sb.list_runs() if r["id"] == run.id)["tags"] == ["batch 1"]
+    assert storyboard.summary(run)["tags"] == ["batch 1"]
