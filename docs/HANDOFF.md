@@ -16,10 +16,13 @@ Updated 2026-12-04.
     subtitle), take 2 has the gag: Grog leaps up and slams the stone onto Ugg's open hand, takes the meat, eats.
     LTX says "Rock beats you!" instead of "Rock." and the counting grunts sound like "free, free". textcheck
     flagged take 2's tries (68-154 frames) but the raw take has no text: rocky hillsides are false positives.
-    Backups `scratch/film/retake/<run>/`. Waiting for the user's verdict.
+    Backups `scratch/film/retake/<run>/`. The user: "looks good", but 3 waves are enough: take 1 re-cut from the
+    same render to its last three waves (`scratch/film/quick_cavemen_waves.py`, beats now planned 1 s each): 13.9 s.
+    Backup `scratch/film/quick_render1/cavemen_waves_before/`. Waiting for the user's verdict.
   - FASCINATING. `runs/20261204_a-1950s-scientist-pours-a-chemical-into-a-tall-g` (`scratch/film/quick_foam.py`):
-    re-take 1 works (22 s): he pours, the foam rises, "Fascinating.", it bursts into a huge cloud, he stands blue,
-    Betty's line. Waiting for the user's verdict.
+    re-take 1 (22 s): the user: at 6-7 s the foam shoots up out of the tube, then take 2 starts with it inside
+    again; it must stay inside until he looks in. Take 1's actions now keep it below the rim; `shorts retake
+    --scene 1` running (log `scratch/foam_retake.log`).
 
 ## Waiting for the user
 
