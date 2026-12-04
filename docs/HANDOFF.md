@@ -17,7 +17,8 @@ Updated 2026-12-04.
     "Paper wins!", and no turning around in take 2. Two more retakes made it worse ("super bad": no open palm
     shown, hand on the boulder, the meat morphs into a bone, rough cuts; kept in
     `scratch/film/quick_render1/cavemen_bad_1620/`). Lesson: re-rendering a whole take for a small acting note
-    loses what worked. Next: ask the user how to proceed, no blind retakes.
+    loses what worked. 16:35 the user started a re-render themselves ("we are out of sync of what I liked"):
+    don't touch the run; side-by-side of the versions in `scratch/film/quick_render1/cavemen_compare/compare_ABC.mp4`.
   - FASCINATING. `runs/20261204_a-1950s-scientist-pours-a-chemical-into-a-tall-g`: retake 4 (16:22, 20 s) approved
     by the user ("yes, this one I like"). Done.
 
