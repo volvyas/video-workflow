@@ -4,23 +4,28 @@ Current state only. Keep it short: when something is finished, move its lines to
 period, the diary of what was done and why). The diary up to 2026-12-04: `docs/history/handoff-2026-11-21_to_12-04.md`.
 Facts that don't change belong in `AGENTS.md`.
 
-Updated 2026-12-04.
+Updated 2026-12-05.
 
 ## In progress
 
-- **Quick gags, batch 1** (`scratch/film/quick_batch1.py`, checks in `scratch/film/quick_batch1/`):
-  - Rendering (approved 2026-12-05): TAKE ME TO YOUR LEADER `runs/20261204_a-small-alien-steps-out-of-its-landed-saucer-on`
-    (big saucer; the user's line "Talk to my old lady. She rules here...": the alien means the world leader, the
-    redneck his wife, the alien greets the cow) and GRAVITY STILL WORKS
-    `runs/20261204_a-scientist-walks-backwards-measuring-with-a-tap` (v1 had him climb out of the window like a
-    jump, Betty never ran, backup `scratch/film/quick_batch1/backup/gravity2_v1/`; now the window is straight
-    behind him, he faces the room, `quick_gravity2_fix2.py`/`_fix3.py`). Check both finals.
-  - Waiting for the user: MORE TEA? `runs/20261204_a-1950s-household-robot-pours-tea-for-a-housewif` (reads well)
-    and the rewritten THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an` (approve gate).
+- **Quick gags, batch 1** (`scratch/film/quick_batch1.py`, checks in `scratch/film/quick_batch1/`). Next session,
+  when the AI box is on:
+  - GRAVITY STILL WORKS `runs/20261204_a-scientist-walks-backwards-measuring-with-a-tap`, rendered twice, both
+    rejected by the user (2026-12-05): he never walks backwards (LTX turns people the way they move: he wanders,
+    turns to the window, climbs out like a jump), sudden moves, Betty never runs. Plan: take 1 starts with him at
+    the window, back against the low sill, tape held up to his eyes; he leans back to read it and topples out
+    backwards, feet flipping up (no walking). Cut, take 2: new keyframe, Betty already leaning out, looking down;
+    off-screen "Gravity still works." Old keyframes/prompts: `quick_gravity2_fix*.py`.
+  - THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an`: take 1 is good. Take 2's cart
+    is bad (wheels go round-ish, the cart flips over, LTX fixes it at the end). The user asked if the shot is
+    needed. Proposed: keep it, but Grog pushes with all his strength and the square-wheeled cart doesn't move,
+    only rocks, then "Not easy!"; the CART becomes a prop (side view, flat square stone slab wheels). Ask first.
+  - TAKE ME TO YOUR LEADER `runs/20261204_a-small-alien-steps-out-of-its-landed-saucer-on` and MORE TEA?
+    `runs/20261204_a-1950s-household-robot-pours-tea-for-a-housewif`: rendered, no verdict from the user yet.
   - The user deleted the old GRAVITY, the old WHEEL and BIG FELLA (2026-12-05: doesn't keep what they don't want).
-- **Run tags** on the storyboard (done 2026-12-05, `src/shorts/tags.py`, `tags.json` per run): base tag = video
-  type, custom tags, filter bar. The storyboard server still runs the old code until the two renders finish; restart
-  it then.
+- Done 2026-12-05, live on the storyboard (server restarted): **run tags** (`src/shorts/tags.py`, `tags.json`:
+  base tag = video type, custom tags, filter bar) and **render progress** (`src/shorts/progress.py`: percent and
+  minutes left; learns the speed per second of film in `runs/.render_speed.json`, default 40 s/s until then).
 
 ## Waiting for the user
 
