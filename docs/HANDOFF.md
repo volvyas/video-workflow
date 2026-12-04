@@ -23,6 +23,11 @@ Updated 2026-12-05.
   - Accepted by the user (2026-12-05), finished as they are: TAKE ME TO YOUR LEADER
     `runs/20261204_a-small-alien-steps-out-of-its-landed-saucer-on` ("acceptable by my taste") and MORE TEA?
     `runs/20261204_a-1950s-household-robot-pours-tea-for-a-housewif` ("silly", but no better idea for now).
+  - MORE TEA? gets a sugar ending (the user liked the idea, 2026-12-05): after "Lovely." the robot says "Sugar?"
+    and pours a whole bag of sugar over the flooded table, she keeps her polite smile. Back up the accepted final
+    first. Options: keep the accepted take and add a second take that starts from its last frame (no visible
+    cut), or render the whole gag again as one ~18 s take. Prefer keeping the accepted take; show both versions
+    side by side if two are made.
   - The user deleted the old GRAVITY, the old WHEEL and BIG FELLA (2026-12-05: doesn't keep what they don't want).
 - Done 2026-12-05, live on the storyboard (server restarted): **run tags** (`src/shorts/tags.py`, `tags.json`:
   base tag = video type, custom tags, filter bar) and **render progress** (`src/shorts/progress.py`: percent and
