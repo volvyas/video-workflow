@@ -8,7 +8,7 @@ Updated 2026-12-04.
 
 ## In progress
 
-- **Five quick gags at the approve gate** (hand-written, `scratch/film/quick_batch1.py`; one continuous take
+- **Five quick gags approved, rendering** (TAKE ME TO YOUR LEADER still waiting: saucer was tiny, new keyframe `quick_batch1_fix3.py`) (hand-written, `scratch/film/quick_batch1.py`; one continuous take
   each, 12-13 s). Cast, voices, music and keyframes done 2026-12-04 evening; keyframes checked
   (`scratch/film/quick_batch1/sheet_*.jpg`). Fixed: GRAVITY's lab had a modern screen and appliance on the bench,
   MORE TEA?'s first keyframe had a second woman instead of the robot (then two cups, trouser legs); new prompts in
@@ -22,6 +22,8 @@ Updated 2026-12-04.
   Grog/Ugg and Halvorsen/Betty: portraits and voice samples copied from the first two quick films (same faces).
 
 ## Waiting for the user
+
+- Rock Beats Paper: 90 views, 49% stayed (2026-12-04 evening), the best film so far: quick gags are the format to push.
 
 - **The January Truck** (uploaded 2026-12-03, title "If the ice cream truck comes in January... | Urban Legends"):
   ask for viewed-vs-swiped % and the retention graph around 2026-12-06. First film with the cold open; compare with
