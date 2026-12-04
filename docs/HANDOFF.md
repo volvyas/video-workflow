@@ -12,10 +12,11 @@ Updated 2026-12-04.
   then re-taken because the first render padded every beat to 5 s (fixed in bb38c2f; backups
   `scratch/film/quick_render1/`):
   - ROCK BEATS PAPER `runs/20261204_two-cavemen-play-rock-paper-scissors-for-a-roast` (`scratch/film/quick_cavemen.py`).
-    Re-take 1 (20.8 s): take 1 had "Paper wins!" burned in and ~6 s of "Ruh! Ruh!" fist shaking; in take 2 the
-    stone was gone (Grog grabbed the meat, said "Rock beats you!"). Running 15:00: `shorts retake --scene 1 --scene 2`
-    (log `scratch/cavemen_retake.log`). If the stone is skipped again: a keyframe/action where the stone is
-    already on Ugg's hand, or a stronger action.
+    After `shorts retake --scene 1 --scene 2` (15:02, first real use): 17.2 s, take 1 clean (no burned-in
+    subtitle), take 2 has the gag: Grog leaps up and slams the stone onto Ugg's open hand, takes the meat, eats.
+    LTX says "Rock beats you!" instead of "Rock." and the counting grunts sound like "free, free". textcheck
+    flagged take 2's tries (68-154 frames) but the raw take has no text: rocky hillsides are false positives.
+    Backups `scratch/film/retake/<run>/`. Waiting for the user's verdict.
   - FASCINATING. `runs/20261204_a-1950s-scientist-pours-a-chemical-into-a-tall-g` (`scratch/film/quick_foam.py`):
     re-take 1 works (22 s): he pours, the foam rises, "Fascinating.", it bursts into a huge cloud, he stands blue,
     Betty's line. Waiting for the user's verdict.
