@@ -498,6 +498,13 @@ The LTX workflow samples at cfg 1 (the distilled LoRA), where its negative promp
 nothing. `MOTION_FILM_NAG_SCALE` (0 = off; try 5-10, with `_NAG_ALPHA` 0.5, `_NAG_TAU` 1.5) inserts ComfyUI's
 `NAGuidance` before the guiders so the negative applies. Under test (faces turning to the camera, subtitles).
 
+**Quick action format (`-f quick`, 2026-12-04).** A 15-20 s action gag: two characters doing something together,
+a setup and a payoff (cavemen playing rock-paper-scissors for the meat; blue foam bursting into a scientist's face).
+No narrator, no title card, no promo; at most 12 words (short exclamations), most shots silent beats with their
+`seconds`. 1-2 scenes, each one continuous LTX take (like legends); the take prompt lets people grunt, gasp and laugh.
+Any era: the script writes `style` and `aged` (old print or a clean modern picture). Music fits the gag, drums allowed.
+First one, hand-written: `scratch/film/quick_cavemen.py`.
+
 **Legend format (`-f legend`): one continuous take per scene.** "Urban Legends" shorts that tell a legend (not
 trailers): the opening title is `film_title` "URBAN LEGENDS: THE BLUE STREETCAR" (the part before the colon goes on
 the arch, the name straight under it), there is no promo shot and no closing tagline. Each scene is ONE LTX

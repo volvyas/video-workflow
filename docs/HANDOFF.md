@@ -316,3 +316,16 @@ Uploaded 2026-12-03. The user changed its YouTube title to "If the ice cream tru
 Legends" (hook first; "Urban Legends: ..." ranked below big channels in search, the video was findable by "January
 Truck", so no shadowban). Ask for viewed-vs-swiped % around 2026-12-06 (first cold open + hook title).
 
+## 2026-12-04: retention graphs -> shorter films, no narrator; new "quick" format
+
+The user's YouTube Studio graphs: the Mothman trailer (44 s, 58 % stayed) dropped from ~85 % to ~55 % at its second
+narrator line (0:24); Row 13 (35 s, 50 %) dropped at both narrator lines (0:04, 0:15); character lines held.
+Changed (6c17c59): `FILM_TARGET_SECONDS` 55 -> 25, `FILM_NARRATOR_END` (characters tell trailers and legends, the
+narrator at most once at the end; a character says a legend's rule), legends 2-3 scenes.
+New `-f quick` (the user's idea: quick actions, no narrator, maybe no dialogue). The user's choices: look per film,
+15-20 s in two takes, LTX sound + music, no title. First film hand-written: **ROCK BEATS PAPER**
+`runs/20261204_two-cavemen-play-rock-paper-scissors-for-a-roast` (`scratch/film/quick_cavemen.py`): take 1 they
+shake fists, Grog rock, Ugg paper, "Paper wins!"; take 2 Grog sets a real stone on Ugg's flat hand, "Rock.", takes
+the meat. 16 s, 3 words. Script stage only (AI box off). Next with the box on: `uv run shorts resume <run>`
+(stops at approve), contact-sheet the keyframes. Second idea waiting: the scientist and the blue foam.
+

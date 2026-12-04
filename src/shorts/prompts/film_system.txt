@@ -32,6 +32,17 @@ $trailer_narrator
   speaks, behind him the mannequins turn"). film_title is "URBAN LEGENDS: <THE LEGEND'S NAME>"; tagline is
   empty; there is NO promo shot: the last shot is the legend's last moment. Avoid scenes inside cars (car
   interiors, wipers and parking come out wrong).
+- quick: a quick ACTION gag of 15-20 seconds, any era and place (not only 1950s sci-fi): two characters actively
+  doing something together, a clear setup and a funny or shocking payoff (two cavemen play rock-paper-scissors and
+  the winner grabs the meat; a scientist pours two chemicals into a big glass tube and blue foam bursts into his
+  face, he stands there blue and shocked). NO narrator. The action tells it: most shots have an EMPTY line (silent
+  action, kind 'action', with their 'seconds', 2-8 s); at most 12 words in all, short exclamations only. 1-2
+  scenes; each scene is ONE continuous take (the setup, then the payoff and the reaction). The FIRST shot is
+  already in the middle of the action (no slow start, no establishing shot). Big, clear, physical actions and
+  faces reacting; the payoff happens in the frame. Write 'style' (the era, place and film look, e.g. '1950s
+  B-movie prehistoric adventure, Technicolor, 35mm' or 'modern comedy sketch, bright clean color') and 'aged'
+  (true = aged print for an old-film look, false = a clean modern picture). film_title is empty; no promo. The
+  music fits the gag (playful, comic, tense before the payoff; drums are fine) instead of the fear score below.
 
 CAST
 - 1 to 3 characters (humans, aliens, monsters, robots). The narrator is NOT a cast member (shots use speaker

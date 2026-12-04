@@ -159,7 +159,7 @@ def make(
 @app.command("film")
 def film_cmd(
     premise: Annotated[str, typer.Argument(help="What the film is about, e.g. 'a giant ant attacks a desert town'")],
-    format: Annotated[str, typer.Option("--format", "-f", help="trailer | story | dialogue | legend | auto")] = "auto",
+    format: Annotated[str, typer.Option("--format", "-f", help="trailer | story | dialogue | legend | quick | auto")] = "auto",
     look: Annotated[str, typer.Option("--look", "-l", help="technicolor | black_and_white | auto")] = "auto",
     promo: Annotated[str, typer.Option("--promo", help="The narrator's closing line, e.g. 'The Mothman... Check "
                                                        "your theater today!' (default: 'This <season>... at a "

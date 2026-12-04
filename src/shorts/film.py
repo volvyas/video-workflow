@@ -35,7 +35,10 @@ from shorts.run import Run
 
 log = logging.getLogger("shorts.film")
 
-FORMATS = ("trailer", "story", "dialogue", "legend", "movie")
+FORMATS = ("trailer", "story", "dialogue", "legend", "movie", "quick")
+# quick: a 15-20 s action gag (the user, 2026-12-04: "two cavemen play rock-paper-scissors, the winner takes the
+# meat"; "blue foam bursts into a scientist's face"): two continuous takes (the setup, then the payoff), characters
+# acting, no narrator, at most a few short exclamations, any era (the film's own `style`), LTX sound + music
 # movie: `shorts movie`, a 3-5 minute 16:9 film of any genre (the user, 2026-11-29). It is a legend made long: its
 # scenes are filmed as continuous takes (a scene longer than one take is several, split at `new_take` shots), the
 # script is written as an outline and then scene by scene, and the run's sizes are the MOVIE_* settings.
@@ -216,7 +219,7 @@ def _words(film: FilmScript) -> int:
 
 # share of the shot time that is spoken: trailers are short punchy lines over longer shots
 # thrillers: short tense lines over long takes, with silences (measured: the LLM writes ~65-90 words for 55 s)
-SPOKEN = {"trailer": 0.5, "story": 0.65, "dialogue": 0.75, "legend": 0.6}
+SPOKEN = {"trailer": 0.5, "story": 0.65, "dialogue": 0.75, "legend": 0.6, "quick": 0.15}
 # legends: words per scene instead of a total. A total of 72-98 words plus the 19 s limit per take was too hard to
 # balance: Qwen3.8-27B, Gemma 4 31B and Gemma 4 26B all failed it in 3 tries (2026-12-03). 26 words + breaths fill a
 # take; the finished legends had 54-67 words in 3-4 scenes
@@ -227,6 +230,8 @@ LEGEND_WORDS = (25, 65)  # the whole legend (40-90 for the 35-45 s legends befor
 
 def words_text(fmt: str, seconds: int) -> str:
     """The word budget as the script prompt states it."""
+    if fmt == "quick":
+        return f"at most {QUICK_WORDS} words in all, or none (short exclamations; the action tells it)"
     if fmt == "legend":
         return (f"about {LEGEND_SCENE_WORDS[0]}-{LEGEND_SCENE_WORDS[1]} words per scene (never more than "
                 f"{LEGEND_SCENE_WORDS[1]}) in {LEGEND_SCENES[0]}-{LEGEND_SCENES[1]} scenes, "
@@ -235,7 +240,9 @@ def words_text(fmt: str, seconds: int) -> str:
     return f"{lo}-{hi} words"
 
 
-MIN_CHARACTER_LINES = {"trailer": 4, "story": 1, "dialogue": 4, "legend": 1, "movie": 4}
+MIN_CHARACTER_LINES = {"trailer": 4, "story": 1, "dialogue": 4, "legend": 1, "movie": 4, "quick": 0}
+QUICK_SECONDS = (12, 22)  # a quick action gag, all its beats
+QUICK_WORDS = 12  # short exclamations at most
 
 
 def word_range(fmt: str, seconds: int) -> tuple[int, int]:
@@ -259,7 +266,7 @@ def problems(film: FilmScript, seconds: float, whole: bool = True, cold_open: bo
     written on its own). `cold_open`: a short film must open on a character saying a line (FILM_COLD_OPEN)."""
     out = []
     first = film.shots[0] if film.shots else None
-    if cold_open and whole and first and not is_movie(film) and (
+    if cold_open and whole and first and not is_movie(film) and film.format != "quick" and (
             first.speaker == "narrator" or first.kind != "dialogue" or silent(first)):
         out.append("shot 1: open cold on a face: a 'dialogue' shot (medium close-up) where a character says a short, "
                    "tense line from the first second (a denial, a fear, a question); the narrator and the wide shot "
@@ -280,7 +287,7 @@ def problems(film: FilmScript, seconds: float, whole: bool = True, cold_open: bo
         out.append("no two-shot: at least one dialogue shot must show two characters, one speaking to the other "
                    "who listens and reacts")  # the user's favourite shot type (2026-11-22)
     for i, s in enumerate(film.shots, 1):
-        if is_movie(film) and silent(s) and s.seconds <= 0:
+        if (is_movie(film) or film.format == "quick") and silent(s) and s.seconds <= 0:
             out.append(f"shot {i}: a silent shot needs its length in seconds")
         if s.speaker != "narrator" and s.speaker not in ids:
             out.append(f"shot {i}: speaker '{s.speaker}' is not 'narrator' or a cast id")
@@ -305,7 +312,7 @@ def problems(film: FilmScript, seconds: float, whole: bool = True, cold_open: bo
         if len(plain(s.line).split()) > 18:
             out.append(f"shot {i}: line has {len(plain(s.line).split())} words (max 16)")
     known = {sc.scene for sc in film.scenes}
-    least, most = LEGEND_SCENES if one_take(film) else (2, 3)  # legends: short scenes are fine (Row Thirteen)
+    least, most = (1, 2) if film.format == "quick" else LEGEND_SCENES if one_take(film) else (2, 3)  # legends: short scenes are fine (Row Thirteen)
     if is_movie(film):
         if whole and len(film.scenes) < 3:
             out.append(f"a movie needs at least 3 scenes; you wrote {len(film.scenes)}")
@@ -356,6 +363,16 @@ def problems(film: FilmScript, seconds: float, whole: bool = True, cold_open: bo
             out.append(f"the shots add up to about {total:.0f} s; {'the scene' if not whole else 'the film'} "
                        f"should be about {seconds:.0f} s")
         return out
+    if film.format == "quick":
+        if any(s.speaker == "narrator" and not silent(s) for s in film.shots):
+            out.append("a quick action film has no narrator: the characters act it out (short exclamations at most)")
+        if (n := _words(film)) > QUICK_WORDS:
+            out.append(f"the lines have {n} words; a quick action film has at most {QUICK_WORDS}: let the action tell it")
+        total = sum(shot_need(s) for s in film.shots)
+        if whole and not QUICK_SECONDS[0] <= total <= QUICK_SECONDS[1]:
+            out.append(f"the shots add up to about {total:.0f} s; a quick action film is "
+                       f"{QUICK_SECONDS[0]}-{QUICK_SECONDS[1]} s (give silent shots their seconds)")
+        return out
     if one_take(film):  # legends: a word budget per scene (one take each), not a total
         top = LEGEND_SCENE_WORDS[1]
         for group in scene_groups(film):
@@ -381,7 +398,7 @@ _PROMO = re.compile(rf"\b({_WHEN})\b.*\b(theat(er|re)s?|cinemas?|screens?)\b"
 
 def one_take(film: FilmScript) -> bool:
     """Each scene is one continuous take (legends) or a few (movies), cut into its shots at the lines."""
-    return film.format in ("legend", "movie")
+    return film.format in ("legend", "movie", "quick")
 
 
 def take_groups(film: FilmScript) -> list[list[int]]:
@@ -487,7 +504,7 @@ def write_script(ctx: Context, run: Run) -> FilmScript:
     shots = max(4, round(seconds / SHOT_SECONDS))  # 25 s films: 3-5 shots (min was 6 for 55 s)
     words = words_text(req["format"], seconds)
     system = render("film_system", ctx.app.prompts_dir, seconds=seconds, words=words, shots=f"{shots - 1}-{shots + 1}",
-                    cold_open=COLD_OPEN if ctx.app.film_cold_open else "",
+                    cold_open=COLD_OPEN if ctx.app.film_cold_open and req["format"] != "quick" else "",
                     **narrator_rules(ctx.app.film_narrator_end))
     base = render("film_user", ctx.app.prompts_dir, premise=req["premise"], format=req["format"], look=req["look"],
                   history="")
@@ -495,7 +512,8 @@ def write_script(ctx: Context, run: Run) -> FilmScript:
     best, best_n, feedback = None, 10**6, ""
     for attempt in range(RETRIES + 1):
         film = llm.generate_json(system=system, prompt=base + feedback, schema=FilmScript)
-        film.shots = [s for s in film.shots if s.line.strip()]
+        if req["format"] != "quick":  # quick films are mostly silent action beats
+            film.shots = [s for s in film.shots if s.line.strip()]
         if req["format"] != "auto":
             film.format = req["format"]
         if req["look"] != "auto":
@@ -512,6 +530,8 @@ def write_script(ctx: Context, run: Run) -> FilmScript:
     _clean(best)
     if one_take(best):  # a legend ends on its story, without a promo or a closing tagline
         best.tagline = ""
+        if best.format == "quick":  # the action starts in the first frame; the title is only on YouTube
+            best.film_title = ""
         best.shots = [s for s in best.shots if not is_promo(s)] or best.shots
     else:
         add_promo(best, req.get("promo", ""))
@@ -1301,6 +1321,8 @@ def take_prompt(film: FilmScript, shots: list[int], plan: list[float] | None = N
                 parts.append(f"{'At first' if k == 0 else 'Then'}: {beat}.")
             elif film.shots[i].kind == "dialogue":
                 parts.append(f"At {at:.0f} seconds: {beat}.")
+            elif film.format == "quick":  # grunts, gasps and laughs are the gag's sound
+                parts.append(f"From {at:.0f} to {end:.0f} seconds: {beat}.")
             else:
                 parts.append(f"From {at:.0f} to {end:.0f} seconds, nobody speaks: {beat}.")
         at = end
@@ -1308,8 +1330,12 @@ def take_prompt(film: FilmScript, shots: list[int], plan: list[float] | None = N
     if sounds:
         parts.append(f"Sound: {', '.join(sounds)}.")
     spoken = any(film.shots[i].kind == "dialogue" for i in shots)
-    parts.append("Only the quoted words are spoken; no one else speaks." if spoken else
-                 "No speech, no dialogue, no voices.")
+    if film.format == "quick":  # no words beyond the quoted ones, but the effort and surprise are heard
+        parts.append(("The quoted words are the only words; " if spoken else "Nobody says any words; ") +
+                     "the people grunt, gasp and laugh as they act.")
+    else:
+        parts.append("Only the quoted words are spoken; no one else speaks." if spoken else
+                     "No speech, no dialogue, no voices.")
     return " ".join(p.replace("..", ".") for p in parts)
 
 

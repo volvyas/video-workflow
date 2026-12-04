@@ -1099,3 +1099,19 @@ def test_narrator_speaks_only_at_the_end(tmp_path):
     assert not [p for p in film.problems(f, 25) if "the narrator speaks in shots" in p]  # off: as before
     rules = film.narrator_rules(True)
     assert "NO narrator before the end" in rules["trailer_narrator"] and "CHARACTERS tell it" in rules["legend_telling"]
+
+
+def test_quick_action_films(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    f.format = "quick"
+    issues = film.problems(f, 25, cold_open=True)
+    assert any("has no narrator" in p for p in issues) and not any("open cold" in p for p in issues)
+    cast = f.cast[0].id
+    for s in f.shots:
+        s.speaker, s.characters, s.kind, s.line, s.seconds, s.scene = cast, [cast], "action", "", 4.0, 1
+    f.shots[1].kind, f.shots[1].line = "dialogue", "Ha!"
+    assert film.problems(f, 25, cold_open=True) == []
+    p = film.take_prompt(f, list(range(len(f.shots))))
+    assert "grunt, gasp and laugh" in p and "nobody speaks" not in p
+    assert film.one_take(f) and "at most 12 words" in film.words_text("quick", 25)
