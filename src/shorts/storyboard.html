@@ -169,11 +169,11 @@ async function loadRuns() {
   renderTagbar();
   const shown = runs.filter(r => tagFilter.every(t => (r.tags || []).includes(t)));
   $("#runlist").innerHTML = shown.map(r => {
-    const st = r.rendering ? "rendering" : r.state;
+    const st = r.rendering || r.progress ? "rendering" : r.state;
     const thumb = r.thumb ? `<img src="/files/${encodeURIComponent(r.id)}/${r.thumb}" alt="" loading="lazy">` : `<div class="ph"></div>`;
     return `<div class="run ${r.id === cur ? "sel" : ""}" onclick="openRun('${esc(r.id)}')" oncontextmenu="runMenu(event, '${esc(r.id)}')">${thumb}
       <div><div class="t">${esc(r.title)}</div><div class="s">${esc(r.topic)} · ${esc(r.style || "-")}</div>
-      <span class="badge b-${st}">${st}</span>${r.archived ? ` <span class="badge b-archived">archived</span>` : ""}
+      <span class="badge b-${st}">${st}</span>${r.progress ? ` <span class="small">${pctText(r.progress)}</span>` : ""}${r.archived ? ` <span class="badge b-archived">archived</span>` : ""}
       <div>${tagChips(r.tags, false)}</div></div></div>`;
   }).join("") || `<div class="empty">${runs.length ? "No run has all these tags." : "No runs yet."}</div>`;
 }
@@ -430,11 +430,14 @@ function reject() {
   act(async () => { await api(`${R()}/reject`, {note}); await openRun(cur); }, "Rejected");
 }
 
+// rough render estimate (src/shorts/progress.py): "45% · ~6 min left"
+const pctText = p => p ? `${p.percent}% · ~${Math.max(1, Math.round(p.eta_s / 60))} min left` : "";
+
 function showJobs() {
   const el = $("#jobs"); if (!el) return;
   const mine = jobs.filter(j => j.run === cur && (j.status === "queued" || j.status === "running"));
   const failed = jobs.filter(j => j.run === cur && j.status === "failed").slice(-1);
-  el.innerHTML = mine.map(j => `${j.kind}${j.scene ? " " + j.scene : ""}: ${j.status}`).join(" · ") +
+  el.innerHTML = mine.map(j => `${j.kind}${j.scene ? " " + j.scene : ""}: ${j.status}${j.progress ? " " + pctText(j.progress) : ""}`).join(" · ") +
     (failed.length ? ` <span style="color:var(--bad)">last ${failed[0].kind} failed: ${esc(failed[0].error)}</span>` : "");
 }
 

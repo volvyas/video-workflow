@@ -25,6 +25,7 @@ from typing import Any, Callable
 from urllib.parse import unquote, urlparse
 
 from shorts import storyboard
+from shorts import progress
 from shorts import tags as run_tags
 from shorts.config import Env
 from shorts.context import Context
@@ -137,6 +138,7 @@ class Storyboard:
                             "state": storyboard.state(r), "created_at": r.manifest.created_at,
                             "thumb": "images/scene_01.png" if thumb.exists() else None,
                             "archived": (r.path / "archive.zip").exists(), "tags": run_tags.get(r),
+                            "progress": progress.estimate(r),  # a render under way, also one started from the CLI
                             "rendering": any(j["run"] == r.id and j["kind"] == "render" and
                                              j["status"] in ("queued", "running") for j in self.jobs.active())})
             except Exception as e:  # noqa: BLE001 - a broken run folder must not break the list
@@ -162,7 +164,16 @@ class Storyboard:
         if method == "GET" and parts == ["runs"]:
             return 200, self.list_runs()
         if method == "GET" and parts == ["jobs"]:
-            return 200, self.jobs.active()
+            out = []
+            for j in self.jobs.active():
+                j = dict(j)
+                if j["kind"] == "render" and j["status"] == "running":
+                    try:
+                        j["progress"] = progress.estimate(self.run(j["run"]))
+                    except Exception:  # noqa: BLE001 - an estimate must never break the job list
+                        j["progress"] = None
+                out.append(j)
+            return 200, out
         if len(parts) < 2 or parts[0] != "run":
             return 404, {"error": "unknown endpoint"}
         run = self.run(parts[1])

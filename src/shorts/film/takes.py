@@ -5,6 +5,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
+from shorts import progress
 from shorts.context import Context
 from shorts.media import ffmpeg
 from shorts.media.speech import plain
@@ -501,6 +502,27 @@ def end_cut(clip: Path) -> list[float] | None:
     return cut if cut and cut[0] >= 0.6 * ffmpeg.duration(clip) else None
 
 
+def _plan_progress(run: Run, film: FilmScript, timings: list, only: set[int] | None, strict: bool,
+                   scene_file) -> None:
+    """The units this motion stage will render, for the storyboard's rough percent (shorts.progress): the takes
+    still to make (one-take films), else the shots. Close to generate_motion's own skip rules, not exact: an
+    estimate."""
+    def need(i: int) -> bool:
+        return bool(only and i in only) or (not strict and not scene_file(run, "clips", i))
+
+    slot = lambda i: timings[i].slot if i < len(timings) else 3.0  # noqa: E731
+    approve = run.stage("approve").notes.get("motion", {})
+    units: list[float] = []
+    done_shots: set[int] = set()
+    if one_take(film):
+        for group in take_groups(film):
+            if any(need(i) for i in group) and all(approve.get(str(i + 1), "ai") == "ai" for i in group):
+                units.append(sum(slot(i) for i in group))
+                done_shots.update(group)
+    units += [slot(i) for i in range(len(film.shots)) if i not in done_shots and need(i)]
+    progress.start(run, units)
+
+
 def generate_motion(ctx: Context, run: Run, only: set[int] | None = None, strict: bool = False) -> dict[str, str]:
     """Clips for the shots that have none, plus the shots in `only` made again. `strict`: only the shots in `only`
     (and their takes), missing ones left alone (the storyboard's Regenerate on a run without clips rendered the
@@ -516,6 +538,7 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None, strict
     sound: dict[str, bool] = {}
     spoken: dict[str, bool] = {}
     text: dict[str, int] = dict(notes.get("text", {}))
+    _plan_progress(run, film, timings, only, strict, scene_file)
     if one_take(film):  # legends: every scene is one continuous take, cut into its shots (movies: a few takes)
         approve = run.stage("approve").notes.get("motion", {})
         for group in take_groups(film):
@@ -528,8 +551,10 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None, strict
             for i in group:
                 if (old := scene_file(run, "clips", i)):
                     old.unlink()
+            progress.begin(run)
             with styled_motion(primary, film, ctx.app):
                 _render_take(ctx, run, film, group, timings, primary)
+            progress.finish(run)
             for i in group:
                 used[str(i + 1)] = f"{primary.describe()}+take"
                 talking = film.shots[i].kind == "dialogue"
@@ -547,7 +572,9 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None, strict
                 if (old := scene_file(run, "clips", i)):
                     old.unlink()
             log.info("[%s] multishot scene: shots %s", run.id, [i + 1 for i in group])
+            progress.begin(run)
             if _render_scene(ctx, run, film, group, timings, primary):
+                progress.finish(run, len(group))
                 for i in group:
                     used[str(i + 1)] = f"{primary.describe()}+multishot"
                     talking = film.shots[i].kind == "dialogue"
@@ -572,6 +599,7 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None, strict
         chain = [p for p in {"ai": [primary, secondary], "parallax": [secondary]}.get(choice, []) + [fallback] if p]
         shot = film.shots[i]
         out = run.scene_file("clips", i, "mp4")
+        progress.begin(run)
         for p in dict.fromkeys(chain):
             try:
                 log.info("[%s] motion %d/%d via %s (%s)", run.id, i + 1, len(film.shots), p.describe(), shot.kind)
@@ -590,6 +618,7 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None, strict
                     spoken[str(i + 1)] = True
                 used[str(i + 1)] = p.describe()
                 sound[str(i + 1)] = p is primary and shot.kind != "dialogue"  # dialogue audio is in the voice track
+                progress.finish(run)
                 break
             except Exception as e:  # noqa: BLE001 - try the next provider
                 log.warning("motion shot %d failed with %s: %s", i + 1, p.describe(), e)
