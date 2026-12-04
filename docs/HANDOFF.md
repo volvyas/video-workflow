@@ -9,18 +9,18 @@ Updated 2026-12-04.
 ## In progress
 
 - **Quick gags, batch 1** (`scratch/film/quick_batch1.py`, checks in `scratch/film/quick_batch1/`):
-  - Rendered, waiting for the user's verdict: MORE TEA? `runs/20261204_a-1950s-household-robot-pours-tea-for-a-housewif`
-    (reads well: the tea floods the table, "More tea?" 6.7 s, "Lovely." + sip) and BIG FELLA
-    `runs/20261204_a-desert-sheriff-measures-a-huge-track-in-the-sa` (the "ant" came out a toothy lizard-like monster; the user doesn't get the joke either: it's a scare, no punchline. Rewrite offered).
-  - At the approve gate: TAKE ME TO YOUR LEADER `runs/20261204_a-small-alien-steps-out-of-its-landed-saucer-on`
-    (big saucer now, `quick_batch1_fix3.py`; Clem's "Talk to her." was unclear: the joke is that he means his wife and the alien takes the cow for her; now the user's "Talk to my old lady. She rules here..." with his thumb over his shoulder, the alien looks at the cow) and the user's two rewrites (2026-12-04):
-    GRAVITY STILL WORKS `runs/20261204_a-scientist-walks-backwards-measuring-with-a-tap` (`scratch/film/quick_gravity2.py`:
-    walks backwards measuring, falls out of the open window, Betty runs to it, his voice off screen; window
-    keyframe redone, `quick_gravity2_fix1.py`) and THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an`
-    (`scratch/film/quick_wheel2.py`: two takes; Grog rolls a boulder, Ugg "Wait! I have an idea!" runs off; cart on
-    square wheels, "Not easy!"). Grog/Ugg and doctor/Betty portraits copied from the earlier runs.
-  - Superseded, keep unpublished: the first GRAVITY (`..._dr-halvorsen-switches-on-...`) and WHEEL
-    (`..._ugg-proudly-shows-grog-...`): the user "did not get" either.
+  - Rendering (approved 2026-12-05): TAKE ME TO YOUR LEADER `runs/20261204_a-small-alien-steps-out-of-its-landed-saucer-on`
+    (big saucer; the user's line "Talk to my old lady. She rules here...": the alien means the world leader, the
+    redneck his wife, the alien greets the cow) and GRAVITY STILL WORKS
+    `runs/20261204_a-scientist-walks-backwards-measuring-with-a-tap` (v1 had him climb out of the window like a
+    jump, Betty never ran, backup `scratch/film/quick_batch1/backup/gravity2_v1/`; now the window is straight
+    behind him, he faces the room, `quick_gravity2_fix2.py`/`_fix3.py`). Check both finals.
+  - Waiting for the user: MORE TEA? `runs/20261204_a-1950s-household-robot-pours-tea-for-a-housewif` (reads well)
+    and the rewritten THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an` (approve gate).
+  - The user deleted the old GRAVITY, the old WHEEL and BIG FELLA (2026-12-05: doesn't keep what they don't want).
+- **Run tags** on the storyboard (done 2026-12-05, `src/shorts/tags.py`, `tags.json` per run): base tag = video
+  type, custom tags, filter bar. The storyboard server still runs the old code until the two renders finish; restart
+  it then.
 
 ## Waiting for the user
 
