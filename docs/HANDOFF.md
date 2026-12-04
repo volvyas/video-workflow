@@ -12,25 +12,14 @@ Updated 2026-12-04.
   then re-taken because the first render padded every beat to 5 s (fixed in bb38c2f; backups
   `scratch/film/quick_render1/`):
   - ROCK BEATS PAPER `runs/20261204_two-cavemen-play-rock-paper-scissors-for-a-roast` (`scratch/film/quick_cavemen.py`).
-    After `shorts retake --scene 1 --scene 2` (15:02, first real use): 17.2 s, take 1 clean (no burned-in
-    subtitle), take 2 has the gag: Grog leaps up and slams the stone onto Ugg's open hand, takes the meat, eats.
-    LTX says "Rock beats you!" instead of "Rock." and the counting grunts sound like "free, free". textcheck
-    flagged take 2's tries (68-154 frames) but the raw take has no text: rocky hillsides are false positives.
-    Backups `scratch/film/retake/<run>/`. The user: "looks good", but 3 waves are enough: take 1 re-cut from the
-    same render to its last three waves (`scratch/film/quick_cavemen_waves.py`, beats now planned 1 s each): 13.9 s.
-    Backup `scratch/film/quick_render1/cavemen_waves_before/`. The user: the loser (Grog, left) laughed after
-    "Paper wins!" (he must look grim, that's why he takes the rock) and he turned around to fetch the stone.
-    The quick prompt's "grunt, gasp and laugh" removed (f5e12c3); beat 3 says Grog scowls, beat 4 he picks the
-    stone up from by his knee facing Ugg. Re-taking both scenes (log `scratch/cavemen_retake2.log`).
-  - FASCINATING. `runs/20261204_a-1950s-scientist-pours-a-chemical-into-a-tall-g` (`scratch/film/quick_foam.py`):
-    the user: the foam shot out of the tube at 6-7 s, then was back inside in take 2; it must stay in until he looks
-    in. Three `shorts retake --scene 1` (Betty walked out twice; now "BETTY stands still ... eyes on the cylinder",
-    foam "fills only its lower half"). Retake 3 (15:15, 19.5 s): both stay, the foam stays inside, "Fascinating." at
-    4.9 s, at 6.5-8 s he bends over and peers into the tube, then take 2: the eruption. Backups
-    `scratch/film/retake/<run>/scene1_retake1..3`. The user: he bends over too much while the foam is
-    in the tube, and Betty starts laughing too early (only once the foam is on his face). Beats 2-3: he stays upright
-    and only leans his head in; Betty serious and curious. Retake 4 queued after the cavemen
-    (log `scratch/foam_retake4.log`).
+    Current final = the 13.9 s version the user liked (three waves, the stone gag), restored 16:30 from
+    `scratch/film/retake/<run>/scene{1,2}_retake2/`. The user still wants: the loser Grog grim, not laughing, after
+    "Paper wins!", and no turning around in take 2. Two more retakes made it worse ("super bad": no open palm
+    shown, hand on the boulder, the meat morphs into a bone, rough cuts; kept in
+    `scratch/film/quick_render1/cavemen_bad_1620/`). Lesson: re-rendering a whole take for a small acting note
+    loses what worked. Next: ask the user how to proceed, no blind retakes.
+  - FASCINATING. `runs/20261204_a-1950s-scientist-pours-a-chemical-into-a-tall-g`: retake 4 (16:22, 20 s) approved
+    by the user ("yes, this one I like"). Done.
 
 ## Waiting for the user
 
