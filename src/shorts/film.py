@@ -1544,6 +1544,64 @@ def recut_takes(ctx: Context, run: Run, only: set[int] | None = None) -> dict[in
     return out
 
 
+def refresh_take_lines(ctx: Context, run: Run, shots: list[int]) -> None:
+    """Before a take is made again: the lines LTX spoke in it were cut from the old take (speech_from_clip), and
+    their length set the shots' length; record them from the TTS again so the new take is planned from the line."""
+    from shorts.stages import align, voice
+
+    film = load(run)
+    spoken = {i for i in shots if film.shots[i].kind == "dialogue" and not silent(film.shots[i])}
+    if spoken:
+        voice.synthesize(ctx, run, only=spoken)
+        align.align(ctx, run)
+
+
+RETAKE_SEED_STEP = 104729  # a prime: retake seeds never meet the take tries' own steps (7919)
+
+
+def retake_scene(ctx: Context, run: Run, scene: int, backup_root: Path = Path("scratch/film/retake")) -> list[int]:
+    """Render scene `scene` (1-based, as the user counts) again with fresh seeds: its takes (legends, quick, movies)
+    or its shots. Backs up final.mp4, the scene's clips and audio first; lines LTX spoke are recorded again from
+    the TTS, so the shots get their planned length back instead of the old take's piece (a re-take of Rock Beats
+    Paper stayed 13 s long, 2026-12-04). Returns the 0-based shots. The fix done by hand four times before
+    (The January Truck, the quick films), now one call: `shorts retake <run> --scene N`."""
+    import shutil
+
+    from shorts.stages.visuals import scene_file
+
+    film = load(run)
+    groups = [g for g in (take_groups(film) if one_take(film) else scene_groups(film))
+              if film.shots[g[0]].scene == scene]
+    shots = [i for g in groups for i in g]
+    if not shots:
+        raise ValueError(f"{run.id} has no scene {scene}")
+    notes = run.stage("motion").notes
+    n = int(notes.setdefault("retakes", {}).get(str(scene), 0)) + 1
+    backup = backup_root / run.id / f"scene{scene}_retake{n}"
+    backup.mkdir(parents=True, exist_ok=True)
+    olds = [run.path / "final.mp4"] + [f for i in shots for f in (scene_file(run, "clips", i),
+                                                                  scene_file(run, "audio", i)) if f]
+    olds += [run.sub("clips", take_file(film, g)) for g in groups] if one_take(film) else []
+    for f in olds:
+        if f.exists():
+            shutil.copy(f, backup / f.name)
+    for f in olds[1:]:
+        if f.parent.name == "clips":
+            f.unlink(missing_ok=True)
+    refresh_take_lines(ctx, run, shots)
+    seed = run.manifest.seed
+    try:
+        run.manifest.seed = seed + RETAKE_SEED_STEP * n  # in memory: seeds no earlier try of this scene used
+        generate_motion(ctx, run, only=set(shots), strict=True)
+    finally:
+        run.manifest.seed = seed
+    notes = run.stage("motion").notes
+    notes.setdefault("retakes", {})[str(scene)] = n
+    run.save()
+    log.info("[%s] scene %d re-taken (%d), shots %s; backup %s", run.id, scene, n, [i + 1 for i in shots], backup)
+    return shots
+
+
 def take_file(film: FilmScript, shots: list[int]) -> str:
     """The raw take's name in clips/: one per scene (legends), one per take (movies: several takes a scene)."""
     if is_movie(film):

@@ -1134,3 +1134,36 @@ def test_prompt_rules_are_checked(tmp_path):
     empty.characters, empty.image_prompt = [], f"An empty street, nobody there, {f.cast[0].id.upper()} far away."
     found = " | ".join(film.prompt_problems(f))
     assert "'nobody'" in found and "needs their portrait" in found
+
+
+def test_retake_scene_backs_up_rerecords_lines_and_uses_fresh_seeds(tmp_path, monkeypatch):
+    ctx = make_ctx(tmp_path, motion_mock_speaks="true", film_voice_convert="false", **FILM)
+    run = film.create(ctx, "a blue streetcar that stops at midnight", "legend")
+    assert pipeline.execute(ctx, [run])[run.id] == "ok"
+    f = film.load(run)
+    group = next(g for g in film.scene_groups(f) if len(g) > 1)
+    scene = f.shots[group[0]].scene
+    seen = []
+    real = film.generate_motion
+
+    def spy(c, r, only=None, strict=False):
+        seen.append((r.manifest.seed, only, strict))
+        return real(c, r, only=only, strict=strict)
+
+    monkeypatch.setattr(film, "generate_motion", spy)
+    recorded = []
+    from shorts.stages import voice as voice_stage
+    real_voice = voice_stage.synthesize
+    monkeypatch.setattr(voice_stage, "synthesize", lambda c, r, only=None: recorded.append(only) or real_voice(c, r, only=only))
+    seed = run.manifest.seed
+    assert film.retake_scene(ctx, run, scene, backup_root=tmp_path / "bk") == group
+    assert seen == [(seed + film.RETAKE_SEED_STEP, set(group), True)] and run.manifest.seed == seed
+    spoken = {i for i in group if f.shots[i].kind == "dialogue"}
+    assert (recorded[0] == spoken) if spoken else None not in recorded[:1]  # the old take's lines first; later
+    # calls (only=None) just rebuild the timings after the new take
+    backup = tmp_path / "bk" / run.id / f"scene{scene}_retake1"
+    assert (backup / "final.mp4").exists() and (backup / film.take_file(f, group)).exists()
+    assert all(run.scene_file("clips", i, "mp4").exists() for i in group)
+    assert Run.open(run.path).stage("motion").notes["retakes"] == {str(scene): 1}
+    film.retake_scene(ctx, run, scene, backup_root=tmp_path / "bk")  # the next retake: other seeds again
+    assert seen[-1][0] == seed + 2 * film.RETAKE_SEED_STEP

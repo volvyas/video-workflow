@@ -498,6 +498,11 @@ The LTX workflow samples at cfg 1 (the distilled LoRA), where its negative promp
 nothing. `MOTION_FILM_NAG_SCALE` (0 = off; try 5-10, with `_NAG_ALPHA` 0.5, `_NAG_TAU` 1.5) inserts ComfyUI's
 `NAGuidance` before the guiders so the negative applies. Under test (faces turning to the camera, subtitles).
 
+**Re-taking a scene: `shorts retake runs/<run> --scene N`** (repeatable `--scene`). Renders the scene's take(s)
+again with seeds no earlier try used, after recording its LTX-spoken lines from the TTS again (the old take's line
+lengths would stretch the new take). Backs up final.mp4, the clips and the audio to `scratch/film/retake/<run>/`,
+then assembles if the run was approved. The storyboard's Regenerate also re-records the lines now.
+
 **Quick action format (`-f quick`, 2026-12-04).** A 15-20 s action gag: two characters doing something together,
 a setup and a payoff (cavemen playing rock-paper-scissors for the meat; blue foam bursting into a scientist's face).
 No narrator, no title card, no promo; at most 12 words (short exclamations), most shots silent beats with their

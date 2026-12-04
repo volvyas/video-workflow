@@ -98,6 +98,7 @@ def regenerate_clip(ctx: Context, run: Run, i: int) -> list[int]:
 
     if not film.is_film(run):
         raise ValueError("clips can be regenerated only for films")
+    film.refresh_take_lines(ctx, run, take_shots(run, i))  # the old take's line lengths would stretch the new one
     seed = run.manifest.seed
     run.manifest.seed = seed + random.randint(1, 999_999)  # in memory only: this generation's seed
     try:

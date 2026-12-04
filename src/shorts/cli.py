@@ -252,6 +252,25 @@ def redo(
 
 
 @app.command()
+def retake(
+    run: Path,
+    scene: Annotated[list[int], typer.Option("--scene", help="Film scene number (as on the storyboard), repeatable")],
+    assemble: Annotated[bool, typer.Option(help="Assemble afterwards (only if the run was approved)")] = True,
+):
+    """Films: render a scene's take again with fresh seeds (lines re-recorded, backup in scratch/film/retake/)."""
+    from shorts import film, pipeline
+
+    (r,) = _runs([run])
+    for s in scene:
+        shots = film.retake_scene(ctx(), r, s)
+        typer.echo(f"scene {s}: shots {[i + 1 for i in shots]} re-taken")
+    if assemble and r.stage("approve").status == "done":
+        _report(pipeline.execute(ctx(), [r], pipeline.BUILD_STAGES, force={"assemble"}), [r])
+    else:
+        typer.echo("not assembled: approve the run on the storyboard (or pass --assemble after approving)")
+
+
+@app.command()
 def accept(runs: list[Path]):
     """Accept the current script.json of run(s) after a failed/low-score review, so `resume` continues."""
     from shorts.stages.review import accept as accept_review

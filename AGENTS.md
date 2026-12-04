@@ -159,6 +159,7 @@ uv run shorts film "<premise>" -f trailer -l technicolor --promo "The X... Check
 uv run shorts storyboard                           # review page on :8765
 uv run shorts resume runs/<run> [--force assemble] # run path FIRST, then --force
 uv run shorts approve <run-id>
+uv run shorts retake runs/<run> --scene N         # films: a scene's take again, fresh seeds, lines re-recorded
 uv run shorts comfy pull-ltx                       # refresh the LTX workflow from ComfyUI
 ```
 

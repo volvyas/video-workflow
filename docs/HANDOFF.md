@@ -13,13 +13,10 @@ Updated 2026-12-04.
   `scratch/film/quick_render1/`):
   - ROCK BEATS PAPER `runs/20261204_two-cavemen-play-rock-paper-scissors-for-a-roast` (`scratch/film/quick_cavemen.py`).
     Re-take: take 1 had "Paper wins!" burned in as a subtitle in all tries; take 2 flagged too. Some text flags may be
-    false (a hillside of small stones). Next: `scratch/film/quick_cavemen_take1.py` (line re-recorded at its TTS
-    length, fresh seeds), check every take by eye.
+    false (a hillside of small stones). Next: `uv run shorts retake <run> --scene 1`, check every take by eye.
   - FASCINATING. `runs/20261204_a-1950s-scientist-pours-a-chemical-into-a-tall-g` (`scratch/film/quick_foam.py`): the
     foam now swells in every direction (the user: "looks better"). First render: the two walked out of the frame in
     take 1 (the padding). Check the re-take.
-  - Known gap: a re-take keeps the old take's line audio (speech_from_clip), so the slot stays long; re-record the
-    line first (`voice.synthesize(only=...)`). To be fixed in the planned `shorts retake` command.
 
 ## Waiting for the user
 
@@ -36,8 +33,8 @@ Updated 2026-12-04.
 2. Done: `film.prompt_problems()` (in `problems()`) checks light beams, naming text, "nobody" in an empty shot, a
    person named without a portrait, "camera" in a gaze. Over the old films it found Row 13's projector beams, the
    Mothman movie's CLAIRE and DAVE without portraits, and The January Truck's "neither of them looks at the camera".
-3. `shorts retake <run> --scene N`: re-record the scene's lines, fresh seeds, render, check, assemble (the scratch
-   fix needed four times: January Truck fixes, quick re-time, cavemen take 1).
+3. Done: `shorts retake <run> --scene N` (film.retake_scene): backup, lines re-recorded, fresh seeds, assemble if
+   approved. The storyboard's Regenerate re-records the lines too (`film.refresh_take_lines`).
 4. Split `src/shorts/film.py` (~1900 lines) into a package (prompts, takes, audio/effects, cast, checks) that keeps
    the same `film.<name>` API. Only when no render is running.
 
