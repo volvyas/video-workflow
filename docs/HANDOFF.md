@@ -12,11 +12,13 @@ Updated 2026-12-04.
   then re-taken because the first render padded every beat to 5 s (fixed in bb38c2f; backups
   `scratch/film/quick_render1/`):
   - ROCK BEATS PAPER `runs/20261204_two-cavemen-play-rock-paper-scissors-for-a-roast` (`scratch/film/quick_cavemen.py`).
-    Re-take: take 1 had "Paper wins!" burned in as a subtitle in all tries; take 2 flagged too. Some text flags may be
-    false (a hillside of small stones). Next: `uv run shorts retake <run> --scene 1`, check every take by eye.
-  - FASCINATING. `runs/20261204_a-1950s-scientist-pours-a-chemical-into-a-tall-g` (`scratch/film/quick_foam.py`): the
-    foam now swells in every direction (the user: "looks better"). First render: the two walked out of the frame in
-    take 1 (the padding). Check the re-take.
+    Re-take 1 (20.8 s): take 1 had "Paper wins!" burned in and ~6 s of "Ruh! Ruh!" fist shaking; in take 2 the
+    stone was gone (Grog grabbed the meat, said "Rock beats you!"). Running 15:00: `shorts retake --scene 1 --scene 2`
+    (log `scratch/cavemen_retake.log`). If the stone is skipped again: a keyframe/action where the stone is
+    already on Ugg's hand, or a stronger action.
+  - FASCINATING. `runs/20261204_a-1950s-scientist-pours-a-chemical-into-a-tall-g` (`scratch/film/quick_foam.py`):
+    re-take 1 works (22 s): he pours, the foam rises, "Fascinating.", it bursts into a huge cloud, he stands blue,
+    Betty's line. Waiting for the user's verdict.
 
 ## Waiting for the user
 
