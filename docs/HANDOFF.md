@@ -16,7 +16,7 @@ Updated 2026-12-04.
   - THE FIRST WHEEL `runs/20261204_ugg-proudly-shows-grog-his-invention-a-square-st` (Grog, Ugg, square wheel)
   - BIG FELLA `runs/20261204_a-desert-sheriff-measures-a-huge-track-in-the-sa` (sheriff, giant ant; B&W thriller)
   - MORE TEA? `runs/20261204_a-1950s-household-robot-pours-tea-for-a-housewif` (robot, housewife)
-  Grog/Ugg and Halvorsen/Betty reuse the same look text, so portraits are new but similar.
+  Grog/Ugg and Halvorsen/Betty: portraits and voice samples copied from the first two quick films (same faces).
 
 ## Waiting for the user
 
