@@ -1185,3 +1185,20 @@ def test_take_prompt_does_not_count_a_monster_among_the_people():
         "music": {"tags": "fear", "bpm": 70, "key": "C minor"}})
     p = film.take_prompt(f, [0, 1])
     assert "shows only this one person and the creature." in p and "two people" not in p
+
+
+def test_take_prompt_lets_a_beat_send_someone_out_of_the_frame():
+    cast = [{"id": "grog", "name": "G", "look": "a big caveman", "voice": "man_deep", "voice_effect": "none"},
+            {"id": "ugg", "name": "U", "look": "a small caveman", "voice": "man_young", "voice_effect": "none"}]
+
+    def make(action):
+        return FilmScript.model_validate({
+            "title": "t", "description": "d", "tags": [], "format": "quick", "look": "technicolor",
+            "film_title": "", "tagline": "", "cast": cast, "scenes": [{"scene": 1, "setting": "a clearing"}],
+            "shots": [{"scene": 1, "speaker": "ugg", "line": "Wait!", "characters": ["grog", "ugg"],
+                       "kind": "dialogue", "image_prompt": "GROG and UGG", "action": action, "sound": "wind",
+                       "camera": "zoom_in", "accent": ""}],
+            "music": {"tags": "comic", "bpm": 96, "key": "F major"}})
+    out = film.take_prompt(make("UGG turns and runs out of the frame to the right"), [0])
+    assert "unless a beat below sends one out" in out and "stay in the frame until the end" not in out
+    assert "stay in the frame until the end" in film.take_prompt(make("UGG grins"), [0])

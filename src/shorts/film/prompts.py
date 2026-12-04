@@ -352,6 +352,9 @@ def _beat(film: FilmScript, i: int) -> str:
     return f"{said} Then {action[0].lower() + action[1:]}" if action else said
 
 
+_LEAVES = re.compile(r"\bout of (the )?frame\b|\bleaves the frame\b|\bexits? the frame\b", re.I)
+
+
 def take_prompt(film: FilmScript, shots: list[int], plan: list[float] | None = None) -> str:
     """A scene as ONE continuous LTX take: the start image, the setting, then the shots' beats in order. Timed
     beats kept two characters in sync in the long-take test (Walter speaks, then the mannequins turn behind him,
@@ -370,7 +373,12 @@ def take_prompt(film: FilmScript, shots: list[int], plan: list[float] | None = N
     n = len(who) - len(beasts)
     count = {0: "", 1: "this one person", 2: "these two people", 3: "these three people"}.get(n, f"these {n} people")
     count = " and ".join(x for x in (count, *dict.fromkeys(beasts)) if x)
-    people = (" the people in the picture stay in the frame until the end, each one keeps doing something "
+    # a beat that sends someone out ("runs out of the frame") must not fight "stay in the frame": Ugg's exit in
+    # the reworked First Wheel gag (2026-12-04)
+    leaves = any(_LEAVES.search(film.shots[i].action or "") for i in shots)
+    stay = ("the people stay in the frame unless a beat below sends one out" if leaves else
+            "the people in the picture stay in the frame until the end")
+    people = (f" {stay}, each one keeps doing something "
               f"(breathing, looking around, small gestures) when their part is done. The whole shot shows only "
               f"{count}." if who else
               " the place stays as empty as in the first frame, only the things named below move.")
