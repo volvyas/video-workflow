@@ -57,8 +57,13 @@ source of truth for shots, cast, lines), `script.json` (per-scene view used by t
   size, label it with `drawtext`, pad short ones with `tpad=stop_mode=clone`, `hstack` them, keep one sound track, and
   give the user that single file plus the separate versions. Example: `scratch/film/longtake/compare_ABC.mp4`.
 - **Update `docs/HANDOFF.md` as you go, not only at the end of a session**: after every new run, render, user
-  verdict or decision, add a line (run path, what was done, what's waiting) and commit it (docs-only commits need no
-  tests). Sessions that ended early or ran from Telegram left five films out of it (2026-11-27..12-01).
+  verdict or decision, update it (run path, what was done, what's waiting) and commit it (docs-only commits need no
+  tests). Sessions that ended early or ran from Telegram left five films out of it (2026-11-27..12-01). HANDOFF holds
+  the **current state only**: when something is finished, move its lines to the diary in `docs/history/` (the user's
+  reviewer, 2026-12-04: the diary had buried what's open).
+- **A scratch fix becomes code on its third use.** One-off fixes live in `scratch/film/<film>_fixN.py`. When the same
+  kind of fix is needed a third time, turn it into a command or function with tests (e.g. re-taking a scene with
+  fresh seeds -> `shorts retake`), and point the old scripts' users to it.
 - **Script LLM check, twice a month** (the user, 2026-12-03): around the 1st and the 15th (or whenever the last check in
   `docs/LLM_CHECKS.md` is more than ~2 weeks old), research newer local LLMs that could write better film scripts
   than the current one (`.env` LLM settings, today Qwen3.8-27B on llama-swap). Limits: runs on the AI box (RTX 5070 Ti
