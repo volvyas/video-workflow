@@ -171,8 +171,11 @@ counts from 1.
 
 ## Where things are
 
-- `src/shorts/film.py`: everything film: prompts (`shot_prompt`, `motion_prompt`, `talk_prompt`), script checks
-  (`problems`, `_clean`), cast, motion with retries, stings, grade.
+- `src/shorts/film/`: everything film, one package re-exported as `film.<name>`: `core` (formats, looks, loading,
+  take groups), `checks` (`problems`, `prompt_problems`, `_clean`), `script` (creating a film, LLM script, movie
+  outlines), `cast` (portraits, props, voices), `prompts` (`shot_prompt`, `motion_prompt`, `talk_prompt`,
+  `take_prompt`), `takes` (LTX rendering, cuts, retries, `retake_scene`, `speech_from_clip`, deblink), `effects`
+  (stings, shot sounds, grade). To monkeypatch a function, patch it in its submodule (`film.takes.generate_motion`).
 - `src/shorts/prompts/film_system.txt`: the script LLM's instructions (formats, trailer rules, marks, two-shot).
 - `src/shorts/storyboard*.py`, `storyboard.html`: review page and API (scenes, cast panel, music, approve).
 - `src/shorts/media/`: `assemble.py` (mix + render), `captions.py` (title/promo cards), `speech.py` (delivery marks),

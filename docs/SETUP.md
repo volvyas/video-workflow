@@ -513,7 +513,7 @@ First one, hand-written: `scratch/film/quick_cavemen.py`.
 **Legend format (`-f legend`): one continuous take per scene.** "Urban Legends" shorts that tell a legend (not
 trailers): the opening title is `film_title` "URBAN LEGENDS: THE BLUE STREETCAR" (the part before the colon goes on
 the arch, the name straight under it), there is no promo shot and no closing tagline. Each scene is ONE LTX
-generation of up to 20 s (`TAKE_SECONDS` in `film.py`) started from the scene's first keyframe; its shots are the
+generation of up to 20 s (`TAKE_SECONDS` in `film/core.py`) started from the scene's first keyframe; its shots are the
 beats of that take. The prompt (`take_prompt`) gives the beats times ("From 0 to 6 seconds, nobody speaks: ...",
 "At 6 seconds: the woman says ..."), so characters don't speak over the narrator's part. Whisper finds each
 character line in the take and the take is cut into the shots around them (`take_cuts`); a shot cut from a take

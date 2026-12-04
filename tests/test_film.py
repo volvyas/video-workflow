@@ -1150,7 +1150,7 @@ def test_retake_scene_backs_up_rerecords_lines_and_uses_fresh_seeds(tmp_path, mo
         seen.append((r.manifest.seed, only, strict))
         return real(c, r, only=only, strict=strict)
 
-    monkeypatch.setattr(film, "generate_motion", spy)
+    monkeypatch.setattr(film.takes, "generate_motion", spy)  # retake_scene calls it inside its submodule
     recorded = []
     from shorts.stages import voice as voice_stage
     real_voice = voice_stage.synthesize

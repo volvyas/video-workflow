@@ -8,7 +8,7 @@ Updated 2026-12-04.
 
 ## In progress
 
-- Nothing rendering. Next: the `film.py` split (Planned 4).
+- Nothing rendering. The AI box is off (2026-12-04 evening).
 
 ## Waiting for the user
 
@@ -27,8 +27,8 @@ Updated 2026-12-04.
    Mothman movie's CLAIRE and DAVE without portraits, and The January Truck's "neither of them looks at the camera".
 3. Done: `shorts retake <run> --scene N` (film.retake_scene): backup, lines re-recorded, fresh seeds, assemble if
    approved. The storyboard's Regenerate re-records the lines too (`film.refresh_take_lines`).
-4. Split `src/shorts/film.py` (~1900 lines) into a package (prompts, takes, audio/effects, cast, checks) that keeps
-   the same `film.<name>` API. Only when no render is running.
+4. Done: `src/shorts/film.py` split into the package `src/shorts/film/` (core, checks, script, cast, prompts,
+   takes, effects); `film.<name>` works as before. Patch functions in their submodule.
 
 ## Defaults changed recently (see SETUP)
 
