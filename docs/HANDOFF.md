@@ -8,7 +8,15 @@ Updated 2026-12-04.
 
 ## In progress
 
-- Nothing rendering. The AI box is off (2026-12-04 evening).
+- **Five quick gags scripted** (hand-written while the AI box was off, `scratch/film/quick_batch1.py`; one
+  continuous take each, 12-13 s, script stage done). Next when the box is on: `uv run shorts resume runs/<run>` for
+  each (cast, keyframes), check the keyframes, stop at the approve gate for the user:
+  - TAKE ME TO YOUR LEADER `runs/20261204_a-small-alien-steps-out-of-its-landed-saucer-on` (alien, farmer, cow)
+  - GRAVITY STILL WORKS `runs/20261204_dr-halvorsen-switches-on-his-antigravity-machine` (Halvorsen, Betty, apple)
+  - THE FIRST WHEEL `runs/20261204_ugg-proudly-shows-grog-his-invention-a-square-st` (Grog, Ugg, square wheel)
+  - BIG FELLA `runs/20261204_a-desert-sheriff-measures-a-huge-track-in-the-sa` (sheriff, giant ant; B&W thriller)
+  - MORE TEA? `runs/20261204_a-1950s-household-robot-pours-tea-for-a-housewif` (robot, housewife)
+  Grog/Ugg and Halvorsen/Betty reuse the same look text, so portraits are new but similar.
 
 ## Waiting for the user
 
