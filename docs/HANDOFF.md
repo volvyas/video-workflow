@@ -20,8 +20,9 @@ Updated 2026-12-05.
     is bad (wheels go round-ish, the cart flips over, LTX fixes it at the end). The user asked if the shot is
     needed. Proposed: keep it, but Grog pushes with all his strength and the square-wheeled cart doesn't move,
     only rocks, then "Not easy!"; the CART becomes a prop (side view, flat square stone slab wheels). Ask first.
-  - TAKE ME TO YOUR LEADER `runs/20261204_a-small-alien-steps-out-of-its-landed-saucer-on` and MORE TEA?
-    `runs/20261204_a-1950s-household-robot-pours-tea-for-a-housewif`: rendered, no verdict from the user yet.
+  - Accepted by the user (2026-12-05), finished as they are: TAKE ME TO YOUR LEADER
+    `runs/20261204_a-small-alien-steps-out-of-its-landed-saucer-on` ("acceptable by my taste") and MORE TEA?
+    `runs/20261204_a-1950s-household-robot-pours-tea-for-a-housewif` ("silly", but no better idea for now).
   - The user deleted the old GRAVITY, the old WHEEL and BIG FELLA (2026-12-05: doesn't keep what they don't want).
 - Done 2026-12-05, live on the storyboard (server restarted): **run tags** (`src/shorts/tags.py`, `tags.json`:
   base tag = video type, custom tags, filter bar) and **render progress** (`src/shorts/progress.py`: percent and
