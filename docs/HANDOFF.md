@@ -327,7 +327,7 @@ New `-f quick` (the user's idea: quick actions, no narrator, maybe no dialogue).
 `runs/20261204_two-cavemen-play-rock-paper-scissors-for-a-roast` (`scratch/film/quick_cavemen.py`): take 1 they
 shake fists, Grog rock, Ugg paper, "Paper wins!"; take 2 Grog sets a real stone on Ugg's flat hand, "Rock.", takes
 the meat. 16 s, 3 words. Script stage only (AI box off). Next with the box on: `uv run shorts resume <run>`
-(stops at approve), contact-sheet the keyframes. Second idea waiting: the scientist and the blue foam.Second quick film, hand-written: **FASCINATING.** `runs/20261204_a-1950s-scientist-pours-a-chemical-into-a-tall-g…`
+(stops at approve), contact-sheet the keyframes. Second idea waiting: the scientist and the blue foam.Second quick film, hand-written: **FASCINATING.** `runs/20261204_a-1950s-scientist-pours-a-chemical-into-a-tall-g`
 (`scratch/film/quick_foam.py`): he pours, matte blue foam rises, "Fascinating."; take 2 the foam bursts into his
 face, Betty holding back a laugh: "Fascinating?". 15 s, 2 words. Script stage only.
 
