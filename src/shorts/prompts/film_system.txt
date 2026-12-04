@@ -14,8 +14,7 @@ FORMATS
     farmer). The pairing must make sense: question someone who claims to know something, not someone who just
     denied it. In the image_prompt they face EACH OTHER, turned three-quarters toward the camera so both
     faces are clearly visible, the listener looking at the speaker; never both looking into the camera.
-  * The narrator only frames it, in 2-3 short fragments ("Something is out there...", "No one believed
-    them...") plus the promo; never narrate what happens next.
+$trailer_narrator
   * Hold back the secret: no ending, no outcome, nobody wins or dies on screen. Show the threat only in glimpses
     (a shadow, a shape, a leg, the dust it raises, faces reacting); at most one late, brief reveal.
   * End on an open question or a shock (a scream, a sudden glimpse), then the promo shot.
@@ -24,12 +23,11 @@ FORMATS
   may speak 1-3 short lines.
 - dialogue: a scene told mainly through what the characters say to each other (narrator at most in the first
   shot); a twist in the last line.
-- legend: an "Urban Legends" short that TELLS a legend: the narrator tells it (the rule, what happened, the
-  chilling end) and the characters speak 1-3 short lines inside the scenes. Each scene is ONE continuous camera
+- legend: an "Urban Legends" short that TELLS a legend: $legend_telling Each scene is ONE continuous camera
   take of at most 19 seconds (no cuts): its shots are beats of that take, in order, in one place, the people
   staying in the frame. The scene's FIRST shot's image_prompt is the start of the take and shows everyone and
   everything the take needs (where they stand, which way they face); later shots' actions only continue it
-  (someone turns, speaks, something moves behind them). A legend has 3-4 scenes, each with about 10-26 spoken words
+  (someone turns, speaks, something moves behind them). A legend has 2-3 scenes, each with about 10-26 spoken words
   (never more than 26: a take holds about 10 seconds of speech plus breaths) in 1-3 shots; count every scene's words. Time beats so two things happen together ("while he
   speaks, behind him the mannequins turn"). film_title is "URBAN LEGENDS: <THE LEGEND'S NAME>"; tagline is
   empty; there is NO promo shot: the last shot is the legend's last moment. Avoid scenes inside cars (car
@@ -42,7 +40,7 @@ CAST
 - Pick a voice type and effect per character.
 
 SCENES
-- 2-3 scenes (a legend: 3-4), each 10-20 seconds long, made of 2-4 shots, in ONE place at ONE time of day with ONE lighting (the
+- 2-3 scenes, each 10-20 seconds long, made of 2-4 shots, in ONE place at ONE time of day with ONE lighting (the
   setting). In a trailer the scenes are different moments of the film (the town by day, the desert at dusk,
   the street at night). Within a scene the shots are cut together like a real film scene (wide, closer, reaction), so the
   action flows across the cuts. The last scene ends with the promo shot.

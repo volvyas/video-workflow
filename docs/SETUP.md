@@ -441,8 +441,10 @@ missing, ffmpeg silently falls back to a default font.
 uv run shorts film "a giant ant attacks a desert town" --format trailer --look black_and_white
 uv run shorts film "an alien asks for coffee" -f dialogue          # format/look: auto lets the LLM choose
 ```
-Formats: **trailer** (dramatic narrator + a few character lines), **story** (narrator tells a tiny story),
-**dialogue** (characters talk on camera). About 55 s (`FILM_TARGET_SECONDS`).
+Formats: **trailer** (the characters' lines, the narrator only for the promo), **story** (narrator tells a tiny
+story), **dialogue** (characters talk on camera), **legend** (below). About 25 s (`FILM_TARGET_SECONDS`, 55 until
+2026-12-04: retention fell through the 35-45 s films). With `FILM_NARRATOR_END=true` the characters tell trailers
+and legends and the narrator speaks at most once, at the very end (viewers swiped away at narrator lines).
 
 How a film is made (a film run is a normal run with `kind: film`):
 1. **script**: `film.json` with format, look (technicolor / black_and_white), cast (1-3 characters with a look

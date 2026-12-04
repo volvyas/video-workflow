@@ -220,9 +220,9 @@ SPOKEN = {"trailer": 0.5, "story": 0.65, "dialogue": 0.75, "legend": 0.6}
 # legends: words per scene instead of a total. A total of 72-98 words plus the 19 s limit per take was too hard to
 # balance: Qwen3.8-27B, Gemma 4 31B and Gemma 4 26B all failed it in 3 tries (2026-12-03). 26 words + breaths fill a
 # take; the finished legends had 54-67 words in 3-4 scenes
-LEGEND_SCENES = (3, 4)
+LEGEND_SCENES = (2, 3)  # 3-4 until 2026-12-04; 20-25 s films have room for 2-3
 LEGEND_SCENE_WORDS = (10, 26)  # asked for; only the top is enforced: a short beat ("Tommy? Tommy!") is fine
-LEGEND_WORDS = (40, 90)  # the whole legend
+LEGEND_WORDS = (25, 65)  # the whole legend (40-90 for the 35-45 s legends before 2026-12-04)
 
 
 def words_text(fmt: str, seconds: int) -> str:
@@ -253,7 +253,8 @@ def _line_words(text: str) -> str:
     return " ".join(re.findall(r"[a-z']+", plain(text).lower().replace("\u2019", "'")))
 
 
-def problems(film: FilmScript, seconds: float, whole: bool = True, cold_open: bool = False) -> list[str]:
+def problems(film: FilmScript, seconds: float, whole: bool = True, cold_open: bool = False,
+             narrator_end: bool = False) -> list[str]:
     """What's wrong with a film script (empty = fine). `whole=False`: only the shots' own rules (a movie scene
     written on its own). `cold_open`: a short film must open on a character saying a line (FILM_COLD_OPEN)."""
     out = []
@@ -333,6 +334,17 @@ def problems(film: FilmScript, seconds: float, whole: bool = True, cold_open: bo
             out.append("each scene's shots must be together, in one run (a scene is one continuous take)")
     elif film.shots and not is_promo(film.shots[-1]):
         out.append("the last shot must be the narrator's promo line, e.g. 'This winter... at a theater near you.'")
+    if narrator_end and film.format in ("trailer", "legend"):  # the narrator only at the very end
+        told = [i for i, s in enumerate(film.shots) if s.speaker == "narrator" and not is_promo(s) and not silent(s)]
+        last_scene = film.shots[-1].scene if film.shots else 0
+        early = [i for i in told if (film.format == "legend" and film.shots[i].scene != last_scene)
+                 or (film.format == "trailer" and i < len(film.shots) - 2)]
+        if len(told) > 1 or early:
+            where = "in the last scene" if film.format == "legend" else "right before the promo"
+            out.append(f"the narrator speaks in shots {[i + 1 for i in told]}; it may speak at most once, {where}: "
+                       "give those moments to the characters")
+        if film.format == "legend" and whole and spoken < 3:
+            out.append(f"only {spoken} line(s) are spoken by characters; the characters tell a legend: at least 3")
     if film.format == "trailer":  # the characters carry a trailer; the narrator only frames it
         told = [s for s in film.shots if s.speaker == "narrator" and not is_promo(s)]
         if len(told) > 3:
@@ -445,15 +457,38 @@ COLD_OPEN = """- COLD OPEN: shot 1 is a 'dialogue' shot, a medium close-up of a 
   wonder what is going on. No narrator and no wide establishing shot first: they come after it."""
 
 
+# FILM_NARRATOR_END: YouTube retention graphs (2026-12-04) dropped at every narrator line (Mothman trailer 85 -> 55 %
+# at "Something was watching them...", Row 13 at both its narrator lines) and held through characters' lines; so
+# the characters tell it and the narrator speaks only at the very end
+NARRATOR_RULES = {
+    True: ("  * NO narrator before the end: the characters carry the whole trailer. The narrator speaks only in the\n"
+           "    last shots: at most one short teaser fragment right before the promo, then the promo.",
+           "the CHARACTERS tell it: one of them says the legend's rule on camera (a\n"
+           "  warning, a mother's order, a scared friend's whisper), the others react and speak. The narrator speaks at\n"
+           "  most once, in the last scene (the chilling end), or not at all; the title is shown as on-screen text,\n"
+           "  nobody reads it."),
+    False: ("  * The narrator only frames it, in 2-3 short fragments (\"Something is out there...\", \"No one believed\n"
+            "    them...\") plus the promo; never narrate what happens next.",
+            "the narrator tells it (the rule, what happened, the chilling end) and the\n"
+            "  characters speak 1-3 short lines inside the scenes."),
+}
+
+
+def narrator_rules(end: bool) -> dict[str, str]:
+    trailer, legend = NARRATOR_RULES[end]
+    return {"trailer_narrator": trailer, "legend_telling": legend}
+
+
 def write_script(ctx: Context, run: Run) -> FilmScript:
     req = request(run)
     if req["format"] == "movie":
         return write_movie(ctx, run, req)
     seconds = ctx.app.film_target_seconds
-    shots = max(6, round(seconds / SHOT_SECONDS))
+    shots = max(4, round(seconds / SHOT_SECONDS))  # 25 s films: 3-5 shots (min was 6 for 55 s)
     words = words_text(req["format"], seconds)
     system = render("film_system", ctx.app.prompts_dir, seconds=seconds, words=words, shots=f"{shots - 1}-{shots + 1}",
-                    cold_open=COLD_OPEN if ctx.app.film_cold_open else "")
+                    cold_open=COLD_OPEN if ctx.app.film_cold_open else "",
+                    **narrator_rules(ctx.app.film_narrator_end))
     base = render("film_user", ctx.app.prompts_dir, premise=req["premise"], format=req["format"], look=req["look"],
                   history="")
     llm = ctx.llm("script")
@@ -465,7 +500,7 @@ def write_script(ctx: Context, run: Run) -> FilmScript:
             film.format = req["format"]
         if req["look"] != "auto":
             film.look = req["look"]
-        issues = problems(film, seconds, cold_open=ctx.app.film_cold_open)
+        issues = problems(film, seconds, cold_open=ctx.app.film_cold_open, narrator_end=ctx.app.film_narrator_end)
         if len(issues) < best_n:
             best, best_n = film, len(issues)
         if not issues:
@@ -487,7 +522,8 @@ def write_script(ctx: Context, run: Run) -> FilmScript:
     run.write_json("script.json", to_script(best))
     run.stage("script").notes.update({"format": best.format, "look": best.look, "shots": len(best.shots),
                                       "cast": [c.id for c in best.cast],
-                                      "problems": problems(best, seconds, cold_open=ctx.app.film_cold_open)})
+                                      "problems": problems(best, seconds, cold_open=ctx.app.film_cold_open,
+                                                           narrator_end=ctx.app.film_narrator_end)})
     return best
 
 

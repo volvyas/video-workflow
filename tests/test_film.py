@@ -1086,3 +1086,16 @@ def test_nag_goes_between_model_and_guiders():
     nags = [k for k, n in wf.items() if n["class_type"] == "NAGuidance"]
     assert len(nags) == len(models) and {tuple(wf[k]["inputs"]["model"]) for k in nags} == models
     assert all(n["inputs"]["model"][0] in nags for n in wf.values() if n.get("class_type") == "CFGGuider")
+
+
+def test_narrator_speaks_only_at_the_end(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
+    f.format = "legend"
+    first = f.shots[0]
+    first.speaker, first.kind, first.line = "narrator", "action", "They say the truck comes back."
+    flagged = [p for p in film.problems(f, 25, narrator_end=True) if "the narrator speaks in shots" in p]
+    assert flagged and "in the last scene" in flagged[0]
+    assert not [p for p in film.problems(f, 25) if "the narrator speaks in shots" in p]  # off: as before
+    rules = film.narrator_rules(True)
+    assert "NO narrator before the end" in rules["trailer_narrator"] and "CHARACTERS tell it" in rules["legend_telling"]

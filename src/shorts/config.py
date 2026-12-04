@@ -52,7 +52,11 @@ class AppSettings(BaseModel):
     negative_prompt: str = "text, watermark, logo, blurry, lowres, deformed, extra fingers"
 
     # --- films (shorts film) ----------------------------------------------------
-    film_target_seconds: int = 55
+    # 25 s (was 55): retention fell through every 35-45 s film; short is easier to watch to the end (2026-12-04)
+    film_target_seconds: int = 25
+    # the characters tell trailers and legends, the narrator speaks only at the very end: viewers swiped away at every
+    # narrator line in the retention graphs (2026-12-04). False = the narrator frames it as before
+    film_narrator_end: bool = True
     film_image_provider: str = "klein"  # shots built from the cast portraits (reference images)
     film_motion_provider: str = "film_ltx"  # LTX with sound / lip sync; quiet shots use MOTION_SECONDARY
     film_portrait_width: int = 832
