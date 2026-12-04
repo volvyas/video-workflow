@@ -160,9 +160,12 @@ def synthesize(ctx: Context, run: Run, only: set[int] | None = None) -> list[Sce
     tts = ctx.tts()
     is_film = film.is_film(run)
     gap = ctx.app.scene_gap_ms / 1000
-    min_slot = ctx.app.film_min_shot_seconds if is_film else 0.0
     files, gaps, timings, t = [], [], [], 0.0
-    shots = film.load(run).shots if is_film and (run.path / "film.json").exists() else []
+    fl = film.load(run) if is_film and (run.path / "film.json").exists() else None
+    shots = fl.shots if fl else []
+    # quick gags keep their planned beats: the 5 s minimum stretched Rock Beats Paper's 3 s beats into 16 s takes,
+    # and LTX filled the time by walking the scientist out of the frame (2026-12-04)
+    min_slot = ctx.app.film_min_shot_seconds if is_film and not (fl and fl.format == "quick") else 0.0
     for i, scene in enumerate(script.scenes):
         out = run.scene_file("audio", i, "wav")
         if i < len(shots) and film.silent(shots[i]):  # a silent beat (movies): silence as long as the shot, or as
