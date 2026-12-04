@@ -8,9 +8,12 @@ Updated 2026-12-04.
 
 ## In progress
 
-- **Five quick gags scripted** (hand-written while the AI box was off, `scratch/film/quick_batch1.py`; one
-  continuous take each, 12-13 s, script stage done). Next when the box is on: `uv run shorts resume runs/<run>` for
-  each (cast, keyframes), check the keyframes, stop at the approve gate for the user:
+- **Five quick gags at the approve gate** (hand-written, `scratch/film/quick_batch1.py`; one continuous take
+  each, 12-13 s). Cast, voices, music and keyframes done 2026-12-04 evening; keyframes checked
+  (`scratch/film/quick_batch1/sheet_*.jpg`). Fixed: GRAVITY's lab had a modern screen and appliance on the bench,
+  MORE TEA?'s first keyframe had a second woman instead of the robot (then two cups, trouser legs); new prompts in
+  `scratch/film/quick_batch1_fix1.py`/`_fix2.py`, old images kept as candidates, backups in
+  `scratch/film/quick_batch1/backup/`. Waiting for the user to review and approve on the storyboard:
   - TAKE ME TO YOUR LEADER `runs/20261204_a-small-alien-steps-out-of-its-landed-saucer-on` (alien, farmer, cow)
   - GRAVITY STILL WORKS `runs/20261204_dr-halvorsen-switches-on-his-antigravity-machine` (Halvorsen, Betty, apple)
   - THE FIRST WHEEL `runs/20261204_ugg-proudly-shows-grog-his-invention-a-square-st` (Grog, Ugg, square wheel)
