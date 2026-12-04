@@ -56,5 +56,6 @@ Updated 2026-12-04.
 - `NEXT-IDEAS.md`: film ideas.
 - Quick films: the cut between the two takes feels rough (the user, 2026-12-04, Rock Beats Paper). Try one
   continuous take for quick gags, or a matching framing for take 2's keyframe.
+- `textcheck` missed burned-in LTX text: GRAVITY STILL WORKS final at ~5.5 s shows "Gryealy wonk." (LTX writing Betty's line) in a sans font under the real subtitle. Find why `text_frames` passed it.
 - Gaze check (MediaPipe head pose during a line, retake when frontal), offered, not started.
 - `workflows/film_action_ltx23_hq.json` is untracked (an old experiment). Ask before deleting.
