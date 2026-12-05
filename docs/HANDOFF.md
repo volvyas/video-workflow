@@ -14,15 +14,12 @@ Updated 2026-12-05.
     window (it turns people to face where they go). Only known way: a Blender blockout driving LTX with depth (see
     memory blender-to-ltx-pipeline), too much work for a gag. Run `runs/20261204_a-scientist-walks-backwards-measuring-with-a-tap`
     and backups `scratch/film/quick_batch1/backup/gravity2_v*/` can be deleted when the user says so.
-  - THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an`: take 2 with the CART prop
-    (`cast/cart.png`; klein draws round wheels whenever it hears "wheel": a klein *edit* of a round-wheeled cart
-    worked) rendered 2026-12-05, but the cart rocked too hard (a wheel came loose) and LTX burned a yellow
-    "Not easy!" into the picture. Two retakes with a gentler push rendering (`scratch/film/wheel_take2_retake.py`,
-    results in `scratch/film/quick_batch1/wheel_take2_{1,2}/`): compare side by side, the user picks, then approves
-    (editing the action reset the approval). Backups `scratch/film/quick_batch1/backup/wheel*/`.
-  - Accepted by the user (2026-12-05), finished as they are: TAKE ME TO YOUR LEADER
-    `runs/20261204_a-small-alien-steps-out-of-its-landed-saucer-on` ("acceptable by my taste") and MORE TEA?
-    `runs/20261204_a-1950s-household-robot-pours-tea-for-a-housewif` ("silly", but no better idea for now).
+  - THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an`: take 2 (CART prop) retaken
+    twice with a gentler push (`scratch/film/wheel_take2_retake.py`). Take A (Grog leans almost flat, the cart
+    doesn't move) is in the run; its burned-in "Neey!" (2.64-3.56 s, on plain sand) was covered with a patch of
+    the same sand from a clean frame just before (delogo smeared). Take B had no text but Grog walks off.
+    Side by side: `scratch/film/quick_batch1/compare_wheel_take2.mp4`. Waiting for the user to approve (all
+    clips exist, so approving only assembles). Backups `scratch/film/quick_batch1/backup/wheel*/`.
   - MORE TEA? with the sugar ending, shortened to 16.6 s at the user's request (shot 2 removed with the new
     `storyboard.remove_shot`, the sugar pour cut to 3 s, `scratch/film/tea_shorten.py`). Rendered; waiting for the
     user's verdict. 21 s version: `scratch/film/quick_batch1/backup/tea_sugar_21s/`.
