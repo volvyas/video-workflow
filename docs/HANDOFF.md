@@ -14,7 +14,7 @@ Updated 2026-12-05.
   - THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an`: restaged last scene rendered
     2026-12-05 evening (`scratch/film/wheel_restage{,2..9}.py`): square back wheel pasted into the cart prop, the stone
     on top of the cart (klein edit), Grog redrawn from his portrait (`restage/key4_61.png`). The take's end (Grog
-    turns to camera and becomes another man) cut off: the film ends right after "Not easy!" (12.2 s). "Not easy!"
+    turns to camera and becomes another man) cut off: the film ends on the push, right after "Not easy!" (11.8 s, `wheel_restage10.py`). "Not easy!"
     converted to Grog's Rock Beats Paper voice (cast/grog_voice.wav is now that line; the Chatterbox sample is
     cast/grog_voice_chatterbox.wav). Waiting for the user: `restage/compare_voice.mp4` (A LTX voice, then B
     converted; B is in the run, A at `restage/final_A_ltx.mp4`). Earlier the user's approve reused old clips (a
