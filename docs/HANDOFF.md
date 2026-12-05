@@ -15,7 +15,7 @@ Updated 2026-12-05.
     their regenerated take (Grog's pose/acting and the framing; and he must push the CART, not the stone). Restaged
     (`scratch/film/wheel_restage{,2,3}.py`): the cart prop had a round back wheel klein won't fix, so a square one
     was pasted in by hand (`cast/cart.png`, old `cast/cart_old.png`); new keyframe from the side, Grog at the back
-    end, hands on the logs, the stone far front (pick: `scratch/film/quick_batch1/restage/key2_4.png`); actions keep
+    end, hands on the logs, the stone far front (`restage/key2_4.png`, then a klein edit put the stone on top of the cart: `restage/key3_52.png`, the keyframe now); actions keep
     him at the cart. At the approve gate. Backups `scratch/film/quick_batch1/backup/wheel*/` (wheel4_regen = the
     user's regenerated version).
   - MORE TEA? done (16.6 s, sugar ending): the user's verdict 2026-12-05.
