@@ -14,10 +14,12 @@ Updated 2026-12-05.
     (2026-12-05, `scratch/film/quick_gravity3*.py`): take 1 he sits on the sill with his back to the open window,
     tape up to his glasses, leans back and topples out; cut; take 2 Betty leans out of the same window, knee on the
     sill, looking down; his voice from below. v1/v2 backups in `scratch/film/quick_batch1/backup/gravity2_v*/`.
-  - THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an`: take 1 is good. Take 2's cart
-    is bad (wheels go round-ish, the cart flips over, LTX fixes it at the end). The user asked if the shot is
-    needed. Proposed: keep it, but Grog pushes with all his strength and the square-wheeled cart doesn't move,
-    only rocks, then "Not easy!"; the CART becomes a prop (side view, flat square stone slab wheels). Ask first.
+  - THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an`: take 2 redone, at the approve
+    gate (`scratch/film/wheel_cart_*.py`): Grog pushes with all his strength, the cart doesn't move, "Not easy!"
+    (the user's choice). The CART is a prop now (`cast/cart.png`). klein draws round wheels whenever it hears
+    "wheel" (8 tries); square stones in a fresh picture became cargo; what worked: a klein *edit* of a
+    round-wheeled cart (front wheels became square), then the keyframe from that prop. Take 1 unchanged.
+    v1 backed up in `scratch/film/quick_batch1/backup/wheel2_v1/`.
   - Accepted by the user (2026-12-05), finished as they are: TAKE ME TO YOUR LEADER
     `runs/20261204_a-small-alien-steps-out-of-its-landed-saucer-on` ("acceptable by my taste") and MORE TEA?
     `runs/20261204_a-1950s-household-robot-pours-tea-for-a-housewif` ("silly", but no better idea for now).
