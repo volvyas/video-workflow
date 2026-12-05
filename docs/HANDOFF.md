@@ -10,10 +10,10 @@ Updated 2026-12-05.
 
 - **Quick gags, batch 1** (`scratch/film/quick_batch1.py`, checks in `scratch/film/quick_batch1/`). Next session,
   when the AI box is on:
-  - GRAVITY STILL WORKS `runs/20261204_a-scientist-walks-backwards-measuring-with-a-tap`: v3 at the approve gate
-    (2026-12-05, `scratch/film/quick_gravity3*.py`): take 1 he sits on the sill with his back to the open window,
-    tape up to his glasses, leans back and topples out; cut; take 2 Betty leans out of the same window, knee on the
-    sill, looking down; his voice from below. v1/v2 backups in `scratch/film/quick_batch1/backup/gravity2_v*/`.
+  - GRAVITY STILL WORKS dropped by the user (2026-12-05) after three renders: LTX can't do a backwards fall out of a
+    window (it turns people to face where they go). Only known way: a Blender blockout driving LTX with depth (see
+    memory blender-to-ltx-pipeline), too much work for a gag. Run `runs/20261204_a-scientist-walks-backwards-measuring-with-a-tap`
+    and backups `scratch/film/quick_batch1/backup/gravity2_v*/` can be deleted when the user says so.
   - THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an`: take 2 redone, at the approve
     gate (`scratch/film/wheel_cart_*.py`): Grog pushes with all his strength, the cart doesn't move, "Not easy!"
     (the user's choice). The CART is a prop now (`cast/cart.png`). klein draws round wheels whenever it hears
