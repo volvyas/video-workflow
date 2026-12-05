@@ -14,19 +14,18 @@ Updated 2026-12-05.
     window (it turns people to face where they go). Only known way: a Blender blockout driving LTX with depth (see
     memory blender-to-ltx-pipeline), too much work for a gag. Run `runs/20261204_a-scientist-walks-backwards-measuring-with-a-tap`
     and backups `scratch/film/quick_batch1/backup/gravity2_v*/` can be deleted when the user says so.
-  - THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an`: take 2 redone, at the approve
-    gate (`scratch/film/wheel_cart_*.py`): Grog pushes with all his strength, the cart doesn't move, "Not easy!"
-    (the user's choice). The CART is a prop now (`cast/cart.png`). klein draws round wheels whenever it hears
-    "wheel" (8 tries); square stones in a fresh picture became cargo; what worked: a klein *edit* of a
-    round-wheeled cart (front wheels became square), then the keyframe from that prop. Take 1 unchanged.
-    v1 backed up in `scratch/film/quick_batch1/backup/wheel2_v1/`.
+  - THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an`: take 2 with the CART prop
+    (`cast/cart.png`; klein draws round wheels whenever it hears "wheel": a klein *edit* of a round-wheeled cart
+    worked) rendered 2026-12-05, but the cart rocked too hard (a wheel came loose) and LTX burned a yellow
+    "Not easy!" into the picture. Two retakes with a gentler push rendering (`scratch/film/wheel_take2_retake.py`,
+    results in `scratch/film/quick_batch1/wheel_take2_{1,2}/`): compare side by side, the user picks, then approves
+    (editing the action reset the approval). Backups `scratch/film/quick_batch1/backup/wheel*/`.
   - Accepted by the user (2026-12-05), finished as they are: TAKE ME TO YOUR LEADER
     `runs/20261204_a-small-alien-steps-out-of-its-landed-saucer-on` ("acceptable by my taste") and MORE TEA?
     `runs/20261204_a-1950s-household-robot-pours-tea-for-a-housewif` ("silly", but no better idea for now).
-  - MORE TEA? sugar ending at the approve gate (`scratch/film/tea_sugar.py`): the accepted take untouched, a second
-    take added (shots 5-6, keyframe = the accepted take's last frame edited by klein: the robot holds a paper bag):
-    "Sugar?", then it pours the whole bag over the flooded table, she keeps smiling. Accepted version backed up in
-    `scratch/film/quick_batch1/backup/tea_accepted/`.
+  - MORE TEA? with the sugar ending, shortened to 16.6 s at the user's request (shot 2 removed with the new
+    `storyboard.remove_shot`, the sugar pour cut to 3 s, `scratch/film/tea_shorten.py`). Rendered; waiting for the
+    user's verdict. 21 s version: `scratch/film/quick_batch1/backup/tea_sugar_21s/`.
   - The user deleted the old GRAVITY, the old WHEEL and BIG FELLA (2026-12-05: doesn't keep what they don't want).
 - Done 2026-12-05, live on the storyboard (server restarted): **run tags** (`src/shorts/tags.py`, `tags.json`:
   base tag = video type, custom tags, filter bar) and **render progress** (`src/shorts/progress.py`: percent and
@@ -63,6 +62,13 @@ Updated 2026-12-05.
 - `[fear]` whispers a whole phrase in one EditX edit with 3 passes.
 
 ## Backlog
+
+- **Burned-in text check is weak** (2026-12-05): `textcheck.text_frames` only sees white letters (min of RGB), so
+  LTX's yellow "Not easy!" (wheel take 2) and GRAVITY's "Gryealy wonk." passed; it also flags many clean clips
+  (tea takes) above MIN_FRAMES. Over all 236 clips, a red+green variant caught the yellow but was just as noisy.
+  Needs a real method (a small OCR model on the laptop, run on the lower band), tested on these clips.
+- Subtitles lost before 2026-12-05 in every legend and quick gag (zero-length chunk bug, fixed): uploaded films
+  keep them missing; never re-upload (memory no-duplicate-uploads).
 
 - `NEXT-IDEAS.md`: film ideas.
 - Quick films: the cut between the two takes feels rough (the user, 2026-12-04, Rock Beats Paper). Try one
