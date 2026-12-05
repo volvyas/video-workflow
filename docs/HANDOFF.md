@@ -10,12 +10,10 @@ Updated 2026-12-05.
 
 - **Quick gags, batch 1** (`scratch/film/quick_batch1.py`, checks in `scratch/film/quick_batch1/`). Next session,
   when the AI box is on:
-  - GRAVITY STILL WORKS `runs/20261204_a-scientist-walks-backwards-measuring-with-a-tap`, rendered twice, both
-    rejected by the user (2026-12-05): he never walks backwards (LTX turns people the way they move: he wanders,
-    turns to the window, climbs out like a jump), sudden moves, Betty never runs. Plan: take 1 starts with him at
-    the window, back against the low sill, tape held up to his eyes; he leans back to read it and topples out
-    backwards, feet flipping up (no walking). Cut, take 2: new keyframe, Betty already leaning out, looking down;
-    off-screen "Gravity still works." Old keyframes/prompts: `quick_gravity2_fix*.py`.
+  - GRAVITY STILL WORKS `runs/20261204_a-scientist-walks-backwards-measuring-with-a-tap`: v3 at the approve gate
+    (2026-12-05, `scratch/film/quick_gravity3*.py`): take 1 he sits on the sill with his back to the open window,
+    tape up to his glasses, leans back and topples out; cut; take 2 Betty leans out of the same window, knee on the
+    sill, looking down; his voice from below. v1/v2 backups in `scratch/film/quick_batch1/backup/gravity2_v*/`.
   - THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an`: take 1 is good. Take 2's cart
     is bad (wheels go round-ish, the cart flips over, LTX fixes it at the end). The user asked if the shot is
     needed. Proposed: keep it, but Grog pushes with all his strength and the square-wheeled cart doesn't move,
@@ -23,11 +21,10 @@ Updated 2026-12-05.
   - Accepted by the user (2026-12-05), finished as they are: TAKE ME TO YOUR LEADER
     `runs/20261204_a-small-alien-steps-out-of-its-landed-saucer-on` ("acceptable by my taste") and MORE TEA?
     `runs/20261204_a-1950s-household-robot-pours-tea-for-a-housewif` ("silly", but no better idea for now).
-  - MORE TEA? gets a sugar ending (the user liked the idea, 2026-12-05): after "Lovely." the robot says "Sugar?"
-    and pours a whole bag of sugar over the flooded table, she keeps her polite smile. Back up the accepted final
-    first. Options: keep the accepted take and add a second take that starts from its last frame (no visible
-    cut), or render the whole gag again as one ~18 s take. Prefer keeping the accepted take; show both versions
-    side by side if two are made.
+  - MORE TEA? sugar ending at the approve gate (`scratch/film/tea_sugar.py`): the accepted take untouched, a second
+    take added (shots 5-6, keyframe = the accepted take's last frame edited by klein: the robot holds a paper bag):
+    "Sugar?", then it pours the whole bag over the flooded table, she keeps smiling. Accepted version backed up in
+    `scratch/film/quick_batch1/backup/tea_accepted/`.
   - The user deleted the old GRAVITY, the old WHEEL and BIG FELLA (2026-12-05: doesn't keep what they don't want).
 - Done 2026-12-05, live on the storyboard (server restarted): **run tags** (`src/shorts/tags.py`, `tags.json`:
   base tag = video type, custom tags, filter bar) and **render progress** (`src/shorts/progress.py`: percent and
