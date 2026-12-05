@@ -10,19 +10,15 @@ Updated 2026-12-05.
 
 - **Quick gags, batch 1** (`scratch/film/quick_batch1.py`, checks in `scratch/film/quick_batch1/`). Next session,
   when the AI box is on:
-  - GRAVITY STILL WORKS dropped by the user (2026-12-05) after three renders: LTX can't do a backwards fall out of a
-    window (it turns people to face where they go). Only known way: a Blender blockout driving LTX with depth (see
-    memory blender-to-ltx-pipeline), too much work for a gag. Run `runs/20261204_a-scientist-walks-backwards-measuring-with-a-tap`
-    and backups `scratch/film/quick_batch1/backup/gravity2_v*/` can be deleted when the user says so.
-  - THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an`: take 2 (CART prop) retaken
-    twice with a gentler push (`scratch/film/wheel_take2_retake.py`). Take A (Grog leans almost flat, the cart
-    doesn't move) is in the run; its burned-in "Neey!" (2.64-3.56 s, on plain sand) was covered with a patch of
-    the same sand from a clean frame just before (delogo smeared). Take B had no text but Grog walks off.
-    Side by side: `scratch/film/quick_batch1/compare_wheel_take2.mp4`. Waiting for the user to approve (all
-    clips exist, so approving only assembles). Backups `scratch/film/quick_batch1/backup/wheel*/`.
-  - MORE TEA? with the sugar ending, shortened to 16.6 s at the user's request (shot 2 removed with the new
-    `storyboard.remove_shot`, the sugar pour cut to 3 s, `scratch/film/tea_shorten.py`). Rendered; waiting for the
-    user's verdict. 21 s version: `scratch/film/quick_batch1/backup/tea_sugar_21s/`.
+  - GRAVITY STILL WORKS dropped (LTX can't do a backwards fall); the user deleted the run.
+  - THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an`: the user disliked take A and
+    their regenerated take (Grog's pose/acting and the framing; and he must push the CART, not the stone). Restaged
+    (`scratch/film/wheel_restage{,2,3}.py`): the cart prop had a round back wheel klein won't fix, so a square one
+    was pasted in by hand (`cast/cart.png`, old `cast/cart_old.png`); new keyframe from the side, Grog at the back
+    end, hands on the logs, the stone far front (pick: `scratch/film/quick_batch1/restage/key2_4.png`); actions keep
+    him at the cart. At the approve gate. Backups `scratch/film/quick_batch1/backup/wheel*/` (wheel4_regen = the
+    user's regenerated version).
+  - MORE TEA? done (16.6 s, sugar ending): the user's verdict 2026-12-05.
   - The user deleted the old GRAVITY, the old WHEEL and BIG FELLA (2026-12-05: doesn't keep what they don't want).
 - Done 2026-12-05, live on the storyboard (server restarted): **run tags** (`src/shorts/tags.py`, `tags.json`:
   base tag = video type, custom tags, filter bar) and **render progress** (`src/shorts/progress.py`: percent and
