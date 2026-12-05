@@ -36,10 +36,6 @@ Updated 2026-12-05.
 - **The January Truck** (uploaded 2026-12-03, title "If the ice cream truck comes in January... | Urban Legends"):
   ask for viewed-vs-swiped % and the retention graph around 2026-12-06. First film with the cold open; compare with
   the Mothman trailer (58 % stayed, 44 s) and Row 13 (50 %, 35 s).
-- **Qwen4-35B-A3B** script test: the user downloads it into llama-swap later (32K context, experts in RAM, thinking
-  off). Then `scratch/llm_compare/compare.py qwen4-35b-a3b qwen3.8-27b` (trailer, legend and quick premises) and an
-  entry in `docs/LLM_CHECKS.md`. Don't load it while ComfyUI renders.
-
 ## Planned (agreed with the user 2026-12-04, from outside feedback)
 
 1. Done: this file cut down to the current state, the diary in `docs/history/`.

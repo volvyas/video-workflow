@@ -5,6 +5,31 @@ Current: Qwen3.8-27B on llama-swap (AI box, RTX 5070 Ti 16 GB + 64 GB RAM). Note
 written by Claude by hand; the LLM's copied the instruction examples and broke rules (2026-11-22), so the bar for a
 new model is following film_system.txt's rules and JSON, not only nicer prose.
 
+## 2026-12-05: Qwen4-35B-A3B test
+
+The user installed `qwen4-35b-a3b` in llama-swap (32K context, experts in RAM, thinking off). Same
+`scratch/llm_compare/compare.py` run, now with a third premise (quick gag: two fishermen, a bigger fish swallows the
+catch). Log `scratch/llm_compare/qwen4_run.log`, JSON next to it. Problems per answer, seconds per answer:
+
+| Model | Trailer | Legend | Quick | s/answer |
+|---|---|---|---|---|
+| qwen4-35b-a3b | 1 -> 1 -> 2 | 2 -> 3 -> 3 | 7 -> 4 -> 4 | 19-65 (mostly 25-35) |
+| qwen3.8-27b | 5 -> 1 -> 4 | 3 -> **0** | 5 -> **0** | 32-56 |
+
+Reading the scripts:
+- Qwen4 writes cleaner first answers for trailers, and some good lines ("If it comes up those stairs, I'll be
+  ready.", the voice: "I can see your kitchen light, Margaret."). But it doesn't fix problems when told: no script
+  reached 0 in three tries. It copied an instruction example ("Did you see it with your own eyes?"), sent the keeper's
+  eyes "to the camera", left speakers empty in the quick gag, and changed the gag's premise (a sea serpent eats
+  the fisherman, not his fish).
+- Qwen3.8 reaches valid scripts after the problem list (legend and quick at 0), but its English slips ("the stairs
+  would wet") and its gag is flat (a character's line is "SPLASH!").
+- Neither writes a gag that's funny on its own: quick gags stay with the user's pitch (memory quick-gag-rules).
+
+Verdict: keep Qwen3.8-27B for scripts; following the rules on retry matters more than a cleaner first draft.
+Qwen4-35B-A3B is somewhat faster and could serve for brainstorming premises. One sampling run per premise only;
+not worth a bigger test unless a Qwen4 dense model or a writing finetune appears.
+
 ## 2026-12-03
 
 Sources were mostly listicles and auto-generated comparison pages; no trustworthy creative-writing benchmark for
