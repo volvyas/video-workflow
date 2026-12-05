@@ -11,13 +11,14 @@ Updated 2026-12-05.
 - **Quick gags, batch 1** (`scratch/film/quick_batch1.py`, checks in `scratch/film/quick_batch1/`). Next session,
   when the AI box is on:
   - GRAVITY STILL WORKS dropped (LTX can't do a backwards fall); the user deleted the run.
-  - THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an`: the user disliked take A and
-    their regenerated take (Grog's pose/acting and the framing; and he must push the CART, not the stone). Restaged
-    (`scratch/film/wheel_restage{,2,3}.py`): the cart prop had a round back wheel klein won't fix, so a square one
-    was pasted in by hand (`cast/cart.png`, old `cast/cart_old.png`); new keyframe from the side, Grog at the back
-    end, hands on the logs, the stone far front (`restage/key2_4.png`, then a klein edit put the stone on top of the cart: `restage/key3_52.png`; Grog redrawn from his portrait: `restage/key4_61.png`, the keyframe now). Voice: quick gags keep each take's own LTX voice, so Grog sounded different; after the render convert "Not easy!" to his Rock Beats Paper voice (its audio/scene_05.wav as the VC target) and A/B it); actions keep
-    him at the cart. At the approve gate. Backups `scratch/film/quick_batch1/backup/wheel*/` (wheel4_regen = the
-    user's regenerated version).
+  - THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an`: restaged last scene rendered
+    2026-12-05 evening (`scratch/film/wheel_restage{,2..9}.py`): square back wheel pasted into the cart prop, the stone
+    on top of the cart (klein edit), Grog redrawn from his portrait (`restage/key4_61.png`). The take's end (Grog
+    turns to camera and becomes another man) cut off: the film ends right after "Not easy!" (12.2 s). "Not easy!"
+    converted to Grog's Rock Beats Paper voice (cast/grog_voice.wav is now that line; the Chatterbox sample is
+    cast/grog_voice_chatterbox.wav). Waiting for the user: `restage/compare_voice.mp4` (A LTX voice, then B
+    converted; B is in the run, A at `restage/final_A_ltx.mp4`). Earlier the user's approve reused old clips (a
+    keyframe copied in by hand doesn't drop clips; memory install-keyframes-via-storyboard).
   - MORE TEA? done (16.6 s, sugar ending): the user's verdict 2026-12-05.
   - The user deleted the old GRAVITY, the old WHEEL and BIG FELLA (2026-12-05: doesn't keep what they don't want).
 - Done 2026-12-05, live on the storyboard (server restarted): **run tags** (`src/shorts/tags.py`, `tags.json`:
