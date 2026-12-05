@@ -238,8 +238,9 @@ def edit_narration(ctx: Context, run: Run, i: int, text: str) -> None:
         log.warning("history update failed for %s: %s", run.id, e)
 
 
-def _shift_shot_files(run: Run, first: int) -> None:
-    """Renumber every per-shot file and note from 0-based shot `first` on one place up (a shot is inserted there)."""
+def _shift_shot_files(run: Run, first: int, by: int = 1) -> None:
+    """Renumber every per-shot file and note from 0-based shot `first` on `by` places (+1: a shot is inserted
+    there; -1: the shot before `first` was removed and its files are already gone)."""
     import re
 
     # scene_NN*: per-shot files; take_shotNN*: a movie's or legend's take, named by its first shot (they were left
@@ -251,12 +252,13 @@ def _shift_shot_files(run: Run, first: int) -> None:
             continue
         found = [(m.group(1), int(m.group(2)), m.group(3), p) for p in folder.iterdir()
                  if p.is_file() and (m := pat.match(p.name))]
-        for pre, n, rest, p in sorted(found, key=lambda x: -x[1]):  # from the end, so no name is taken yet
+        # from the far end in the direction of the move, so no name is taken yet
+        for pre, n, rest, p in sorted(found, key=lambda x: -x[1] * by):
             if n - 1 >= first:
-                p.rename(folder / f"{pre}{n + 1:02d}{rest}")
+                p.rename(folder / f"{pre}{n + by:02d}{rest}")
 
     def shift(d: dict) -> dict:  # notes keyed by the 1-based shot number
-        return {(str(int(k) + 1) if k.isdigit() and int(k) - 1 >= first else k): v for k, v in d.items()}
+        return {(str(int(k) + by) if k.isdigit() and int(k) - 1 >= first else k): v for k, v in d.items()}
 
     for stage, keys in (("images", ("rerolls",)), ("motion", ("providers", "sound", "text", "spoken")),
                         ("approve", ("motion",))):
@@ -264,6 +266,46 @@ def _shift_shot_files(run: Run, first: int) -> None:
         for k in keys:
             if isinstance(notes.get(k), dict):
                 notes[k] = shift(notes[k])
+    run.save()
+
+
+def remove_shot(ctx: Context, run: Run, i: int) -> None:
+    """Films: take 0-based shot `i` out (the user shortening MORE TEA?, 2026-12-05). Its image, audio and clip go
+    (kept in `removed/`), later shots move one place down with their files and notes, the timings are refitted.
+    A take's clip stays as it is: the other shots' pieces are already cut from it. The approval stays; an approved
+    run is assembled again by the caller (`shorts resume <run> --force assemble`)."""
+    import re
+    import shutil
+
+    from shorts import film
+    from shorts.stages import align, voice
+
+    f = film.load(run)
+    if not 0 <= i < len(f.shots) or len(f.shots) < 2:
+        raise ValueError(f"no shot {i + 1} to remove")
+    pat = re.compile(rf"^scene_{i + 1:02d}(\D.*)?$")
+    kept = run.sub("removed", f"shot_{i + 1:02d}_{int(time.time())}")
+    for d in ("images", "images/candidates", "audio", "clips", "preview/clips", "segments"):
+        folder = run.path / d
+        if folder.is_dir():
+            for p in [p for p in folder.iterdir() if p.is_file() and pat.match(p.name)]:
+                (kept / d).mkdir(parents=True, exist_ok=True)
+                shutil.move(str(p), kept / d / p.name)
+    for stage, keys in (("images", ("rerolls",)), ("motion", ("providers", "sound", "text", "spoken")),
+                        ("approve", ("motion",))):
+        notes = run.stage(stage).notes
+        for k in keys:
+            if isinstance(notes.get(k), dict):
+                notes[k].pop(str(i + 1), None)
+    _shift_shot_files(run, i + 1, by=-1)
+    f.shots.pop(i)
+    run.write_json("film.json", f)
+    script = run.script()  # only that scene goes: the user's edits in the others stay as they are
+    script.scenes.pop(i)
+    run.write_json("script.json", script)
+    voice.synthesize(ctx, run)  # the silent shots' audio follows their clips; spoken lines are kept
+    align.align(ctx, run)
+    run.stage("review").notes["stale"] = True
     run.save()
 
 

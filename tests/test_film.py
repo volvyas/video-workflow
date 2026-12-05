@@ -661,6 +661,28 @@ def test_storyboard_insert_shot_moves_the_later_shots(tmp_path):
     assert len(run.timings()) == n + 1 and run.script().scenes[1].narration == "Miss, go home."
 
 
+def test_storyboard_remove_shot_moves_the_later_shots_down(tmp_path):
+    from shorts import storyboard
+
+    ctx = make_ctx(tmp_path, storyboard_approval="true", **FILM)
+    run = film.create(ctx, "a robot visits a diner")
+    pipeline.execute(ctx, [run])
+    f = film.load(run)
+    n = len(f.shots)
+    lines = [s.line for s in f.shots]
+    third = run.scene_file("images", 2, "png").read_bytes()
+    run.stage("approve").notes["motion"] = {"2": "still", "3": "parallax"}
+    run.save()
+    storyboard.remove_shot(ctx, run, 1)
+    f = film.load(run)
+    assert len(f.shots) == n - 1 and len(run.script().scenes) == n - 1 and len(run.timings()) == n - 1
+    assert [s.line for s in f.shots] == [lines[0], *lines[2:]]
+    assert run.scene_file("images", 1, "png").read_bytes() == third  # the old shot 3 is now shot 2
+    assert not run.scene_file("images", n - 1, "png").exists()  # nothing left at the old last number
+    assert list((run.path / "removed").glob("shot_02_*/images/scene_02.png"))  # kept, not deleted
+    assert run.stage("approve").notes["motion"] == {"2": "parallax"}
+
+
 def test_lines_copied_from_the_prompt_examples_are_a_problem(tmp_path):
     ctx = make_ctx(tmp_path, **FILM)
     f = ctx.llm("script").generate_json(system="", prompt="", schema=FilmScript)
@@ -1202,3 +1224,19 @@ def test_take_prompt_lets_a_beat_send_someone_out_of_the_frame():
     out = film.take_prompt(make("UGG turns and runs out of the frame to the right"), [0])
     assert "unless a beat below sends one out" in out and "stay in the frame until the end" not in out
     assert "stay in the frame until the end" in film.take_prompt(make("UGG grins"), [0])
+
+
+def test_film_subtitles_have_no_zero_length_events():
+    """The next shot's first word fell into a shot's window and became a 0 s subtitle; ffmpeg then dropped the
+    subtitle before it (MORE TEA?, 2026-12-05)."""
+    from shorts.media.captions import _sub_chunks, build_srt
+    from shorts.models import SceneTiming, WordTiming
+
+    words = [WordTiming(word="More", start=4.78, end=5.38), WordTiming(word="tea?", start=5.38, end=5.6),
+             WordTiming(word="Lovely.", start=5.96, end=7.62)]
+    shot2 = SceneTiming(index=1, start=3.56, duration=2.4, slot=2.4)
+    shot3 = SceneTiming(index=2, start=5.96, duration=4.92, slot=4.92)
+    (start, end, text), = _sub_chunks(words, shot2, "More tea?")
+    assert text == "More tea?" and start == 4.78 and end == pytest.approx(5.95)
+    assert [c[2] for c in _sub_chunks(words, shot3, "Lovely.")] == ["Lovely."]
+    assert build_srt(words, [shot2, shot3], [("More tea?", False), ("Lovely.", False)]).count("Lovely.") == 1

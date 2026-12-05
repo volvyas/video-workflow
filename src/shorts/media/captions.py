@@ -209,7 +209,11 @@ def _sub_chunks(words: list[WordTiming], t: SceneTiming, text: str) -> list[tupl
     out = [(c[0].start, c[-1].end + 0.35, " ".join(w.word for w in c)) for c in chunks]
     # never overlap the next chunk: libass would stack the newer one ABOVE the older one
     out = [(s0, min(e0, out[k + 1][0]) if k + 1 < len(out) else e0, tx) for k, (s0, e0, tx) in enumerate(out)]
-    return [(s0, min(e0, t.start + t.slot), tx) for s0, e0, tx in out]
+    out = [(s0, min(e0, t.start + t.slot), tx) for s0, e0, tx in out]
+    # the window's 0.05 s tolerance catches the next shot's first word; clipped to this shot's end it lasts 0 s, and
+    # a zero-length event makes ffmpeg's subtitles filter drop the event before it (MORE TEA?'s "More tea?" never
+    # showed, 2026-12-05). That word is the next shot's own subtitle.
+    return [(s0, e0, tx) for s0, e0, tx in out if e0 - s0 >= 0.1]
 
 
 def build_srt(words: list[WordTiming], timings: list[SceneTiming], lines: list[tuple[str, bool]]) -> str:
