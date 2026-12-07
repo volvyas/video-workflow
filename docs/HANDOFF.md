@@ -19,8 +19,8 @@ Updated 2026-12-07.
     and turns to camera. The run is back to the backup. The user's idea (2026-12-07): a bit of the lurch, then the same frames
     reversed, then the current take (same first frame, seamless): `scratch/film/wheel_rock_back.py`, V1 (take 1,
     0.64 s each way, 13.1 s) and V4 (take 4, 0.92 s, 13.6 s); side by side with now: `scratch/film/quick_batch1/
-    lurch/compare_rock.mp4`. The run still has the approved version; the picked variant goes in by copying its
-    `lurch/scene_03_vN.mp4` to clips/scene_03.mp4 + voice.synthesize + align + assemble. Voice A/B still open.
+    lurch/compare_rock.mp4`. The user picked V1: it's in the run (13.1 s, assembled; voice B). The user expected the square wheels
+    to turn a little: offered a 2D fake (rotate the near blocks with the lift), risky. Voice A/B still open.
   - MORE TEA? done (16.6 s, sugar ending): the user's verdict 2026-12-05.
   - The user deleted the old GRAVITY, the old WHEEL and BIG FELLA (2026-12-05: doesn't keep what they don't want).
 - Done 2026-12-05, live on the storyboard (server restarted): **run tags** (`src/shorts/tags.py`, `tags.json`:
