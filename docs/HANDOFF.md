@@ -17,7 +17,7 @@ Updated 2026-12-07.
 ## Waiting for the user
 
 - Proposed: quick-gag rules (known premise, readable silent in 2 s, big visible payoff) into film_system.txt.
-- Rock Beats Paper: 90 views, 49% stayed, 86% from the Shorts feed (2026-12-04 evening), the best film so far: quick gags are the format to push.
+- Rock Beats Paper: 154 views, 51.5% engagement (2026-12-07; 90 / 49% on 12-04), the best film so far and still growing: quick gags are the format to push. Batch 1 (THE FIRST WHEEL, MORE TEA?, TAKE ME TO YOUR LEADER) is ready to upload.
 
 - **The January Truck** (uploaded 2026-12-03, title "If the ice cream truck comes in January... | Urban Legends"):
   ask for viewed-vs-swiped % and the retention graph around 2026-12-06. First film with the cold open; compare with
