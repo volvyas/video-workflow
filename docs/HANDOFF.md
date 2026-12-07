@@ -16,8 +16,11 @@ Updated 2026-12-07.
     after "Not easy!", the line in Grog's Rock Beats Paper voice; how it was made: `scratch/film/wheel_restage*.py`).
     Asked next: the cart tries to move but can't (square wheels). 4 LTX takes of a small lurch (`scratch/film/
     wheel_lurch.py`, `scratch/film/quick_batch1/lurch/`) all failed: the cart flips/rolls/warps and Grog walks off
-    and turns to camera. The run is back to the backup. Offered instead: thuds + a small camera jolt on each shove
-    (post, no LTX). Voice A/B (`restage/compare_voice.mp4`) still unanswered.
+    and turns to camera. The run is back to the backup. The user's idea (2026-12-07): a bit of the lurch, then the same frames
+    reversed, then the current take (same first frame, seamless): `scratch/film/wheel_rock_back.py`, V1 (take 1,
+    0.64 s each way, 13.1 s) and V4 (take 4, 0.92 s, 13.6 s); side by side with now: `scratch/film/quick_batch1/
+    lurch/compare_rock.mp4`. The run still has the approved version; the picked variant goes in by copying its
+    `lurch/scene_03_vN.mp4` to clips/scene_03.mp4 + voice.synthesize + align + assemble. Voice A/B still open.
   - MORE TEA? done (16.6 s, sugar ending): the user's verdict 2026-12-05.
   - The user deleted the old GRAVITY, the old WHEEL and BIG FELLA (2026-12-05: doesn't keep what they don't want).
 - Done 2026-12-05, live on the storyboard (server restarted): **run tags** (`src/shorts/tags.py`, `tags.json`:
