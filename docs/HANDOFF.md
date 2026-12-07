@@ -8,21 +8,8 @@ Updated 2026-12-07.
 
 ## In progress
 
-- **Quick gags, batch 1** (`scratch/film/quick_batch1.py`, checks in `scratch/film/quick_batch1/`). Next session,
-  when the AI box is on:
-  - GRAVITY STILL WORKS dropped (LTX can't do a backwards fall); the user deleted the run.
-  - THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an`: "almost perfect" (the user,
-    2026-12-06), backed up in `scratch/film/quick_batch1/backup/wheel6_almost_perfect/` (11.8 s, ends on the push
-    after "Not easy!", the line in Grog's Rock Beats Paper voice; how it was made: `scratch/film/wheel_restage*.py`).
-    Asked next: the cart tries to move but can't (square wheels). 4 LTX takes of a small lurch (`scratch/film/
-    wheel_lurch.py`, `scratch/film/quick_batch1/lurch/`) all failed: the cart flips/rolls/warps and Grog walks off
-    and turns to camera. The run is back to the backup. The user's idea (2026-12-07): a bit of the lurch, then the same frames
-    reversed, then the current take (same first frame, seamless): `scratch/film/wheel_rock_back.py`, V1 (take 1,
-    0.64 s each way, 13.1 s) and V4 (take 4, 0.92 s, 13.6 s); side by side with now: `scratch/film/quick_batch1/
-    lurch/compare_rock.mp4`. The user picked V1: it's in the run (13.1 s, assembled; voice B). The user expected the square wheels
-    to turn a little: offered a 2D fake (rotate the near blocks with the lift), risky. Voice A/B still open.
-  - MORE TEA? done (16.6 s, sugar ending): the user's verdict 2026-12-05.
-  - The user deleted the old GRAVITY, the old WHEEL and BIG FELLA (2026-12-05: doesn't keep what they don't want).
+- **Quick gags, batch 1 done** (2026-12-07): the diary has the story (`docs/history/handoff-2026-12-05_to_12-07.md`).
+  Next batch: pitch one-liners with each gag's render risk marked (memory quick-gag-rules).
 - Done 2026-12-05, live on the storyboard (server restarted): **run tags** (`src/shorts/tags.py`, `tags.json`:
   base tag = video type, custom tags, filter bar) and **render progress** (`src/shorts/progress.py`: percent and
   minutes left; learns the speed per second of film in `runs/.render_speed.json`, default 40 s/s until then).
