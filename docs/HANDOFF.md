@@ -14,11 +14,10 @@ Updated 2026-12-07.
   - THE FIRST WHEEL `runs/20261204_grog-rolls-a-big-round-stone-ugg-wait-i-have-an`: "almost perfect" (the user,
     2026-12-06), backed up in `scratch/film/quick_batch1/backup/wheel6_almost_perfect/` (11.8 s, ends on the push
     after "Not easy!", the line in Grog's Rock Beats Paper voice; how it was made: `scratch/film/wheel_restage*.py`).
-    Asked next: the cart tries to move but can't (square wheels). Rendering 4 takes where it lurches onto the front
-    edges of its blocks and thuds back (`scratch/film/wheel_lurch.py`, takes in `scratch/film/quick_batch1/lurch/`).
-    Then: check square wheels / stone / Grog, side by side with the backup, user picks, redo the cut after the line
-    and the voice conversion. Voice A/B (`restage/compare_voice.mp4`) still unanswered. Lesson: a keyframe copied
-    in by hand doesn't drop clips (memory install-keyframes-via-storyboard).
+    Asked next: the cart tries to move but can't (square wheels). 4 LTX takes of a small lurch (`scratch/film/
+    wheel_lurch.py`, `scratch/film/quick_batch1/lurch/`) all failed: the cart flips/rolls/warps and Grog walks off
+    and turns to camera. The run is back to the backup. Offered instead: thuds + a small camera jolt on each shove
+    (post, no LTX). Voice A/B (`restage/compare_voice.mp4`) still unanswered.
   - MORE TEA? done (16.6 s, sugar ending): the user's verdict 2026-12-05.
   - The user deleted the old GRAVITY, the old WHEEL and BIG FELLA (2026-12-05: doesn't keep what they don't want).
 - Done 2026-12-05, live on the storyboard (server restarted): **run tags** (`src/shorts/tags.py`, `tags.json`:
