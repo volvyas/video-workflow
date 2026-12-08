@@ -83,6 +83,31 @@ def punchline(run: Run) -> str:
     return _title(run)
 
 
+def portraits(run: Run) -> list[dict[str, str]]:
+    """The cast's portraits, for the casting desk's screen test on the office page."""
+    import json
+
+    out = []
+    try:
+        cast = json.loads((run.path / "film.json").read_text()).get("cast", [])
+    except (OSError, ValueError):
+        return out
+    for c in cast:
+        if (run.path / "cast" / f"{c.get('id')}.png").exists():
+            out.append({"id": c["id"], "name": c.get("name") or c["id"], "file": f"cast/{c['id']}.png"})
+    return out
+
+
+def music_file(run: Run) -> str | None:
+    """The run's score (the composer plays 10 s of it on the office page)."""
+    from shorts.run import OUTPUTS
+
+    for name in OUTPUTS["music"]:
+        if name.startswith("music.") and (run.path / name).is_file():
+            return name
+    return None
+
+
 def _desk_for_job(kind: str) -> str | None:
     return "casting" if kind.startswith("cast:") else JOB_DESK.get(kind)
 
@@ -91,7 +116,8 @@ def _next_desk(stages: dict, stage: str) -> str | None:
     """The desk the work goes to after `stage`: the next stage of the pipeline this run has. None when the same
     desk goes on (voice then align) or the run ends here."""
     for s in STAGES[STAGES.index(stage) + 1:]:
-        if s in stages and stages[s].status != "pending":
+        # a pending approve still counts: the storyboard waits on the director's desk
+        if s in stages and (stages[s].status != "pending" or s == "approve"):
             return DESK_OF[s] if DESK_OF[s] != DESK_OF[stage] else None
     return None
 
@@ -117,9 +143,15 @@ def timeline(run: Run) -> dict[str, Any]:
         start = r.started_at or r.finished_at
         if start is None:
             continue
-        items.append({"stage": s, "desk": DESK_OF[s], "status": r.status, "start": start,
-                      "end": r.finished_at if r.status in ("done", "failed") else None,
-                      "next": _next_desk(st, s)})
+        item = {"stage": s, "desk": DESK_OF[s], "status": r.status, "start": start,
+                "end": r.finished_at if r.status in ("done", "failed") else None, "next": _next_desk(st, s)}
+        if s == "cast":
+            item["portraits"] = portraits(run)
+        if s == "music":
+            item["music"] = music_file(run)
+        if s == "script":
+            item["punch"] = punchline(run)
+        items.append(item)
     items.sort(key=lambda i: i["start"])
     return {"run": run.id, "title": _title(run), "kind": run.manifest.kind, "items": items}
 
@@ -171,6 +203,10 @@ def snapshot(all_runs: list[Run], jobs: list[dict], box: dict[str, Any] | None =
                         ev["punch"] = punches.setdefault(run.id, punchline(run))
                     if s == "review":  # more than one round: the first draft failed the check
                         ev["fixes"] = max(0, int(r.notes.get("rounds") or 1) - 1)
+                    if s == "cast":  # the screen test
+                        ev["portraits"] = portraits(run)
+                    if s == "music":
+                        ev["music"] = music_file(run)
                     events.append(ev)
 
     busy_box = False  # does a run or job explain the work ComfyUI is doing?
@@ -185,9 +221,12 @@ def snapshot(all_runs: list[Run], jobs: list[dict], box: dict[str, Any] | None =
         elif j["status"] == "queued":
             desks[desk]["tasks"].append({"state": "queued", "run": j["run"], "stage": j["kind"], "job": True})
         elif j["status"] in ("done", "failed") and j.get("finished") and j["kind"] != "render":
-            events.append({"t": j["finished"], "from": desk, "to": "director", "run": j["run"],
-                           "title": titles.get(j["run"], j["run"]), "what": j["kind"], "scene": j.get("scene"),
-                           "failed": j["status"] == "failed", "key": f"job:{j['id']}"})
+            ev = {"t": j["finished"], "from": desk, "to": "director", "run": j["run"],
+                  "title": titles.get(j["run"], j["run"]), "what": j["kind"], "scene": j.get("scene"),
+                  "failed": j["status"] == "failed", "key": f"job:{j['id']}"}
+            if j["kind"] == "music" and j["status"] == "done":  # a new score: the composer plays it
+                ev["music"] = next((music_file(r) for r in all_runs if r.id == j["run"]), None)
+            events.append(ev)
     busy_box = busy_box or any(t["state"] == "working" and t.get("stage") in ("cast", "voice", "music", "images",
                                                                              "motion")
                                for d in desks.values() for t in d["tasks"])

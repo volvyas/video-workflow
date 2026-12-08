@@ -36,10 +36,18 @@ def test_stages_put_desks_to_work_and_finished_ones_hand_over(tmp_path):
         ("writer", "checker", "script"), ("checker", "casting", "review")]
     # the writer's punch line, the fact-checker's rewrites
     st["review"].notes["rounds"] = 3
-    (run.path / "film.json").write_text('{"shots": [{"speaker": "bob", "line": "[pause 1] Not easy!"}, '
+    (run.path / "film.json").write_text('{"cast": [{"id": "bob", "name": "Bob"}, {"id": "amy", "name": "Amy"}], '
+                                        '"shots": [{"speaker": "bob", "line": "[pause 1] Not easy!"}, '
                                         '{"speaker": "narrator", "line": "This winter..."}]}')
+    (run.path / "cast").mkdir(exist_ok=True)
+    (run.path / "cast" / "bob.png").write_bytes(b"png")
+    st["cast"] = StageRecord(status="done", started_at=now - 100, finished_at=now - 95)
+    st["music"] = StageRecord(status="done", started_at=now - 95, finished_at=now - 90)
+    (run.path / "music.wav").write_bytes(b"wav")
     ev = {e["what"]: e for e in office.snapshot([run], [], now=now)["events"]}
     assert ev["script"]["punch"] == "Not easy!" and ev["review"]["fixes"] == 2
+    assert ev["cast"]["portraits"] == [{"id": "bob", "name": "Bob", "file": "cast/bob.png"}]  # amy has no portrait
+    assert ev["music"]["music"] == "music.wav"
     # a day later the handoffs are history
     assert office.snapshot([run], [], now=now + office.RECENT_S + 1)["events"] == []
 

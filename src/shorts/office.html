@@ -301,6 +301,15 @@ function handoff(e) {
   if (e.failed) { who.say(failLine(e.from), 3500); return; }
   const job = {to: e.to, line, reply: e.to === "director" ? pick(["Swell!", "Attaboy!", "Now we're cooking!"]) :
                                       e.from === "director" ? "Rolling!" : pick(["got it", "on it!", "thanks!"])};
+  let wait = 0;
+  if (e.from === "casting" && e.portraits && e.portraits.length) wait = screenTest(e);
+  if (e.from === "composer" && e.music) wait = playScore(e);
+  if (wait) {  // the show first, then the folder goes over
+    who.errand = {waiting: true};
+    later(() => who.say(remarkFor({...e, from: e.from}) || (e.from === "casting" ? "Ain't they swell?" : "Bravo, maestro!"), 3000), 400);
+    later(() => who.deliver(job), wait);
+    return;
+  }
   const remark = remarkFor(e);
   if (!remark) { who.deliver(job); return; }
   who.errand = {waiting: true};  // stays put while bragging, then walks the folder over
@@ -308,6 +317,62 @@ function handoff(e) {
   if (e.from === "checker" && e.fixes > 0) later(() => people_by.writer && people_by.writer.say(pick(LARRY_REPLY), 2000), 2200);
   later(() => who.deliver(job), 2600);
 }
+// The casting desk's screen test: the cast's portraits one by one on a quarter of the screen (the user, 2026-12-08).
+const SHOT_MS = 2600;
+let screen = null;  // {imgs: [{img, name}], start, title}
+function screenTest(e) {
+  const imgs = e.portraits.slice(0, 6).map(p => {
+    const img = new Image(); img.src = `/files/${encodeURIComponent(e.run)}/${p.file}`; return {img, name: p.name};
+  });
+  const ms = imgs.length * SHOT_MS + 600;
+  screen = {imgs, start: NOW(), until: NOW() + ms, title: cleanTitle(e.title || "")};
+  return ms + 300;
+}
+function drawScreen(c, now) {
+  if (!screen) return;
+  if (NOW() > screen.until) { screen = null; return; }
+  const k = Math.floor((NOW() - screen.start) / SHOT_MS), sh = screen.imgs[Math.min(k, screen.imgs.length - 1)];
+  const into = (NOW() - screen.start) % SHOT_MS, fade = Math.min(1, into / 250, (screen.until - NOW()) / 300);
+  const H = BH * 0.5, Wd = BW * 0.5, x = (BW - Wd) / 2, y = BH * 0.24;  // a quarter of the screen, mid-room
+  c.save(); c.globalAlpha = Math.max(0, fade);
+  c.fillStyle = "rgba(10,8,6,0.92)"; roundRect(c, x, y, Wd, H, 4); c.fill();
+  c.strokeStyle = "#d8b048"; c.lineWidth = 1.2; roundRect(c, x + 1.5, y + 1.5, Wd - 3, H - 3, 3); c.stroke();
+  for (let i = 0; i < 14; i++) { c.fillStyle = "#2a241c"; c.fillRect(x + 6 + i * (Wd - 12) / 14, y + 4, 5, 3); c.fillRect(x + 6 + i * (Wd - 12) / 14, y + H - 7, 5, 3); }
+  const ih = H - 34, iw = ih * 832 / 1216, ix = x + 10, iy = y + 12;
+  c.fillStyle = "#000"; c.fillRect(ix - 1, iy - 1, iw + 2, ih + 2);
+  if (sh.img.complete && sh.img.naturalWidth) {
+    c.imageSmoothingEnabled = true; c.filter = "grayscale(0.35) sepia(0.25)";
+    const z = 1 + into / SHOT_MS * 0.04;  // a slow push in
+    c.save(); c.beginPath(); c.rect(ix, iy, iw, ih); c.clip();
+    c.drawImage(sh.img, ix - iw * (z - 1) / 2, iy - ih * (z - 1) / 2, iw * z, ih * z); c.restore(); c.filter = "none";
+  }
+  c.textAlign = "left"; c.textBaseline = "middle";
+  const tx = ix + iw + 10;
+  c.fillStyle = "#d8b048"; c.font = "700 7px system-ui, sans-serif"; c.fillText("SCREEN TEST", tx, y + 20);
+  c.fillStyle = "#f4ecd8"; c.font = "700 11px Georgia, serif"; c.fillText(sh.name, tx, y + 38);
+  c.fillStyle = "#a89a80"; c.font = "italic 6.5px Georgia, serif";
+  const t = screen.title.length > 30 ? screen.title.slice(0, 29) + "…" : screen.title; c.fillText(`for "${t}"`, tx, y + 50);
+  c.fillStyle = "#7a6e5a"; c.font = "600 6px system-ui, sans-serif"; c.fillText(`take ${Math.min(k, screen.imgs.length - 1) + 1} of ${screen.imgs.length}`, tx, y + H - 26);
+  c.restore();
+}
+// The composer plays 10 s of a new score (live page only: browsers play sound once the page has been clicked).
+const PLAY_MS = 10000;
+let playUntil = 0, audio = null;
+function playScore(e) {
+  playUntil = NOW() + PLAY_MS;
+  if (!VIDEO) {
+    try {
+      if (audio) audio.pause();
+      audio = new Audio(`/files/${encodeURIComponent(e.run)}/${e.music}`); audio.volume = 0.8;
+      audio.play().catch(() => log("Composer: click the page once to hear the score next time", e.title, realDate().getTime() / 1000));
+      const a = audio;
+      for (let i = 1; i <= 10; i++) setTimeout(() => { a.volume = Math.max(0, 0.8 * (1 - i / 10)); }, PLAY_MS - 1500 + i * 150);
+      setTimeout(() => a.pause(), PLAY_MS + 100);
+    } catch (err) { /* no sound: the notes still fly */ }
+  }
+  return PLAY_MS + 300;
+}
+document.addEventListener("click", () => { if (!window.__unlocked) { window.__unlocked = true; const a = new Audio(); a.play().catch(() => {}); } }, {once: true});
 let lastQueue = 0;
 function stepQueue() { if (NOW() - lastQueue < 1500) return; lastQueue = NOW(); const e = queue.shift(); if (e) handoff(e); }
 
@@ -357,7 +422,7 @@ let replay = null;
 function replayLength(secs) { return Math.min(14, 2.5 + Math.log2(1 + Math.max(secs, 0) / 20) * 1.6); }
 async function startReplay(id) {
   const d = await (await fetch(`/api/office/timeline/${encodeURIComponent(id)}`)).json();
-  mode = "replay"; $("live").classList.remove("on");
+  mode = "replay"; $("live").classList.remove("on"); d.id = d.id || id;
   $("log").innerHTML = ""; queue.length = 0;
   people_by.director.announce(d.title);
   let t = 8;  // after the director's speech
@@ -365,7 +430,7 @@ async function startReplay(id) {
     const real = (it.end || it.start) - it.start, len = replayLength(real);
     const x = {...it, real, from: t, to: t + len}; t += len + 0.8; return x;
   });
-  replay = {title: d.title, items, t: 0, last: NOW(), total: t};
+  replay = {id: d.id, title: d.title, items, t: 0, last: NOW(), total: t};
   log(`Replay: ${d.title}`, "", Date.now() / 1000);
 }
 function stepReplay(now) {
@@ -384,7 +449,8 @@ function stepReplay(now) {
     }
     if (replay.t >= it.to && !it.handed) {
       it.handed = true;
-      if (it.next && it.status === "done") handoff({from: it.desk, to: it.next, what: it.stage, title: replay.title, t: it.end});
+      if (it.next && it.status === "done") handoff({from: it.desk, to: it.next, what: it.stage, title: replay.title, t: it.end,
+                                                    run: replay.id, portraits: it.portraits, music: it.music, punch: it.punch});
     }
   }
   desks = fresh;
@@ -722,7 +788,7 @@ function paper(x, y, w, h, lines) { P(x, y, w, h, O); P(x + 1, y + 1, w - 2, h -
 
 function drawDesk(id, now) {
   const d = DESKS[id], st = (desks[id] || {state:"idle"}).state, x = d.x * T, y = d.y * T, w = d.w * T;
-  const working = st === "working", f = Math.floor(now / 150);
+  const working = st === "working" || (id === "composer" && NOW() < playUntil), f = Math.floor(now / 150);
   if (id === "director") {
     deskBox(x - 4, y, w + 8, "#6a3a24", "#4e2a18");
     const n = (desks.director && desks.director.tasks || []).filter(t => t.state === "waiting").length + (stacks.director || 0);
@@ -792,7 +858,8 @@ function piano(x, y, w, working, now) {  // an upright piano instead of a desk; 
   for (let k = 0; k < 16; k++) { P(x + k * 2, y, 1, 6, "#c8c4b8"); if (k % 7 !== 2 && k % 7 !== 6) P(x + 1 + k * 2, y, 1, 3, "#1a1a1a"); }
   if (working) for (let n = 0; n < 2; n++) P(x + ((Math.floor(now / 120) * (3 + n * 5)) % 15) * 2, y + 3, 2, 3, "#9ab0e0");
   P(x, y + 6, w, 1, O); P(x + 2, y + 7, w - 4, 6, "#4a2a1c"); P(x + 2, y + 13, 3, 3, "#2a1810"); P(x + w - 5, y + 13, 3, 3, "#2a1810");
-  if (working && Math.floor(now / 500) % 2) over.push({t: "note", x: x + 4 + (Math.floor(now / 500) % 5) * 5, y: y - 24 - (now / 60) % 8});
+  if (NOW() < playUntil) for (let n = 0; n < 4; n++) { const k = ((now / 1400) + n / 4) % 1; over.push({t: "note", x: x + 4 + n * 7 + Math.sin(k * 6 + n) * 3, y: y - 20 - k * 22, a: 1 - k}); }
+  else if (working && Math.floor(now / 500) % 2) over.push({t: "note", x: x + 4 + (Math.floor(now / 500) % 5) * 5, y: y - 24 - (now / 60) % 8});
   if (stacks.composer) { P(x + w - 9, y - 23, 8, 5, O); P(x + w - 8, y - 22, 6, 3, "#e9c46a"); }
 }
 
@@ -1060,7 +1127,7 @@ function overlay(now) {
       c.fillStyle = "#fff6d8"; c.beginPath(); c.moveTo(o.x - 3, y + h / 2 - 0.5); c.lineTo(o.x + 1, y + h / 2 + 5); c.lineTo(o.x + 3, y + h / 2 - 0.5); c.fill();
       c.fillStyle = "#3a1a10"; lines.forEach((l, i) => c.fillText(l, x, y - h / 2 + 7.5 + i * 9));
     } else if (o.t === "note") {
-      c.font = "700 8px system-ui, sans-serif"; c.fillStyle = "rgba(240,230,200,0.85)"; c.fillText("♪", o.x, o.y);
+      c.font = "700 8px system-ui, sans-serif"; c.fillStyle = `rgba(240,230,200,${0.85 * (o.a ?? 1)})`; c.fillText("♪", o.x, o.y);
     } else if (o.t === "z") {
       for (let n = 0; n < 2; n++) {  // two z's floating up, outlined dark grey so they read on the light floor
         const k = ((now / 1400) + n / 2) % 1, a = k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85 * 0.8;
@@ -1135,6 +1202,7 @@ function frame(now) {
   ctx.drawImage(buf, OX * dpr, 0, BW * S * dpr, BH * S * dpr);
   ctx.setTransform(S * dpr, 0, 0, S * dpr, OX * dpr, 0); cables(now);
   overlay(now);
+  ctx.setTransform(S * dpr, 0, 0, S * dpr, OX * dpr, 0); drawScreen(ctx, now);
   if (VIDEO) videoCaption(now); else requestAnimationFrame(frame);
 }
 
