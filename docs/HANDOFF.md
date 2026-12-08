@@ -16,15 +16,13 @@ Updated 2026-12-08.
 
 ## Waiting for the user
 
-- **A friend's cameo: the boat film at the storyboard; the welder film parked** (2026-12-08). The user: Walt didn't
-  look like him (an old man; beard and cheeks wrong) and had 3 fingers + thumb in a take; focus on the boat, the
-  welder "needs much more rework". Boat `runs/20261208_a-press-photographer-visits-a-man-who-built-a-sa`: portrait
-  `scratch/friend/portraits/boat_like_83.png` (klein with both his photos and his beard described as it is: clean
-  cheeks, broad light-grey beard on chin and jaw only, round full face); shots recomposed so he faces us (shot 1 behind
-  the bow, shot 3 over Ruth's shoulder; in profile no likeness survives). Keyframes picked by me: shot 1 and shot 3,
-  the others are candidates. Waiting for the user to review/approve; then check every frame for hands.
-  Welder `runs/20261208_a-handyman-welds-a-leaking-pipe-in-his-basement` waits for rework (old portrait, old shots).
-  Walt is `own_voice`. Backups in `scratch/film/20261208_a-*_old_walt/`, `scratch/film/boat_film_before_ots.json`.
+- **A friend's cameo** (2026-12-08; portraits look like him now: klein with both his photos and his beard described
+  as it is, he faces us in every shot; Walt is `own_voice`).
+  Boat `runs/20261208_a-press-photographer-visits-a-man-who-built-a-sa`: rendered with the user's go (final.mp4, 16.8 s;
+  lines right, his hands checked by me). Office movie `scratch/office/office_20261208_boat_final.mp4` (script to render).
+  Welder remade as a solo film by the user's script: `runs/20261208_a-handyman-alone-in-his-basement-welds-a-leaking`
+  (LLM version in `film_llm.json`; portrait `scratch/friend/portraits/welder_like_82.png`; prop WELDER, the old machine).
+  At the storyboard, keyframes picked by me, waiting for the user. The old welder run with two men is superseded.
 - **Office movies** (FullHD, the composer's score heard; the title plate names the films):
   `scratch/office/office_20261208_friend_films.mp4` (both first films) and
   `scratch/office/office_20261208_boat_remake.mp4` (the remake). Journals: copies of
