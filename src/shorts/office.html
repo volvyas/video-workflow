@@ -199,7 +199,10 @@ class Person {
     this.bubble = null; this.carry = false; this.errand = null; this.spot = null; this.step = 0;
   }
   goTo(p, mode) { this.route = path(this, p); this.mode = mode; }
-  say(text, ms = 2600, yell = false) { this.bubble = {text, until: NOW() + ms, yell}; }
+  say(text, ms = 2600, yell = false) {
+    this.bubble = {text, until: NOW() + ms, yell};
+    if (VIDEO) audioCues.push({t: vnow / 1000, sound: "mumble", seconds: Math.min(ms, 3500) / 1000});  // talk you can't make out
+  }
   announce(title) {  // the director walks out onto the floor and tells everybody about the new picture
     const t = cleanTitle(title);
     this.speech = pick(ANNOUNCE).replace("{title}", t ? `"${t}"` : "our next picture");
@@ -253,7 +256,7 @@ class Person {
     }
     else if (this.mode === "errand") {  // reached the next desk: hand the folder over, then go home
       const e = this.errand;
-      this.carry = false; this.say(e.line, 1900);
+      this.carry = false; this.say(e.line, e.carry === "reel" ? 2600 : 1900);
       const rec = people_by[e.to];  // the receiver answers once the courier has spoken (side by side, bubbles would overlap)
       if (rec) later(() => { if (!rec.bubble) rec.say(e.reply || "thanks!", 1600); }, 2000);
       stacks[e.to] = (stacks[e.to] || 0) + 1; later(() => stacks[e.to] = Math.max(0, (stacks[e.to] || 1) - 1), 9000);
@@ -261,7 +264,7 @@ class Person {
     }
   }
   deliver(e) {
-    this.errand = e; this.carry = true; this.spot = null;
+    this.errand = e; this.carry = e.carry || true; this.spot = null;
     this.goTo(dropOff(e.to), "errand");
   }
 }
@@ -297,16 +300,23 @@ function handoff(e) {
   const line = e.failed ? `${e.what} failed` : (LINES[e.what] || `${e.what} done`);
   log(`${NAMES[e.from]} → ${NAMES[e.to]}: ${line}${e.scene ? " (shot " + e.scene + ")" : ""}`, e.title, e.t);
   if (!who) return;
-  if (who.errand || who.mode === "announce" || who.mode === "speech" || who.mode === "listen" || who.mode === "gather") { queue.push(e); return; }
+  if (held[e.from] || who.errand || who.mode === "announce" || who.mode === "speech" || who.mode === "listen" || who.mode === "gather") { queue.push(e); return; }
   if (e.failed) { who.say(failLine(e.from), 3500); return; }
   const job = {to: e.to, line, reply: e.to === "director" ? pick(["Swell!", "Attaboy!", "Now we're cooking!"]) :
                                       e.from === "director" ? "Rolling!" : pick(["got it", "on it!", "thanks!"])};
+  if (e.what === "assemble") {  // the last move: the editor brings the finished film to the director (the user, 2026-12-09)
+    who.deliver({to: "director", line: "It's finally done, boss!", carry: "reel",
+                 reply: pick(["That's a wrap, people!", "Swell! Print it!", "Now THAT's a picture!"])});
+    return;
+  }
   let wait = 0;
+  if (e.from === "voice" && VIDEO) wait = boothPlayback(e);
   if (e.from === "casting" && e.portraits && e.portraits.length) wait = screenTest(e);
   if (e.from === "composer" && e.music) wait = playScore(e);
   if (wait) {  // the show first, then the folder goes over
     who.errand = {waiting: true};
-    later(() => who.say(remarkFor({...e, from: e.from}) || (e.from === "casting" ? "Ain't they swell?" : "Bravo, maestro!"), 3000), 400);
+    later(() => who.say(remarkFor({...e, from: e.from}) || (e.from === "casting" ? "Ain't they swell?" :
+                        e.from === "voice" ? "Listen to this!" : "Bravo, maestro!"), 3000), 400);
     later(() => who.deliver(job), wait);
     return;
   }
@@ -374,6 +384,56 @@ function playScore(e) {
   }
   return PLAY_MS + 300;
 }
+// A desk's work stays on screen until its worker has sat at it, working, for at least 2 s (the user, 2026-12-09:
+// "the action mostly happens while the writer is away from his place"; short jobs flashed by before anyone sat down).
+const MIN_WORK_MS = 2000, MAX_HOLD_MS = 15000;
+const sat = {}, held = {};  // desk -> ms its worker sat there while it worked; desk -> {desk: the real state, since}
+function holdWork(before) {
+  for (const id of Object.keys(DESKS)) {
+    const was = before[id] || {}, now = desks[id] || {};
+    if (now.state === "working") { if (was.state !== "working" && !held[id]) sat[id] = 0; delete held[id]; continue; }
+    if (was.state === "working" && (sat[id] || 0) < MIN_WORK_MS) {
+      held[id] = {desk: now, since: held[id] ? held[id].since : NOW()};
+      desks[id] = was;
+    } else if (held[id]) { held[id].desk = now; desks[id] = was; }
+  }
+}
+function stepHolds(dtMs) {
+  for (const id of Object.keys(DESKS)) {
+    const p = people_by[id], d = desks[id] || {};
+    if (d.state === "working" && p && p.mode === "seated" && !p.route.length) sat[id] = (sat[id] || 0) + dtMs;
+    const h = held[id];
+    if (h && ((sat[id] || 0) >= MIN_WORK_MS || NOW() - h.since > MAX_HOLD_MS)) { desks[id] = h.desk; delete held[id]; }
+  }
+}
+// Video: whoever has work coming in the next few seconds heads back to the desk now, so it is done in the chair.
+function summonAhead() {
+  const E = vid.entries, t = vnow / 1000;
+  for (let j = vid.next; j < E.length && E[j].v <= t + 4; j++)
+    for (const d of E[j].snap.desks || []) if (d.state === "working") {
+      const p = people_by[d.id];
+      if (!p || p.id === "director") continue;
+      p.until = Math.max(p.until, NOW() + 8000);  // and doesn't wander off in the meantime
+      if (p.errand || ["seated", "home", "listen", "gather"].includes(p.mode)) continue;
+      p.spot = null; p.goTo(p.home, "home");
+    }
+}
+// The voice booth plays 5 s of the lines it recorded on fast-forward (video only: office_sounds.booth makes the sound).
+function boothPlayback(e) {
+  audioCues.push({t: vnow / 1000, sound: "booth", run: e.run, seconds: 5});
+  return 5300;
+}
+// While a desk works, its sound runs in the video (office_sounds.py): these are the spans, in video seconds.
+const DESK_SOUND = {writer: "typewriter", checker: "typewriter", painter: "pencil", camera: "projector", editor: "scissors"};
+const workFrom = {};
+function trackWork() {
+  const t = vnow / 1000;
+  for (const id of Object.keys(DESK_SOUND)) {
+    const on = (desks[id] || {}).state === "working";
+    if (on && workFrom[id] == null) workFrom[id] = t;
+    if (!on && workFrom[id] != null) { audioCues.push({t: workFrom[id], sound: DESK_SOUND[id], seconds: t - workFrom[id]}); workFrom[id] = null; }
+  }
+}
 document.addEventListener("click", () => { if (!window.__unlocked) { window.__unlocked = true; const a = new Audio(); a.play().catch(() => {}); } }, {once: true});
 let lastQueue = 0;
 function stepQueue() { if (NOW() - lastQueue < 1500) return; lastQueue = NOW(); const e = queue.shift(); if (e) handoff(e); }
@@ -391,7 +451,9 @@ let mode = "live", firstLoad = true;
 const knownRuns = new Set();
 const failSeen = new Set();
 function applySnap(d, animate) {
+    const before = desks;
     desks = Object.fromEntries(d.desks.map(x => [x.id, x]));
+    holdWork(before);
     for (const x of d.desks) for (const t of x.tasks || []) if (t.state === "failed") {
       const key = [x.id, t.run, t.stage, t.error].join("|");
       if (failSeen.has(key)) continue;
@@ -1044,7 +1106,14 @@ function drawPerson(p, now) {
     legs(x, y, dir, phase, pal, walking);
     sprite(rows, pal, x, y, dir === "l");
     accessories(d, x, y, dir, dir === "l", pal);
-    if (p.carry) {  // a manila folder in front
+    if (p.carry === "reel") {  // a can of film in front
+      const cx = dir === "l" ? x - 3 : dir === "r" ? x + 8 : x + 2, S = "#b8bcc4", D = "#6a6e76";
+      if (dir !== "u") {
+        P(cx + 2, y + 7, 5, 1, O); P(cx + 1, y + 8, 7, 1, O); P(cx, y + 9, 9, 5, O); P(cx + 1, y + 14, 7, 1, O); P(cx + 2, y + 15, 5, 1, O);
+        P(cx + 2, y + 8, 5, 1, S); P(cx + 1, y + 9, 7, 5, S); P(cx + 2, y + 14, 5, 1, S);
+        P(cx + 2, y + 10, 2, 1, D); P(cx + 5, y + 10, 2, 1, D); P(cx + 3, y + 13, 3, 1, D); P(cx + 4, y + 11, 1, 1, O);
+      } else P(x + 10, y + 9, 3, 6, S);
+    } else if (p.carry) {  // a manila folder in front
       const cx = dir === "l" ? x - 3 : dir === "r" ? x + 8 : x + 3;
       if (dir !== "u") { P(cx, y + 9, 8, 6, O); P(cx + 1, y + 10, 6, 4, "#e8c46a"); P(cx + 1, y + 10, 6, 1, "#f4d88a"); }
       else P(x + 10, y + 9, 3, 5, "#e8c46a");
@@ -1180,7 +1249,7 @@ function steam(now) {
 let last = NOW(), hover = null;
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  runTimers(); stepQueue();
+  runTimers(); stepQueue(); stepHolds(dt * 1000);
   stepReplay(now);
   for (const p of people) p.update(dt, now, desks[p.id] || {state:"idle"});
   if (realDate().getHours() !== bgHour) drawRoom();
@@ -1329,12 +1398,15 @@ function videoStep() {
     for (const r of e.snap.runs || []) if (!knownRuns.has(r.id)) vid.title = cleanTitle(r.title);
     applySnap(e.snap, true);
   }
+  summonAhead();
+  trackWork();
   // the real moment on the wall clock: in between two entries it runs from one to the next (fast-forward)
   const i = Math.max(0, vid.next - 1), a = E[i], b = E[i + 1];
   if (b && t >= a.v) { const k = Math.min(1, (t - a.v) / Math.max(0.01, b.v - a.v)); vreal = a.t + k * (b.t - a.t); vid.ff = (b.t - a.t) / Math.max(0.01, b.v - a.v); }
   else { vreal = a ? a.t + Math.max(0, t - (a ? a.v : 0)) : vreal; vid.ff = 1; }
 }
-window.officeVideoCues = () => audioCues;
+window.officeVideoCues = () => audioCues.concat(Object.keys(workFrom).filter(id => workFrom[id] != null)
+  .map(id => ({t: workFrom[id], sound: DESK_SOUND[id], seconds: vnow / 1000 - workFrom[id]})));
 window.officeVideoFrames = function (n, fps) {
   const out = [];
   for (let k = 0; k < n; k++) {

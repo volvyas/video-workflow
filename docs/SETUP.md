@@ -720,6 +720,13 @@ with a "Behind the scenes" title plate, the director announces a run created up 
 and a caption shows the date and time, the film and what the office is doing. 94 min of a film day became 2 min of
 video in under 2 min of rendering.
 
+The room is heard too (`OFFICE_VIDEO_SOUNDS`, on): the composer plays 10 s of each new score, the writer and
+fact-checker type, the painter's pencil scratches, the camera crew's projector clatters and the editor's scissors snip
+while their desk works; every speech bubble comes with muffled talk (the films' own lines through a wall), and the
+voice booth plays 5 s of the run's recorded lines on fast-forward when it hands them over. The sounds are made in
+`src/shorts/office_sounds.py` with numpy (no sound files). At the end the editor carries the film can to the
+director: "It's finally done, boss!"
+
 **Cleanup and archive** (right-click a run in the list): frees the disk once a film is finished. It first shows what it will do and asks. Afterwards the run folder holds only its own `.mp4` files (`final.mp4` or whatever you renamed it to) and `archive.zip`. Deleted: every other sound and video (clips, takes, segments, voice tracks, music) and the image versions you didn't pick (`images/candidates/`, `cast/candidates/`, `try_*.png`). Moved into `archive.zip`: everything else: every `.json`, the chosen `images/scene_NN.png`, the cast portraits and voice samples (`cast/<id>.png`, `cast/<id>_voice.wav`, so a re-make keeps the faces and voices), logs, captions, parallax layers. The run then leaves the storyboard list; unzip `archive.zip` into its folder to bring it back (re-rendering then needs voice, clips and music made again: `shorts resume RUN --force voice`). It can't run while the run has storyboard jobs.
 
 ## 9. YouTube upload

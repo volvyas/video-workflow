@@ -115,6 +115,8 @@ def _desk_for_job(kind: str) -> str | None:
 def _next_desk(stages: dict, stage: str) -> str | None:
     """The desk the work goes to after `stage`: the next stage of the pipeline this run has. None when the same
     desk goes on (voice then align) or the run ends here."""
+    if stage == "assemble":  # the finished film goes to the director (the editor's last walk, 2026-12-09)
+        return "director"
     for s in STAGES[STAGES.index(stage) + 1:]:
         # a pending approve still counts: the storyboard waits on the director's desk
         if s in stages and (stages[s].status != "pending" or s == "approve"):

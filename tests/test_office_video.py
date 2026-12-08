@@ -1,4 +1,5 @@
 """The office video (src/shorts/office_video.py): journal, squeezing the day, the Marionette client."""
+import numpy as np
 import json
 import socket
 import threading
@@ -129,3 +130,40 @@ def test_sound_args_place_each_score_at_its_cue(tmp_path):
     assert "amix=inputs=2" in f and "atrim=0:45.00" in f
     assert a[a.index("-t", a.index("-t") + 1) + 1] == "5.00"          # the last one is cut at the video's end
     assert ov.sound_args([{"t": 1, "run": "r1", "file": None}], tmp_path, 10) == []
+
+
+def test_room_sounds_are_mixed_with_the_score(tmp_path):
+    from shorts import office_sounds as snd
+    from shorts.media.ffmpeg import ffmpeg_bin
+
+    rng = np.random.default_rng(1)
+    for make in (snd.typewriter, snd.pencil, snd.projector, snd.scissors) * 5:  # random starts, some below 0
+        x = make(2.0, rng)
+        assert len(x) == 2 * snd.SR and 0.5 < np.max(np.abs(x)) <= 0.91
+    fast = snd.booth(np.sin(np.arange(snd.SR * 12) / 20.0))
+    assert abs(len(fast) / snd.SR - 5.0) < 0.1                   # 11 s of lines in 5 s
+    run = tmp_path / "r1" / "audio"
+    run.mkdir(parents=True)
+    import wave
+    with wave.open(str(run / "scene_01.wav"), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000)
+        w.writeframes((np.sin(np.arange(24000 * 3) / 9.0) * 8000).astype("<i2").tobytes())
+    cues = [{"t": 1.0, "sound": "typewriter", "seconds": 3.0}, {"t": 2.0, "sound": "mumble", "seconds": 2.0},
+            {"t": 4.0, "sound": "scissors", "seconds": 0.0}, {"t": 5.0, "sound": "booth", "run": "gone", "seconds": 5}]
+    out = snd.track(cues, tmp_path, 8.0, ffmpeg_bin(), tmp_path / "sfx.wav")
+    with wave.open(str(out)) as w:
+        a = np.frombuffer(w.readframes(w.getnframes()), "<i2")
+    assert abs(len(a) / snd.SR - 8.0) < 0.01
+    assert np.abs(a[: int(0.9 * snd.SR)]).max() == 0 and np.abs(a[snd.SR: 4 * snd.SR]).max() > 1000
+    assert np.abs(a[int(4.2 * snd.SR):]).max() == 0              # nothing after the typing: the booth's run is gone
+    assert snd.track([{"t": 1, "sound": "kazoo", "seconds": 2}], tmp_path, 5, ffmpeg_bin(), tmp_path / "x.wav") is None
+    a = ov.sound_args([{"t": 1.0, "sound": "pencil", "seconds": 2}], tmp_path, 8.0, sfx=out)
+    f = a[a.index("-filter_complex") + 1]
+    assert a.count("-i") == 1 and str(out) in a and "amix" not in f   # the room alone; a cue with "sound" has no file
+
+
+def test_a_finished_film_at_the_end_leaves_time_for_the_editors_walk():
+    e = [{"t": 0.0, "snap": {"events": []}}, {"t": 10.0, "snap": {"events": [{"what": "assemble"}]}}]
+    assert ov.duration(e, [0.0, 10.0]) >= 10.0 + ov.FINALE
+    e[1]["snap"]["events"] = [{"what": "music"}]
+    assert ov.duration(e, [0.0, 10.0]) < 10.0 + ov.FINALE

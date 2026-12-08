@@ -152,8 +152,16 @@ def video_times(entries: list[dict[str, Any]], max_seconds: float | None = None)
     return v
 
 
+FINALE = 18.0  # a film finished near the end: the editor walks the film can to the director (2026-12-09)
+
+
 def duration(entries: list[dict[str, Any]], times: list[float]) -> float:
-    return times[-1] + max(holds(entries)[0][-1], OUTRO) if times else 0.0
+    if not times:
+        return 0.0
+    tail = max(holds(entries)[0][-1], OUTRO)
+    if any(ev.get("what") == "assemble" for e in entries[-6:] for ev in (e.get("snap") or {}).get("events") or []):
+        tail = max(tail, FINALE)
+    return times[-1] + tail
 
 
 # ---------------------------------------------------------------- 3. rendering with headless Firefox
@@ -263,12 +271,14 @@ def frames(page_url: str, entries: list[dict[str, Any]], times: list[float], fps
         shutil.rmtree(prof, ignore_errors=True)
 
 
-def sound_args(cues: list[dict[str, Any]], runs_dir: Path, length: float) -> list[str]:
+def sound_args(cues: list[dict[str, Any]], runs_dir: Path, length: float, sfx: Path | None = None) -> list[str]:
     """ffmpeg inputs and filter for the video's sound: each cue's score from its start, `seconds` long, faded in and
-    out, at its moment in the video (the user, 2026-12-08: "I did not hear music from composer in movie").
-    Empty when no cue has a file."""
+    out, at its moment in the video (the user, 2026-12-08: "I did not hear music from composer in movie"), plus
+    `sfx`, the room's sounds made by office_sounds.track. Empty when there is nothing to hear."""
     inputs, parts = [], []
     for c in cues:
+        if "sound" in c:  # a room sound: it is in `sfx`
+            continue
         f = Path(runs_dir) / str(c.get("run", "")) / str(c.get("file") or "")
         if not c.get("file") or not f.is_file():
             continue
@@ -278,6 +288,10 @@ def sound_args(cues: list[dict[str, Any]], runs_dir: Path, length: float) -> lis
         ms = int(at * 1000)
         parts.append(f"[{n + 1}:a]aformat=sample_rates=48000:channel_layouts=stereo,afade=t=in:d=0.4,"
                      f"afade=t=out:st={max(0.0, dur - 1.5):.2f}:d=1.5,adelay={ms}|{ms}[s{n}]")
+    if sfx is not None and Path(sfx).is_file():
+        n = len(inputs) // 4
+        inputs += ["-t", f"{length:.2f}", "-i", str(sfx)]
+        parts.append(f"[{n + 1}:a]aformat=sample_rates=48000:channel_layouts=stereo[s{n}]")
     if not parts:
         return []
     k = len(parts)
@@ -288,7 +302,7 @@ def sound_args(cues: list[dict[str, Any]], runs_dir: Path, length: float) -> lis
 
 def render(page_url: str, journal: Path, out: Path, ffmpeg: str, firefox: str = "firefox", fps: int = 30,
            max_seconds: float | None = None, start: float | None = None, end: float | None = None,
-           runs_dir: Path | None = None) -> Path:
+           runs_dir: Path | None = None, sounds: bool = True) -> Path:
     entries = load_journal(journal, start, end)
     if not entries:
         raise ValueError(f"{journal}: no entries in that time window")
@@ -307,16 +321,29 @@ def render(page_url: str, journal: Path, out: Path, ffmpeg: str, firefox: str = 
         rc = enc.wait()
     if rc != 0:
         raise RuntimeError(f"ffmpeg failed ({rc})")
-    snd = sound_args(cues, runs_dir or Path(journal).parent.parent, duration(entries, times)) if cues else []
+    rd, length = runs_dir or Path(journal).parent.parent, duration(entries, times)
+    sfx = None
+    if sounds and any("sound" in c for c in cues):
+        from shorts import office_sounds
+
+        sfx = office_sounds.track(cues, rd, length, ffmpeg, out.with_name(out.stem + ".sfx.wav"))
+    snd = sound_args(cues, rd, length, sfx) if cues else []
     if not snd:
         silent.replace(out)
         return out
-    log.info("office video: %d score cue(s) at %s s", len(cues), ", ".join(f"{c['t']:.0f}" for c in cues))
+    scores = [c for c in cues if "file" in c]
+    for c in cues:
+        if c.get("sound") == "booth":
+            log.info("office video: voice booth at %.1f s", c["t"])
+    log.info("office video: %d score cue(s) at %s s, %d room sound(s)", len(scores),
+             ", ".join(f"{c['t']:.0f}" for c in scores), len(cues) - len(scores))
     r = subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", str(silent), *snd, "-c:v", "copy",
                         "-movflags", "+faststart", str(out)])
     if r.returncode != 0:
         raise RuntimeError(f"ffmpeg failed mixing the sound ({r.returncode})")
     silent.unlink()
+    if sfx:
+        sfx.unlink(missing_ok=True)
     return out
 
 

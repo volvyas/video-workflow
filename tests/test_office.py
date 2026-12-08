@@ -127,3 +127,7 @@ def test_office_page_and_api(tmp_path, monkeypatch):
         assert c.get("/api/office/timeline/nope").status_code == 404
     finally:
         httpd.shutdown()
+
+
+def test_the_finished_film_goes_to_the_director():
+    assert office._next_desk({}, "assemble") == "director"

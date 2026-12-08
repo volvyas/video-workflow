@@ -183,6 +183,9 @@ class AppSettings(BaseModel):
     office_record_every: float = 3.0
     office_firefox: str = "firefox"
     office_video_fps: int = 30
+    # The office video's room sounds (2026-12-09): typewriter, pencil, projector, scissors while a desk works, muffled
+    # talk under every speech bubble, the voice booth's lines on fast-forward. Off: only the composer's score.
+    office_video_sounds: bool = True
     image_candidates: int = 1  # images per scene in the first round (pick on the storyboard; QA keeps the best)
     image_qa_enabled: bool = True
     image_qa_min_score: int = 6

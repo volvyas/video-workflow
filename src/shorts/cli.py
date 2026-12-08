@@ -413,7 +413,8 @@ def office_video_cmd(
         url = f"http://127.0.0.1:{httpd.server_address[1]}/office?video=1"
         typer.echo(f"rendering {journal.name} ...")
         office_video.render(url, journal, out, ffmpeg_bin(), app_.office_firefox, app_.office_video_fps,
-                            minutes * 60 if minutes else None, ts(start), ts(end), runs_dir=Path(app_.runs_dir))
+                            minutes * 60 if minutes else None, ts(start), ts(end), runs_dir=Path(app_.runs_dir),
+                            sounds=app_.office_video_sounds)
     finally:
         httpd.shutdown()
     typer.secho(f"office video: {out.resolve()}", fg="green")
