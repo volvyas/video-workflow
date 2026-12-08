@@ -30,6 +30,8 @@ def test_stages_put_desks_to_work_and_finished_ones_hand_over(tmp_path):
     assert _desk(snap, "casting")["state"] == "working"
     assert _desk(snap, "casting")["tasks"][0]["since"] == now - 100
     assert _desk(snap, "writer")["state"] == "idle"
+    assert office.snapshot([run], [], now=run.manifest.created_at + 60)["runs"][0]["id"] == run.id  # announced
+    assert office.snapshot([run], [], now=run.manifest.created_at + office.RECENT_S + 1)["runs"] == []
     assert [(e["from"], e["to"], e["what"]) for e in snap["events"]] == [
         ("writer", "checker", "script"), ("checker", "casting", "review")]
     # a day later the handoffs are history

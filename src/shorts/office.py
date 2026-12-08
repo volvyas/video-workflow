@@ -172,7 +172,10 @@ def snapshot(all_runs: list[Run], jobs: list[dict], box: dict[str, Any] | None =
         task(box["comfy_desk"], "working", run=None, title="outside the pipeline", stage="comfyui")
 
     events.sort(key=lambda e: e["t"])
-    return {"now": now, "desks": list(desks.values()), "events": events[-MAX_EVENTS:], "box": box}
+    # new runs: the page's director announces each one he hasn't seen ("We need to shoot <title>!")
+    new = [{"id": r.id, "title": titles[r.id], "created_at": r.manifest.created_at} for r in all_runs
+           if now - r.manifest.created_at < RECENT_S]
+    return {"now": now, "desks": list(desks.values()), "events": events[-MAX_EVENTS:], "box": box, "runs": new}
 
 
 class BoxProbe:

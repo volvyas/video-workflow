@@ -687,7 +687,12 @@ Terminal equivalents: `shorts approve RUN`, `shorts reject RUN --note "..."`. An
 
 **The office** (http://localhost:8765/office, same server): the pipeline drawn as a 2D office, one desk per job
 (Writer = script, Fact-checker = review, Casting, Voice booth = voice + align, Composer = music, Painter = images and
-re-rolls, Director = you at the approve gate, Camera crew = LTX motion, Editor = assemble). A desk works while its
+re-rolls, Director = the approve gate, Camera crew = LTX motion, Editor = assemble), drawn as a 1950s studio: no
+computers (typewriter, bookshelf, phone, tape recorder, piano, drawing board, a camera on a dolly the operator rides,
+an editing machine). When a new run appears, the director walks out with a megaphone and shouts one of ten lines
+with its title ("Places, everybody! ... goes before the cameras today!"); the crew answers. He opens every replay
+the same way, carries approved storyboards to the camera crew, and a click on his desk (or `/office?announce=Title`)
+makes him do it again. A desk works while its
 stage runs in any run's manifest or a storyboard job runs (re-roll, music, clip); the camera crew shows the render
 progress. Finished stages of the last 24 h become handoffs: the worker carries a folder to the next desk. Idle
 workers wander to the coffee machine, the sofa and the windows and chat. Storyboards waiting for approval pile up on
