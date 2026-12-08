@@ -16,21 +16,24 @@ Updated 2026-12-08.
 
 ## Waiting for the user
 
-- **A friend's cameo, two quick gags rendered** (2026-12-08, consent given; his photos, voice and portraits stay in
-  `scratch/friend/`, not in git). Portraits by klein from his photo (`scratch/friend/portraits/welder_55.png`,
-  `boat_55.png`, installed as `cast/walt.png`; his character is "Walt"). Scripts hand-written (the LLM's versions
-  kept as `film_llm.json`). The user approved both; waiting for their verdict:
-  - GRANDPA'S WELDER `runs/20261208_a-handyman-welds-a-leaking-pipe-in-his-basement/final.mp4` (20 s). Take 2 was
-    tried 3 times: the text and cut alarms were false (checked frames), the kept try plays fine and ends on Gus
-    holding a tin cup under the still's tap.
-  - THE BOAT IN THE LIVING ROOM `runs/20261208_a-man-builds-a-sailboat-in-his-living-room-and-t/final.mp4` (18.6 s).
-    Slip: in take 2 Walt's sledgehammer vanishes for a few seconds and comes back raised. Offer `shorts retake
-    --scene 2`.
-  Voice conversion for Walt only (sample `scratch/friend/friend_voice.wav`) is still to build, then compare by ear.
-- **Office video of these films**: `scratch/office/office_20261208_friend_films.mp4` (FullHD, 5:54), from
-  `runs/.office/journal-20261208-friend-films.jsonl` (a copy of the recorded journal from 21:08 with the premises
-  replaced by the film titles: runs created by `shorts film` carry the premise until the script is rewritten).
-  The recorder keeps running.
+- **A friend's cameo: two quick gags done, waiting for the user's verdict** (2026-12-08, consent given; his photos,
+  voice and portraits stay in `scratch/friend/`, not in git). He is "Walt", marked `own_voice` in film.json: his
+  lines are converted to his own voice (`cast/walt_voice.wav` = `scratch/friend/friend_voice.wav`).
+  - GRANDPA'S WELDER `runs/20261208_a-handyman-welds-a-leaking-pipe-in-his-basement/final.mp4` (20 s), Walt's line
+    re-voiced from the same take (no new render). A/B of LTX's voice vs his: `scratch/film/welder_voice_AB.mp4`;
+    the LTX-voice version is backed up in `scratch/film/welder_backup_ltxvoice/`.
+  - THE BOAT IN THE LIVING ROOM, remade with Ruth the photographer from Mothman (the user: the Sheriff version had
+    the lines swapped between the two men, LTX mixed "the man on the left/right"):
+    `runs/20261208_a-press-photographer-visits-a-man-who-built-a-sa/final.mp4` (18.2 s). Ruth: "Darling, how are you
+    gonna get this baby through that door?" Walt: "...I'll make a bigger door." and he marches to the door and
+    hammers at it (retake 1 of scene 2; the first take was 4.7 s and ended before the payoff). Ruth's planned photo
+    didn't happen. The Sheriff version (`runs/20261208_a-man-builds-a-sailboat-in-his-living-room-and-t`) is
+    superseded.
+- **Office movies** (FullHD, the composer's score heard; the title plate names the films):
+  `scratch/office/office_20261208_friend_films.mp4` (both first films) and
+  `scratch/office/office_20261208_boat_remake.mp4` (the remake). Journals: copies of
+  `runs/.office/journal-20261208-2012.jsonl` with the premises replaced by the titles (a run made by `shorts film`
+  is shown by its premise until the script is written). The recorder keeps running.
 - Proposed: quick-gag rules (known premise, readable silent in 2 s, big visible payoff) into film_system.txt.
 - More Tea? (2026-12-08): 204 views (most on the channel), 36.7% engagement (lowest of the gags; calm first 4 s, payoff at ~10 s). Average view 0:15 of 16.6 s: viewers who stay watch it all; the loss is the swipe in the first 1-2 s.
 - Rock Beats Paper: 154 views, 51.5% engagement (2026-12-07; 90 / 49% on 12-04); Fascinating (20 s) 89 views, 43%, the best film so far and still growing: quick gags are the format to push. Batch 1 (THE FIRST WHEEL, MORE TEA?, TAKE ME TO YOUR LEADER) is ready to upload.
