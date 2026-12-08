@@ -568,58 +568,106 @@ function clock() {
   P(cx, cy + 9, 1, 0, O);
 }
 
-// The AI box as a 1950s arcade fortune-teller: a magician doll in a glass booth with a crystal ball (the user,
-// 2026-12-08: a server rack doesn't fit the 50s). Off: dark, slumped, "CLOSED". Idle: upright, blinking. Busy (ComfyUI
-// running, or an LLM desk at work): hands over the ball, the ball shimmers, the marquee bulbs chase.
-const BALL = {x: RACK.x * T + 16, y: RACK.y * T + 6};  // where the magic leaves the booth (cables start here)
+// The AI box as a 1950s arcade fortune-teller (the user, 2026-12-08: a server rack doesn't fit the 50s; then "must
+// look better"). Domed top with bulbs, twisted gold columns, velvet curtains, a magician over a crystal ball, a carved
+// base. Off: dark, slumped, "CLOSED". Idle: upright, blinking. Busy (ComfyUI running, or an LLM desk at work): hands
+// over the ball, the ball shimmers, the bulbs chase, a fortune card sticks out of the slot.
+const BX = RACK.x * T, BY = 8;                    // the booth's top-left; 32 x 86 px, standing in front of the wall
+const BALL = {x: BX + 16, y: BY + 44};            // where the magic leaves the booth (cables start here)
+const MAGICIAN = [
+  ".....KKKK.....", ".....KKKK.....", ".....KKKK.....", ".....kkkk.....", "...KKKKKKKK...",
+  "....OFFFFO....", "...OFEFFEFO...", "...OFFFFFFO...", "...OMMffMMO...", "....OfMMfO....", ".....OMMO.....",
+  "..CC.WWWW.CC..", ".CCcBWkkWBcCC.", ".CcBBBWWBBBcC.", "CCcBBBBBBBBcCC", "CcBBBBBBBBBBcC", "CcBBBBBBBBBBcC"];
+const MAG_PAL = {K: "#16161a", k: "#a8202a", O: "#24180f", F: "#f0d8c0", f: "#d4b498", E: "#1a1010", M: "#3a2414",
+                 W: "#f4f0e6", C: "#b02430", c: "#4a1a5a", B: "#1c1c24"};
 function boxState() {
   const on = !!(box.comfy && box.comfy.online), llmOn = !!(box.llm && box.llm.online);
   const llmBusy = llmOn && [...LLM].some(id => (desks[id] || {}).state === "working");
-  const gpuBusy = (on && box.comfy.running) || (mode === "replay" && [...GPU].some(id => (desks[id] || {}).state === "working"));
-  return {on: on || llmOn || mode === "replay", busy: gpuBusy || llmBusy || (mode === "replay" && llmBusy)};
+  const replayBusy = mode === "replay" && [...GPU, ...LLM].some(id => (desks[id] || {}).state === "working");
+  return {on: on || llmOn || mode === "replay", busy: !!((on && box.comfy.running) || llmBusy || replayBusy)};
 }
 function rack(now) {
-  const x = RACK.x * T + 1, y = RACK.y * T - 24, {on, busy} = boxState(), f = Math.floor(now / 140);
-  P(x + 1, y + 66, 30, 2, "#0005");
-  // marquee with bulbs
-  P(x + 2, y, 26, 9, O); P(x + 3, y + 1, 24, 7, "#8a2a22"); P(x + 3, y + 1, 24, 1, "#c8a040");
-  for (let i = 0; i < 6; i++) {
-    const lit = busy ? (i + f) % 3 === 0 : on ? (i % 2 === Math.floor(now / 1500) % 2) : false;
-    P(x + 5 + i * 4, y + 3, 2, 2, lit ? "#ffe9a0" : "#5a3a20");
+  const x = BX, y = BY, cx = x + 16, {on, busy} = boxState(), f = Math.floor(now / 130);
+  const GOLD = "#d8b048", GOLD_D = "#9a7024", GOLD_L = "#f6e09a", RED = "#7a1e18", RED_D = "#4e120e", RED_L = "#9a2c22";
+  P(x - 1, y + 84, 34, 3, "#0006");                                                     // shadow on the floor
+  // --- the dome: outline, gold rim, red marquee, a gold shell, bulbs on the arc
+  const dy = y + 18;
+  for (let j = -17; j <= 0; j++) for (let i = -17; i <= 17; i++) {
+    const r = Math.hypot(i, j);
+    if (r > 16.6) continue;
+    P(cx + i - (i > 0 ? 1 : 0), dy + j, 1, 1, r > 15.6 ? O : r > 14.2 ? (j < -10 ? GOLD_L : GOLD) : r > 13.2 ? GOLD_D :
+      r < 5.5 ? (Math.abs(Math.atan2(j, i) + Math.PI / 2) % 0.5 < 0.22 ? GOLD : GOLD_D) : (j < -9 ? RED_L : RED));
   }
-  // glass booth
-  P(x, y + 9, 32, 30, O); P(x + 1, y + 10, 30, 28, "#c8a040");
-  P(x + 3, y + 12, 26, 24, on ? "#3a1a4a" : "#1a1020");
-  for (let j = 0; j < 24; j += 3) P(x + 3, y + 12 + j, 26, 1, on ? "#341642" : "#160c1c");  // velvet folds
-  // the magician doll: top hat, white face, moustache, black suit, red cape
-  const slump = on ? 0 : 3, bob = busy ? Math.round(Math.sin(now / 260)) : 0, hx = x + 12, hy = y + 15 + slump + bob;
-  P(hx - 1, hy - 6, 10, 2, "#111"); P(hx + 1, hy - 11, 6, 6, "#111"); P(hx + 1, hy - 8, 6, 1, "#8a2a22");  // hat
-  P(hx, hy - 4, 8, 7, O); P(hx + 1, hy - 4, 6, 6, "#f0e0d0");                                            // face
-  const blink = on && !busy && Math.floor(now / 160) % 25 === 0;
-  if (on) { P(hx + 2, hy - 2, 1, blink ? 1 : 2, "#111"); P(hx + 5, hy - 2, 1, blink ? 1 : 2, "#111"); }
-  else { P(hx + 2, hy - 1, 2, 1, "#111"); P(hx + 4, hy - 1, 2, 1, "#111"); }                            // closed eyes
-  P(hx + 2, hy + 1, 4, 1, "#2a1a10"); P(hx + 1, hy + 2, 1, 1, "#2a1a10"); P(hx + 6, hy + 2, 1, 1, "#2a1a10");  // moustache
-  P(hx - 4, hy + 3, 16, 12, "#9a1a1a"); P(hx - 1, hy + 3, 10, 12, "#1a1a1e"); P(hx + 3, hy + 3, 2, 5, "#f0f0f0");  // cape, suit, shirt
-  // hands: resting, or waving over the ball
-  const ly = busy ? hy + 7 + Math.round(Math.sin(now / 180) * 2) : hy + 10, ry = busy ? hy + 7 + Math.round(Math.cos(now / 180) * 2) : hy + 10;
-  P(hx - 3, ly, 3, 3, "#f4f0e8"); P(hx + 8, ry, 3, 3, "#f4f0e8");
-  // crystal ball on a stand
-  const bx = BALL.x, by = BALL.y + 2;
-  P(bx - 3, by + 4, 7, 2, "#c8a040");
-  const hue = busy ? ["#7ab8ff", "#a88aff", "#8af0d0", "#c8a0ff"][Math.floor(now / 220) % 4] : on ? "#6a8ab8" : "#3a4048";
-  disc(bx, by, 4, O); disc(bx, by, 3, hue); P(bx - 2, by - 2, 2, 1, "#ffffffaa");
-  if (busy) for (let k = 0; k < 3; k++) P(bx + Math.round(Math.cos(now / 200 + k * 2.1) * 2), by + Math.round(Math.sin(now / 200 + k * 2.1) * 2), 1, 1, "#ffffff");
-  P(x + 3, y + 12, 2, 24, "#ffffff18"); P(x + 26, y + 12, 1, 24, "#ffffff10");  // glass shine
-  // cabinet base: gold trim, a coin slot, and the VRAM gauge
-  P(x, y + 38, 32, 28, O); P(x + 1, y + 39, 30, 26, "#6a1e18"); P(x + 1, y + 39, 30, 2, "#c8a040"); P(x + 1, y + 63, 30, 1, "#c8a040");
-  P(x + 4, y + 44, 10, 7, "#2a1410"); P(x + 8, y + 46, 2, 3, "#111");                                      // coin slot
-  disc(x + 23, y + 50, 5, "#efe6cc"); P(x + 18, y + 50, 11, 1, "#efe6cc");                                 // gauge
+  for (let k = 0; k < 9; k++) {                                                         // bulbs along the arc
+    const a = Math.PI + (k + 0.5) / 9 * Math.PI, bx = Math.round(cx - 0.5 + Math.cos(a) * 10.5), by = Math.round(dy + Math.sin(a) * 10.5);
+    const lit = busy ? (k + f) % 3 === 0 : on ? (k + Math.floor(now / 1200)) % 2 === 0 : false;
+    P(bx, by, 2, 2, lit ? "#fff2b0" : "#5a3418"); if (lit) P(bx, by, 1, 1, "#ffffff");
+  }
+  disc(cx - 1, y - 1, 2, O); P(cx - 2, y - 2, 2, 2, GOLD_L); P(cx - 1, y - 1, 1, 1, GOLD);  // finial
+  P(x, dy, 32, 3, O); P(x + 1, dy, 30, 2, GOLD); P(x + 1, dy, 30, 1, GOLD_L);           // the lintel
+  // --- the glass case: backdrop, curtains, magician, table, ball
+  const ix = x + 5, iy = dy + 3, iw = 22, ih = 31;
+  P(ix, iy, iw, ih, on ? "#2a1238" : "#120a18");
+  if (on) for (const [sx, sy] of [[3, 3], [17, 5], [9, 2], [19, 12], [2, 13], [14, 9]]) P(ix + sx, iy + sy, 1, 1, Math.floor(now / 700 + sx) % 3 ? "#8a78b8" : "#e8e0ff");
+  for (const side of [0, 1]) {                                                          // velvet curtains with tie-backs
+    for (let j = 0; j < ih; j++) {
+      const wdt = j < 14 ? 6 : j < 18 ? 3 : 4 + Math.min(2, (j - 18) >> 2);
+      for (let i = 0; i < wdt; i++) {
+        const px = side ? ix + iw - 1 - i : ix + i;
+        P(px, iy + j, 1, 1, on ? ((i + (j > 17 ? 1 : 0)) % 2 ? "#a8202a" : "#781620") : "#3a0c10");
+      }
+    }
+    P(side ? ix + iw - 4 : ix + 1, iy + 15, 3, 2, GOLD);                                 // tie-back
+  }
+  const slump = on ? 0 : 3, bob = busy ? Math.round(Math.sin(now / 300)) : 0, mx = cx - 7, my = iy + 2 + slump + bob;
+  const blink = !on || (!busy && Math.floor(now / 150) % 28 === 0);
+  for (let r = 0; r < MAGICIAN.length; r++) for (let c = 0; c < 14; c++) {
+    let ch = MAGICIAN[r][c]; if (ch === ".") continue;
+    if (ch === "E" && blink) ch = "f";
+    const col = MAG_PAL[ch];
+    P(mx + c, my + r, 1, 1, on ? col : shade(col, -0.55));
+  }
+  // hands in white gloves: resting on the table, or circling over the ball
+  const hy = busy ? 24 + Math.round(Math.sin(now / 170) * 2) : 26, hy2 = busy ? 24 + Math.round(Math.cos(now / 170) * 2) : 26;
+  const glove = on ? "#f4f0e6" : "#6a6660";
+  P(mx - 1, my + 16, 3, hy - 16, on ? "#1c1c24" : "#0c0c10"); P(mx + 12, my + 16, 3, hy2 - 16, on ? "#1c1c24" : "#0c0c10");  // sleeves
+  P(mx - 2, my + hy, 4, 3, O); P(mx - 1, my + hy, 3, 2, glove); P(mx + 12, my + hy2, 4, 3, O); P(mx + 12, my + hy2, 3, 2, glove);
+  // the table under a fringed cloth
+  const ty = iy + ih - 8;
+  P(ix + 3, ty, iw - 6, 8, O); P(ix + 4, ty, iw - 8, 7, on ? "#3e2c78" : "#1a1430"); P(ix + 4, ty, iw - 8, 1, on ? "#5a48a0" : "#241c3a");
+  for (let i = ix + 4; i < ix + iw - 4; i += 2) P(i, ty + 7, 1, 2, GOLD);
+  // the crystal ball on its brass stand
+  const bx = BALL.x, by = BALL.y;
+  P(bx - 3, by + 4, 6, 2, GOLD_D); P(bx - 2, by + 4, 4, 1, GOLD);
+  const hue = busy ? ["#7ab8ff", "#a88aff", "#8af0d0", "#c8a0ff"][Math.floor(now / 240) % 4] : on ? "#5a7ab0" : "#2e343c";
+  disc(bx, by, 4, O); disc(bx, by, 3, hue); disc(bx + 1, by + 1, 1, shade(hue, -0.25)); P(bx - 2, by - 2, 2, 1, "#ffffffcc"); P(bx - 2, by - 1, 1, 1, "#ffffff88");
+  if (busy) for (let k = 0; k < 3; k++) P(bx + Math.round(Math.cos(now / 190 + k * 2.1) * 2), by + Math.round(Math.sin(now / 190 + k * 2.1) * 2), 1, 1, "#ffffff");
+  // glass: two soft diagonal sheens
+  G.fillStyle = "rgba(255,255,255,0.07)";
+  for (const o of [3, 12]) { G.beginPath(); G.moveTo(ix + o, iy); G.lineTo(ix + o + 4, iy); G.lineTo(ix + o - 6, iy + ih); G.lineTo(ix + o - 10, iy + ih); G.fill(); }
+  // --- twisted gold columns on both sides, with capitals
+  for (const colX of [x + 1, x + 27]) {
+    P(colX - 1, iy - 1, 6, ih + 2, O);
+    for (let j = 0; j < ih; j++) for (let i = 0; i < 4; i++) P(colX + i, iy + j, 1, 1, (i + j) % 4 === 0 ? GOLD_L : (i + j) % 4 === 2 ? GOLD_D : GOLD);
+    P(colX - 1, iy - 1, 6, 2, GOLD_L); P(colX - 1, iy + ih - 1, 6, 2, GOLD_D);
+  }
+  P(x, iy + ih, 32, 3, O); P(x + 1, iy + ih, 30, 2, GOLD); P(x + 1, iy + ih, 30, 1, GOLD_L);  // the sill
+  // --- the carved base: two panels (coin slot, fortune-card slot), the VRAM gauge, clawed feet
+  const ky = iy + ih + 3;
+  P(x + 1, ky, 30, 27, O); P(x + 2, ky, 28, 26, RED); P(x + 2, ky, 28, 1, RED_L);
+  for (const px of [x + 4, x + 17]) { P(px, ky + 3, 11, 15, GOLD_D); P(px + 1, ky + 4, 9, 13, RED_D); P(px + 1, ky + 4, 9, 1, "#2e0a08"); }
+  P(x + 7, ky + 7, 5, 6, GOLD); P(x + 9, ky + 8, 1, 4, O);                               // coin slot plate
+  P(x + 19, ky + 12, 7, 2, O);                                                            // card slot
+  if (busy) { P(x + 20, ky + 12 + (Math.floor(now / 600) % 2), 5, 4, "#f4ecd0"); P(x + 21, ky + 13 + (Math.floor(now / 600) % 2), 3, 1, "#a08060"); }
+  disc(x + 22, ky + 7, 3, "#efe6cc"); P(x + 19, ky + 7, 7, 1, "#efe6cc");                // VRAM gauge
   const vr = box.comfy && box.comfy.vram_used != null ? box.comfy.vram_used : 0, a = Math.PI * (1 + vr);
-  line(x + 23, y + 50, x + 23 + Math.round(Math.cos(a) * 4), y + 50 + Math.round(Math.sin(a) * 4), "#b02020");
-  P(x + 4, y + 55, 24, 6, "#5a1812"); for (let i = 0; i < 4; i++) P(x + 6 + i * 6, y + 57, 3, 2, "#c8a040");
-  if (!on) { P(x + 6, y + 20, 20, 8, O); P(x + 7, y + 21, 18, 6, "#efe6cc");
-             over.push({t: "sign", x: x + 16, y: y + 24.5, text: "CLOSED", c: "#8a2a22"}); }
-  over.push({t: "tag", x: x + 16, y: y + 73, text: on ? (busy ? "AI BOX · at work" : "AI BOX") : "AI BOX · asleep", c: on ? "#f2d8a0" : "#8a8f9c"});
+  line(x + 22, ky + 7, x + 22 + Math.round(Math.cos(a) * 3), ky + 7 + Math.round(Math.sin(a) * 3), "#b02020");
+  P(x + 2, ky + 20, 28, 2, GOLD_D); P(x + 2, ky + 20, 28, 1, GOLD);
+  for (const fx of [x + 2, x + 25]) { P(fx, ky + 25, 5, 3, O); P(fx + 1, ky + 25, 3, 2, GOLD); P(fx, ky + 27, 1, 1, GOLD_D); P(fx + 4, ky + 27, 1, 1, GOLD_D); }
+  if (!on) { P(cx - 10, iy + 11, 20, 8, O); P(cx - 9, iy + 12, 18, 6, "#efe6cc"); P(cx - 1, iy + 8, 1, 3, "#8a7a60");
+             over.push({t: "sign", x: cx, y: iy + 15.3, text: "CLOSED", c: "#8a2a22"}); }
+  over.push({t: "sign", x: cx, y: dy - 5.5, text: "AI", c: on ? "#ffe8a0" : "#7a5a3a"});
+  over.push({t: "tag", x: cx, y: y + 92, text: on ? (busy ? "AI BOX · at work" : "AI BOX") : "AI BOX · asleep", c: on ? "#f2d8a0" : "#8a8f9c"});
 }
 
 function waterCooler() {
