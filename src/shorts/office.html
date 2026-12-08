@@ -111,6 +111,42 @@ const ANNOUNCE = [
   "Hold the phone, everybody! New picture: {title}! Let's make it a smash!",
   "Quiet on the set! ...Kidding! But we ARE shooting {title}. Chop-chop!",
   "Rise and shine, troupe! {title}: big picture, small budget, no excuses!"];
+// What the workers say when they finish (a chance per desk) or fail (always). {punch}: the film's last line,
+// {title}: the film, {n}: how many rewrites. The fact-checker always speaks up when the script needed rewrites.
+const SAY = {
+  writer:   {chance: 0.5, ok: ["Haha, I'm a fucking genius! \"{punch}\"", "\"{punch}\" ...Pulitzer, here I come!",
+                               "Read it and weep, boys: \"{punch}\"", "Hemingway, eat your heart out!"],
+             fail: ["Writer's block! Somebody get me a coffee!", "The damn typewriter jammed again!"]},
+  checker:  {chance: 0.4, ok: ["Checks out. Barely.", "Facts are facts. Stamped!", "Clean as a whistle."],
+             bad: ["Who wrote that bullshit? Larry, you again?", "{n} rewrites! Larry, we need to talk.",
+                   "Larry! Did you even open a book?"],
+             fail: ["The library's closed! I can't check a thing!", "These facts are a mess, I give up!"]},
+  casting:  {chance: 0.5, ok: ["Found the perfect faces!", "They're gonna be stars, darling!", "Hollywood, eat your heart out!"],
+             fail: ["Nobody answers the phone! Where are my actors?!", "The actors walked out, damn it!"]},
+  voice:    {chance: 0.4, ok: ["That's a take! Print it!", "Golden voices, folks!", "Mic check... perfection."],
+             fail: ["The damn tape snapped again!", "The mic's dead! Who unplugged it?"]},
+  composer: {chance: 0.4, ok: ["Da-da-DAAA! Now that's a score!", "Beethoven who?", "Hum it with me, people!"],
+             fail: ["The piano's out of tune, for crying out loud!", "I lost the melody! Shush, everybody!"]},
+  painter:  {chance: 0.5, ok: ["A masterpiece, if I say so myself.", "Picasso would weep!", "Frame it. Hang it. Love it."],
+             fail: ["Damn it, the paint's still wet!", "I smudged the whole thing!"]},
+  camera:   {chance: 0.6, ok: ["That's a wrap!", "Cut! Print! Beautiful!", "In the can, boss!"],
+             fail: ["Film jammed in the gate! Reload!", "We lost the shot, damn it!"]},
+  editor:   {chance: 0.6, ok: ["Final cut's ready. Popcorn, anyone?", "Snip, snip... genius.", "Roll the credits!"],
+             fail: ["Who spliced this upside down?!", "The reel snapped! Get me the tape!"]},
+  director: {chance: 0, ok: [], fail: []},
+};
+const LARRY_REPLY = ["It was a draft!", "...Sorry.", "Everybody's a critic!"];
+function fill(t, e) { return t.replace("{punch}", cleanTitle(e.punch || e.title || "")).replace("{title}", cleanTitle(e.title || "")).replace("{n}", e.fixes || 2); }
+function remarkFor(e) {  // a success remark, or null
+  const s = SAY[e.from]; if (!s) return null;
+  if (e.from === "checker" && e.fixes > 0) return fill(pick(s.bad), e);
+  if (!s.ok.length || Math.random() >= s.chance) return null;
+  return fill(pick(s.ok), e);
+}
+function failLine(id) { const s = SAY[id]; return s && s.fail.length ? pick(s.fail) : "Damn it!"; }
+const STAGE_SPOT = {x: 13, y: 8};  // where the director makes his speech: the open middle of the room
+// where the crew stands to listen: a half-circle in front of him (he faces down, toward us), clear of the furniture
+const CROWD = [[11,10],[12,10],[13,10],[14,10],[15,10],[10,9],[16,9],[12,11]];
 const REACT = ["Yes, boss!", "On it!", "Swell!", "Here we go…", "You got it, chief!", "Again?!", "Roger!"];
 const blocked = Array.from({length:H}, (_, y) => Array.from({length:W}, (_, x) =>
   y < 3 || y >= H - 1 || x < 1 || x >= W - 1));
@@ -168,7 +204,8 @@ class Person {
     const t = cleanTitle(title);
     this.speech = pick(ANNOUNCE).replace("{title}", t ? `"${t}"` : "our next picture");
     this.errand = null; this.carry = false;
-    this.goTo({x: 13, y: 10}, "announce");
+    this.goTo(STAGE_SPOT, "announce");
+    gatherCrowd();
   }
   update(dt, now, desk) {
     const busy = desk.state === "working" || desk.state === "failed";
@@ -184,9 +221,10 @@ class Person {
     }
     if (this.errand) return;
     if (this.id === "director") {  // stays in the office unless he has something to say
-      if (this.mode === "speech" && now > this.until) this.goTo(this.home, "home");
+      if (this.mode === "speech" && now > this.until) { this.goTo(this.home, "home"); releaseCrowd(); }
       return;
     }
+    if (this.mode === "listen") return;  // standing around the director until he's done
     if (busy && this.mode !== "seated") { this.spot = null; this.goTo(this.home, "home"); return; }
     if (!busy && now > this.until) {
       if (this.mode === "seated" && Math.random() < 0.55) {
@@ -202,15 +240,22 @@ class Person {
   }
   arrived(now) {
     if (this.mode === "out") { this.mode = "away"; if (this.spot) this.dir = this.spot[3]; }
+    else if (this.mode === "gather") {  // face the director
+      this.mode = "listen";
+      const d = people_by.director, dx = d.x - this.x, dy = d.y - this.y;
+      this.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "r" : "l") : (dy > 0 ? "d" : "u");
+    }
     else if (this.mode === "home") { this.mode = "seated"; this.dir = this.id === "director" ? "d" : "u"; }
     else if (this.mode === "announce") {
       this.mode = "speech"; this.dir = "d"; this.until = now + 7000; this.say(this.speech, 7000, true);
-      people.filter(p => p !== this).forEach((p, i) => later(() => { if (!p.bubble) p.say(pick(REACT), 2200); }, 2600 + i * 450));
+      const listeners = people.filter(p => p !== this).sort(() => Math.random() - 0.5).slice(0, 3);
+      listeners.forEach((p, i) => later(() => { if (!p.bubble) p.say(pick(REACT), 1500); }, 2800 + i * 1300));
     }
     else if (this.mode === "errand") {  // reached the next desk: hand the folder over, then go home
       const e = this.errand;
-      this.carry = false; this.say(e.line, 2400);
-      if (people_by[e.to] && !people_by[e.to].bubble) people_by[e.to].say(e.reply || "thanks!", 1800);
+      this.carry = false; this.say(e.line, 1900);
+      const rec = people_by[e.to];  // the receiver answers once the courier has spoken (side by side, bubbles would overlap)
+      if (rec) later(() => { if (!rec.bubble) rec.say(e.reply || "thanks!", 1600); }, 2000);
       stacks[e.to] = (stacks[e.to] || 0) + 1; later(() => stacks[e.to] = Math.max(0, (stacks[e.to] || 1) - 1), 9000);
       this.errand = null; this.goTo(this.home, "home");
     }
@@ -222,6 +267,17 @@ class Person {
 }
 const people = [], people_by = {}, stacks = {};
 for (const id of Object.keys(DESKS)) { const p = new Person(id); people.push(p); people_by[id] = p; }
+function gatherCrowd() {  // everyone not carrying a folder walks over to listen
+  people.filter(p => p.id !== "director" && !p.errand).forEach((p, i) => {
+    const c = CROWD[i % CROWD.length];
+    p.spot = null; p.bubble = null;
+    later(() => p.goTo({x: c[0], y: c[1]}, "gather"), 300 + i * 250);
+  });
+}
+function releaseCrowd() {  // back to work (or wherever they were going), a little apart
+  people.filter(p => p.mode === "listen" || p.mode === "gather").forEach((p, i) =>
+    later(() => { p.goTo(p.home, "home"); p.until = NOW() + rnd(4000, 9000); }, 400 + i * 300));
+}
 function cleanTitle(t) {  // "Rock beats paper | Cavemen" -> "Rock beats paper"
   t = String(t || "").split("|")[0].trim();
   return t.length > 40 ? t.slice(0, 38).trim() + "…" : t;
@@ -241,9 +297,16 @@ function handoff(e) {
   const line = e.failed ? `${e.what} failed` : (LINES[e.what] || `${e.what} done`);
   log(`${NAMES[e.from]} → ${NAMES[e.to]}: ${line}${e.scene ? " (shot " + e.scene + ")" : ""}`, e.title, e.t);
   if (!who) return;
-  if (who.errand || who.mode === "announce" || who.mode === "speech") { queue.push(e); return; }
-  who.deliver({to: e.to, line, reply: e.to === "director" ? pick(["Swell!", "Attaboy!", "Now we're cooking!"]) :
-                                      e.from === "director" ? "Rolling!" : pick(["got it", "on it!", "thanks!"])});
+  if (who.errand || who.mode === "announce" || who.mode === "speech" || who.mode === "listen" || who.mode === "gather") { queue.push(e); return; }
+  if (e.failed) { who.say(failLine(e.from), 3500); return; }
+  const job = {to: e.to, line, reply: e.to === "director" ? pick(["Swell!", "Attaboy!", "Now we're cooking!"]) :
+                                      e.from === "director" ? "Rolling!" : pick(["got it", "on it!", "thanks!"])};
+  const remark = remarkFor(e);
+  if (!remark) { who.deliver(job); return; }
+  who.errand = {waiting: true};  // stays put while bragging, then walks the folder over
+  who.say(remark, 3400);
+  if (e.from === "checker" && e.fixes > 0) later(() => people_by.writer && people_by.writer.say(pick(LARRY_REPLY), 2000), 2200);
+  later(() => who.deliver(job), 2600);
 }
 let lastQueue = 0;
 function stepQueue() { if (NOW() - lastQueue < 1500) return; lastQueue = NOW(); const e = queue.shift(); if (e) handoff(e); }
@@ -259,8 +322,15 @@ function applyEvents(events, animate) {
 // ---------------------------------------------------------------- live mode
 let mode = "live", firstLoad = true;
 const knownRuns = new Set();
+const failSeen = new Set();
 function applySnap(d, animate) {
     desks = Object.fromEntries(d.desks.map(x => [x.id, x]));
+    for (const x of d.desks) for (const t of x.tasks || []) if (t.state === "failed") {
+      const key = [x.id, t.run, t.stage, t.error].join("|");
+      if (failSeen.has(key)) continue;
+      failSeen.add(key);
+      if (animate && people_by[x.id]) { people_by[x.id].say(failLine(x.id), 3600); log(`${NAMES[x.id]}: ${t.stage} failed`, t.title, realDate().getTime() / 1000); }
+    }
     box = d.box || {};
     for (const r of d.runs || []) {
       if (knownRuns.has(r.id)) continue;
@@ -307,6 +377,7 @@ function stepReplay(now) {
     if (replay.t >= it.from && replay.t < it.to) {
       const state = it.stage === "approve" ? "waiting" : it.status === "failed" ? "failed" : "working";
       fresh[it.desk].state = state;
+      if (state === "failed" && !it.saidFail && people_by[it.desk]) { it.saidFail = true; people_by[it.desk].say(failLine(it.desk), 3600); }
       fresh[it.desk].tasks = [{state, title: replay.title, stage: it.stage, real: it.real,
                                progress: it.stage === "motion" ? {percent: Math.round((replay.t - it.from) / (it.to - it.from) * 100)} : null}];
       shown = it;
@@ -921,11 +992,14 @@ function overlay(now) {
   for (const o of over) {
     if (o.t === "bubble") {
       c.font = "600 6px system-ui, sans-serif";
-      const w = c.measureText(o.text).width + 8, x = Math.max(w / 2 + 2, Math.min(BW - w / 2 - 2, o.x)), y = o.y - 6;
-      c.fillStyle = "rgba(0,0,0,0.25)"; roundRect(c, x - w / 2 + 0.8, y - 5 + 0.8, w, 10, 4); c.fill();
-      c.fillStyle = "#fffdf6"; roundRect(c, x - w / 2, y - 5, w, 10, 4); c.fill();
-      c.beginPath(); c.moveTo(o.x - 2, y + 4.5); c.lineTo(o.x, y + 8); c.lineTo(o.x + 2, y + 4.5); c.fill();
-      c.fillStyle = "#2a2420"; c.fillText(o.text, x, y + 0.3);
+      const lines = [""];
+      for (const wd of o.text.split(" ")) { const t = lines[lines.length - 1] ? lines[lines.length - 1] + " " + wd : wd; if (c.measureText(t).width > 110 && lines[lines.length - 1]) lines.push(wd); else lines[lines.length - 1] = t; }
+      const w = Math.max(...lines.map(l => c.measureText(l).width)) + 8, h = lines.length * 7.5 + 3;
+      const x = Math.max(w / 2 + 2, Math.min(BW - w / 2 - 2, o.x)), y = o.y - 1 - h / 2;
+      c.fillStyle = "rgba(0,0,0,0.25)"; roundRect(c, x - w / 2 + 0.8, y - h / 2 + 0.8, w, h, 4); c.fill();
+      c.fillStyle = "#fffdf6"; roundRect(c, x - w / 2, y - h / 2, w, h, 4); c.fill();
+      c.beginPath(); c.moveTo(o.x - 2, y + h / 2 - 0.5); c.lineTo(o.x, y + h / 2 + 3); c.lineTo(o.x + 2, y + h / 2 - 0.5); c.fill();
+      c.fillStyle = "#2a2420"; lines.forEach((l, i) => c.fillText(l, x, y - h / 2 + 5.2 + i * 7.5));
     } else if (o.t === "yell") {
       c.font = "700 7px system-ui, sans-serif";
       const words = o.text.split(" "), lines = [""];

@@ -65,6 +65,24 @@ def _title(run: Run) -> str:
         return run.id
 
 
+def punchline(run: Run) -> str:
+    """The film's last spoken line (the writer brags with it on the office page), else the title."""
+    import json
+    import re
+
+    try:
+        f = run.path / "film.json"
+        if f.exists():
+            for shot in reversed(json.loads(f.read_text()).get("shots", [])):
+                line = re.sub(r"\[[^\]]*\]", " ", shot.get("line") or "")
+                line = re.sub(r"\s{2,}", " ", line).strip()
+                if line and shot.get("speaker") != "narrator":
+                    return line
+    except (OSError, ValueError):
+        pass
+    return _title(run)
+
+
 def _desk_for_job(kind: str) -> str | None:
     return "casting" if kind.startswith("cast:") else JOB_DESK.get(kind)
 
@@ -113,6 +131,7 @@ def snapshot(all_runs: list[Run], jobs: list[dict], box: dict[str, Any] | None =
     desks = {d["id"]: {**d, "state": "idle", "tasks": []} for d in DESKS}
     events: list[dict[str, Any]] = []
     titles: dict[str, str] = {}
+    punches: dict[str, str] = {}
 
     def task(desk: str, state: str, **info: Any) -> None:
         d = desks[desk]
@@ -146,8 +165,13 @@ def snapshot(all_runs: list[Run], jobs: list[dict], box: dict[str, Any] | None =
             if r.status == "done" and r.finished_at and now - r.finished_at < RECENT_S:
                 to = _next_desk(st, s)
                 if to:
-                    events.append({"t": r.finished_at, "from": desk, "to": to, "run": run.id, "title": title,
-                                   "what": s, "key": f"{run.id}:{s}:{r.finished_at:.0f}"})
+                    ev = {"t": r.finished_at, "from": desk, "to": to, "run": run.id, "title": title,
+                          "what": s, "key": f"{run.id}:{s}:{r.finished_at:.0f}"}
+                    if s == "script":  # the writer brags with the punch line
+                        ev["punch"] = punches.setdefault(run.id, punchline(run))
+                    if s == "review":  # more than one round: the first draft failed the check
+                        ev["fixes"] = max(0, int(r.notes.get("rounds") or 1) - 1)
+                    events.append(ev)
 
     busy_box = False  # does a run or job explain the work ComfyUI is doing?
     for j in jobs:

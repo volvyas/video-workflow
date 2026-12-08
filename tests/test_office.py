@@ -34,6 +34,12 @@ def test_stages_put_desks_to_work_and_finished_ones_hand_over(tmp_path):
     assert office.snapshot([run], [], now=run.manifest.created_at + office.RECENT_S + 1)["runs"] == []
     assert [(e["from"], e["to"], e["what"]) for e in snap["events"]] == [
         ("writer", "checker", "script"), ("checker", "casting", "review")]
+    # the writer's punch line, the fact-checker's rewrites
+    st["review"].notes["rounds"] = 3
+    (run.path / "film.json").write_text('{"shots": [{"speaker": "bob", "line": "[pause 1] Not easy!"}, '
+                                        '{"speaker": "narrator", "line": "This winter..."}]}')
+    ev = {e["what"]: e for e in office.snapshot([run], [], now=now)["events"]}
+    assert ev["script"]["punch"] == "Not easy!" and ev["review"]["fixes"] == 2
     # a day later the handoffs are history
     assert office.snapshot([run], [], now=now + office.RECENT_S + 1)["events"] == []
 

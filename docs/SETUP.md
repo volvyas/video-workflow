@@ -692,7 +692,11 @@ computers (typewriter, bookshelf, phone, tape recorder, piano, drawing board, a 
 an editing machine). When a new run appears, the director walks out with a megaphone and shouts one of ten lines
 with its title ("Places, everybody! ... goes before the cameras today!"); the crew answers. He opens every replay
 the same way, carries approved storyboards to the camera crew, and a click on his desk (or `/office?announce=Title`)
-makes him do it again. A desk works while its
+makes him do it again. The crew gathers around him to listen. Workers talk: on finishing a stage each
+may brag (a chance per desk, e.g. the writer 50%: "Haha, I'm a fucking genius! <the film's last line>"), a failure
+is always spoken, and the fact-checker always complains ("Larry, you again?") when the script needed rewrites. The
+lines are in the `SAY` table at the top of `office.html`. The AI box is a 1950s fortune-teller booth (asleep when
+the box is off, the magician at work when ComfyUI or the LLM is busy). A desk works while its
 stage runs in any run's manifest or a storyboard job runs (re-roll, music, clip); the camera crew shows the render
 progress. Finished stages of the last 24 h become handoffs: the worker carries a folder to the next desk. Idle
 workers wander to the coffee machine, the sofa and the windows and chat. Storyboards waiting for approval pile up on
