@@ -16,19 +16,16 @@ Updated 2026-12-08.
 
 ## Waiting for the user
 
-- **A friend's cameo: two quick gags done, waiting for the user's verdict** (2026-12-08, consent given; his photos,
-  voice and portraits stay in `scratch/friend/`, not in git). He is "Walt", marked `own_voice` in film.json: his
-  lines are converted to his own voice (`cast/walt_voice.wav` = `scratch/friend/friend_voice.wav`).
-  - GRANDPA'S WELDER `runs/20261208_a-handyman-welds-a-leaking-pipe-in-his-basement/final.mp4` (20 s), Walt's line
-    re-voiced from the same take (no new render). A/B of LTX's voice vs his: `scratch/film/welder_voice_AB.mp4`;
-    the LTX-voice version is backed up in `scratch/film/welder_backup_ltxvoice/`.
-  - THE BOAT IN THE LIVING ROOM, remade with Ruth the photographer from Mothman (the user: the Sheriff version had
-    the lines swapped between the two men, LTX mixed "the man on the left/right"):
-    `runs/20261208_a-press-photographer-visits-a-man-who-built-a-sa/final.mp4` (18.2 s). Ruth: "Darling, how are you
-    gonna get this baby through that door?" Walt: "...I'll make a bigger door." and he marches to the door and
-    hammers at it (retake 1 of scene 2; the first take was 4.7 s and ended before the payoff). Ruth's planned photo
-    didn't happen. The Sheriff version (`runs/20261208_a-man-builds-a-sailboat-in-his-living-room-and-t`) is
-    superseded.
+- **A friend's cameo: both gags back at the storyboard** (2026-12-08). The user: Walt looked like an old man (the
+  friend is 48 and fit) and had 3 fingers + thumb in a take. New portraits `scratch/friend/portraits/*_fit_72.png`
+  (picked by the user), his age written into the shot prompts, and each take's first keyframe has 4 versions
+  (current + 3 candidates) to pick on the storyboard. The user reviews and approves; then render and check every
+  frame for hands. Old versions backed up in `scratch/film/20261208_a-*_old_walt/`. Walt is `own_voice` (his lines
+  in his own voice). A/B of the welder voice: `scratch/film/welder_voice_AB.mp4`.
+  - GRANDPA'S WELDER `runs/20261208_a-handyman-welds-a-leaking-pipe-in-his-basement`
+  - THE BOAT IN THE LIVING ROOM (with Ruth, the Mothman photographer)
+    `runs/20261208_a-press-photographer-visits-a-man-who-built-a-sa`; the Sheriff version
+    (`runs/20261208_a-man-builds-a-sailboat-in-his-living-room-and-t`) is superseded.
 - **Office movies** (FullHD, the composer's score heard; the title plate names the films):
   `scratch/office/office_20261208_friend_films.mp4` (both first films) and
   `scratch/office/office_20261208_boat_remake.mp4` (the remake). Journals: copies of
