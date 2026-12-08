@@ -26,6 +26,10 @@ Updated 2026-12-08.
   LTX take the cap off: now "scratches his temple with one finger" (`shorts retake --scene 2`); LTX ad-libbed
   "It's done." before his first line: muted the first 0.6 s of the voice (backup `scratch/film/welder_itsdone/`).
   Open: he says his lines facing the camera (keyframes face us for likeness). Waiting for the user's verdict.
+- **Office video sounds** (2026-12-09, committed): typing, pencil, projector, scissors, muffled talk, the voice booth
+  on fast-forward; workers sit at their desks while they work (2 s at least); the editor brings the film can to the
+  director. Shown in `scratch/office/office_20261208_boat_final.mp4` (journal copy has the final handoff added by hand,
+  it was recorded before the event existed). Waiting for the user's verdict on the sound balance.
 - **Office movies** (FullHD, the composer's score heard; the title plate names the films):
   `scratch/office/office_20261208_friend_films.mp4` (both first films) and
   `scratch/office/office_20261208_boat_remake.mp4` (the remake). Journals: copies of
