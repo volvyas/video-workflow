@@ -703,6 +703,17 @@ the right desk. `OFFICE_BOX_PROBE=false` stops those requests. **Replay a run** 
 about a minute (each stage's time compressed; the real time is in the header); `/office?replay=<run id>` links to
 one. Hover a desk for its tasks.
 
+**A video of the office** (FullHD 1920x1080, not a Short; 2026-12-08). Start the recorder before a film and leave
+it running: `nohup uv run shorts office record > scratch/office_rec.log &`. It polls the office every
+`OFFICE_RECORD_EVERY` seconds (3) and writes each change to `runs/.office/journal-<time>.jsonl` (stop it with
+`kill`). Afterwards `uv run shorts office video [journal] [-o out.mp4] [--minutes 3] [--start 2026-12-09T14:00]
+[--end ...]` plays the journal back in the office page (`/office?video=1`) inside a headless Firefox
+(`OFFICE_FIREFOX`, driven over Marionette, no extra packages) and encodes it at `OFFICE_VIDEO_FPS` (30). Busy
+moments play near real speed; long waits shrink to seconds with a "▶▶ ×N" marker and a spinning wall clock. It opens
+with a "Behind the scenes" title plate, the director announces a run created up to 15 min before the journal starts,
+and a caption shows the date and time, the film and what the office is doing. 94 min of a film day became 2 min of
+video in under 2 min of rendering.
+
 **Cleanup and archive** (right-click a run in the list): frees the disk once a film is finished. It first shows what it will do and asks. Afterwards the run folder holds only its own `.mp4` files (`final.mp4` or whatever you renamed it to) and `archive.zip`. Deleted: every other sound and video (clips, takes, segments, voice tracks, music) and the image versions you didn't pick (`images/candidates/`, `cast/candidates/`, `try_*.png`). Moved into `archive.zip`: everything else: every `.json`, the chosen `images/scene_NN.png`, the cast portraits and voice samples (`cast/<id>.png`, `cast/<id>_voice.wav`, so a re-make keeps the faces and voices), logs, captions, parallax layers. The run then leaves the storyboard list; unzip `archive.zip` into its folder to bring it back (re-rendering then needs voice, clips and music made again: `shorts resume RUN --force voice`). It can't run while the run has storyboard jobs.
 
 ## 9. YouTube upload

@@ -178,6 +178,11 @@ class AppSettings(BaseModel):
     # The office page (/office) asks ComfyUI and llama-swap what they are doing, every 5 s at most; off when the
     # box should not be polled (it only reads /queue, /system_stats and /running).
     office_box_probe: bool = True
+    # `shorts office record` / `office video` (a FullHD video of the office, 2026-12-08): how often the recorder
+    # polls the office, the browser that draws the frames (headless, over Marionette) and the video's frame rate.
+    office_record_every: float = 3.0
+    office_firefox: str = "firefox"
+    office_video_fps: int = 30
     image_candidates: int = 1  # images per scene in the first round (pick on the storyboard; QA keeps the best)
     image_qa_enabled: bool = True
     image_qa_min_score: int = 6

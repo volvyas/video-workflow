@@ -16,6 +16,9 @@ Updated 2026-12-08.
 
 ## Waiting for the user
 
+- **Office video** (FullHD, 2026-12-08): `shorts office record` / `shorts office video` built. The recorder runs
+  in the background (log `scratch/office_rec.log`, journal in `runs/.office/`) to catch the cameo films; make the
+  video after them. Test render from a made-up day: `scratch/office/fake_office.mp4`.
 - **A friend's cameo** (2026-12-08, consent given): photos cropped and a 25 s voice sample cut, in `scratch/friend/`
   (not in git). Waiting for: the AI box (portrait variants in 1950s clothes) and the role. Quick gags keep LTX's
   voice, so his lines need voice conversion switched on for his character only (to build).

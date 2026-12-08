@@ -185,6 +185,8 @@ counts from 1.
 - `src/shorts/storyboard*.py`, `storyboard.html`: review page and API (scenes, cast panel, music, approve).
 - `src/shorts/office.py`, `office.html`: the office page (`/office`): pipeline as a 2D office of workers, live from
   manifests, storyboard jobs and the AI box, plus a replay of a finished run.
+- `src/shorts/office_video.py`: `shorts office record` (journal of the office) and `shorts office video` (FullHD
+  video of a journal, headless Firefox over Marionette, frames stepped by the page's `officeVideoFrames`).
 - `src/shorts/media/`: `assemble.py` (mix + render), `captions.py` (title/promo cards), `speech.py` (delivery marks),
   `textcheck.py` (burned-in text, fades, motion).
 - `workflows/`: ComfyUI API workflows with `{{placeholders}}`.

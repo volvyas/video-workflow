@@ -37,6 +37,9 @@
   #log div { padding:3px 0; border-bottom:1px solid #2c3038; }
   #log .when { color:var(--dim); margin-right:6px; }
   #box { padding:0 14px; font-size:12.5px; color:var(--dim); }
+  body.video aside { display:none; }
+  body.video #stage { display:block; }
+  body.video canvas { border-radius:0; box-shadow:none; }
 </style>
 </head>
 <body>
@@ -62,6 +65,15 @@
 </aside>
 <script>
 "use strict";
+// ---------------------------------------------------------------- time (the video mode drives its own clock)
+const VIDEO = new URLSearchParams(location.search).has("video");  // /office?video=1: FullHD frames for office_video.py
+let vnow = 0, vreal = null;               // video mode: virtual ms, and the real moment being shown (unix s)
+const NOW = () => VIDEO ? vnow : performance.now();
+const realDate = () => VIDEO && vreal ? new Date(vreal * 1000) : new Date();
+const timers = [];
+function later(fn, ms) { if (VIDEO) timers.push({at: vnow + ms, fn}); else setTimeout(fn, ms); }
+function runTimers() { for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= vnow) { const t = timers.splice(i, 1)[0]; t.fn(); } }
+
 // ---------------------------------------------------------------- map (tiles of 16 px, 32 x 20)
 const T = 16, W = 32, H = 20;
 // x, y: the desk's top-left tile; w: width in tiles. The worker's chair is under the desk, facing it (back to us).
@@ -147,11 +159,11 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 class Person {
   constructor(id) {
     this.id = id; this.home = chair(id); this.x = this.home.x; this.y = this.home.y; this.dir = id === "director" ? "d" : "u";
-    this.route = []; this.mode = "seated"; this.until = performance.now() + rnd(2000, 9000);
+    this.route = []; this.mode = "seated"; this.until = NOW() + rnd(2000, 9000);
     this.bubble = null; this.carry = false; this.errand = null; this.spot = null; this.step = 0;
   }
   goTo(p, mode) { this.route = path(this, p); this.mode = mode; }
-  say(text, ms = 2600, yell = false) { this.bubble = {text, until: performance.now() + ms, yell}; }
+  say(text, ms = 2600, yell = false) { this.bubble = {text, until: NOW() + ms, yell}; }
   announce(title) {  // the director walks out onto the floor and tells everybody about the new picture
     const t = cleanTitle(title);
     this.speech = pick(ANNOUNCE).replace("{title}", t ? `"${t}"` : "our next picture");
@@ -185,7 +197,7 @@ class Person {
     }
     if (this.mode === "away" && Math.random() < dt * 0.12) {  // chatting with whoever else is around
       const near = people.find(p => p !== this && p.mode === "away" && Math.hypot(p.x - this.x, p.y - this.y) < 3.5);
-      if (near && !this.bubble && !near.bubble) { this.say(pick(SMALL_TALK)); setTimeout(() => near.say(pick(SMALL_TALK)), 1400); }
+      if (near && !this.bubble && !near.bubble) { this.say(pick(SMALL_TALK)); later(() => near.say(pick(SMALL_TALK)), 1400); }
     }
   }
   arrived(now) {
@@ -193,13 +205,13 @@ class Person {
     else if (this.mode === "home") { this.mode = "seated"; this.dir = this.id === "director" ? "d" : "u"; }
     else if (this.mode === "announce") {
       this.mode = "speech"; this.dir = "d"; this.until = now + 7000; this.say(this.speech, 7000, true);
-      people.filter(p => p !== this).forEach((p, i) => setTimeout(() => { if (!p.bubble) p.say(pick(REACT), 2200); }, 2600 + i * 450));
+      people.filter(p => p !== this).forEach((p, i) => later(() => { if (!p.bubble) p.say(pick(REACT), 2200); }, 2600 + i * 450));
     }
     else if (this.mode === "errand") {  // reached the next desk: hand the folder over, then go home
       const e = this.errand;
       this.carry = false; this.say(e.line, 2400);
       if (people_by[e.to] && !people_by[e.to].bubble) people_by[e.to].say(e.reply || "thanks!", 1800);
-      stacks[e.to] = (stacks[e.to] || 0) + 1; setTimeout(() => stacks[e.to] = Math.max(0, (stacks[e.to] || 1) - 1), 9000);
+      stacks[e.to] = (stacks[e.to] || 0) + 1; later(() => stacks[e.to] = Math.max(0, (stacks[e.to] || 1) - 1), 9000);
       this.errand = null; this.goTo(this.home, "home");
     }
   }
@@ -233,7 +245,8 @@ function handoff(e) {
   who.deliver({to: e.to, line, reply: e.to === "director" ? pick(["Swell!", "Attaboy!", "Now we're cooking!"]) :
                                       e.from === "director" ? "Rolling!" : pick(["got it", "on it!", "thanks!"])});
 }
-setInterval(() => { const e = queue.shift(); if (e) handoff(e); }, 1500);
+let lastQueue = 0;
+function stepQueue() { if (NOW() - lastQueue < 1500) return; lastQueue = NOW(); const e = queue.shift(); if (e) handoff(e); }
 
 function applyEvents(events, animate) {
   for (const e of events) {
@@ -246,25 +259,28 @@ function applyEvents(events, animate) {
 // ---------------------------------------------------------------- live mode
 let mode = "live", firstLoad = true;
 const knownRuns = new Set();
-async function poll() {
-  if (mode !== "live") return;
-  try {
-    const r = await fetch("/api/office"); const d = await r.json();
-    if (mode !== "live") return;
+function applySnap(d, animate) {
     desks = Object.fromEntries(d.desks.map(x => [x.id, x]));
     box = d.box || {};
     for (const r of d.runs || []) {
       if (knownRuns.has(r.id)) continue;
       knownRuns.add(r.id);
-      if (!firstLoad) { people_by.director.announce(r.title); log(`Director: new picture!`, r.title, r.created_at); }
+      if (animate) { people_by.director.announce(r.title); log(`Director: new picture!`, r.title, r.created_at); }
     }
-    applyEvents(d.events, !firstLoad);
+    applyEvents(d.events, animate);
+}
+async function poll() {
+  if (mode !== "live" || VIDEO) return;
+  try {
+    const r = await fetch("/api/office"); const d = await r.json();
+    if (mode !== "live") return;
+    applySnap(d, !firstLoad);
     firstLoad = false;
     $("clock").textContent = "Live · " + new Date().toLocaleTimeString();
     panel();
   } catch (e) { $("clock").textContent = "storyboard server not answering"; }
 }
-setInterval(poll, 3000);
+if (!VIDEO) setInterval(poll, 3000);
 
 // ---------------------------------------------------------------- replay: a finished run's day, compressed
 let replay = null;
@@ -279,7 +295,7 @@ async function startReplay(id) {
     const real = (it.end || it.start) - it.start, len = replayLength(real);
     const x = {...it, real, from: t, to: t + len}; t += len + 0.8; return x;
   });
-  replay = {title: d.title, items, t: 0, last: performance.now(), total: t};
+  replay = {title: d.title, items, t: 0, last: NOW(), total: t};
   log(`Replay: ${d.title}`, "", Date.now() / 1000);
 }
 function stepReplay(now) {
@@ -317,9 +333,14 @@ const g = buf.getContext("2d");
 const bg = document.createElement("canvas"); bg.width = BW; bg.height = BH;
 const lit = document.createElement("canvas"); lit.width = BW; lit.height = BH;
 const lg = lit.getContext("2d");
-let S = 2, dpr = 1, bgHour = -1, over = [];
+let S = 2, dpr = 1, OX = 0, bgHour = -1, over = [];
 
 function resize() {
+  if (VIDEO) {  // 1920 x 1080: the room fills the height, centred
+    dpr = 1; S = 1080 / BH; OX = Math.round((1920 - BW * S) / 2);
+    cv.width = 1920; cv.height = 1080; cv.style.width = "1920px"; cv.style.height = "1080px";
+    return;
+  }
   const st = $("stage"), avail = Math.min((st.clientWidth - 12) / BW, (st.clientHeight - 12) / BH);
   S = Math.max(1, avail);  // fill the space (whole steps left wide dark borders)
   dpr = window.devicePixelRatio || 1;
@@ -347,7 +368,7 @@ const srnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 // ---------------------------------------------------------------- the room (cached; redrawn each hour for the light)
 function hourLight() {
-  const d = new Date(), h = d.getHours() + d.getMinutes() / 60;
+  const d = realDate(), h = d.getHours() + d.getMinutes() / 60;
   const dark = h >= 7.5 && h < 17 ? 0 : h >= 17 && h < 19 ? (h - 17) / 2 * 0.5 : h >= 6 && h < 7.5 ? (7.5 - h) / 1.5 * 0.5 : 0.5;
   const sky = h >= 7.5 && h < 17 ? ["#7fb6d8", "#a8d0e6"] : h >= 17 && h < 19.5 ? ["#d9784a", "#f0b070"] :
               h >= 6 && h < 7.5 ? ["#c07a8a", "#f0c090"] : ["#141c38", "#24305a"];
@@ -412,7 +433,7 @@ function drawRoom() {
   P(11 * T - 2, 16 * T - 6, 4, 14, "#6a3024"); P(14 * T - 2, 16 * T - 6, 4, 14, "#6a3024");
   P(11 * T - 2, 16 * T + 8, 3 * T + 4, 2, "#0004");
   G = g;
-  bgHour = new Date().getHours();
+  bgHour = realDate().getHours();
 }
 
 function window_(x, L) {
@@ -467,7 +488,7 @@ function rug(x, y, w, h, c1, c2, edge) {
 
 // ---------------------------------------------------------------- furniture that people walk behind (sorted by y)
 function clock() {
-  const cx = 11 * T + 4, cy = 17, d = new Date();
+  const cx = 11 * T + 4, cy = 17, d = realDate();
   disc(cx, cy, 7, O); disc(cx, cy, 6, "#efe8d4");
   for (let i = 0; i < 12; i += 3) P(cx + Math.round(Math.sin(i / 12 * 6.283) * 5), cy - Math.round(Math.cos(i / 12 * 6.283) * 5), 1, 1, "#555");
   const hr = (d.getHours() % 12 + d.getMinutes() / 60) / 12 * 6.283, mn = d.getMinutes() / 60 * 6.283;
@@ -848,7 +869,7 @@ function lighting(now) {
 function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function overlay(now) {
   const c = ctx;
-  c.setTransform(S * dpr, 0, 0, S * dpr, 0, 0);
+  c.setTransform(S * dpr, 0, 0, S * dpr, OX * dpr, 0);
   c.textAlign = "center"; c.textBaseline = "middle";
   for (const id of Object.keys(DESKS)) {  // name plates
     const d = DESKS[id], st = (desks[id] || {}).state || "idle";
@@ -928,12 +949,13 @@ function steam(now) {
   for (let i = 0; i < 3; i++) { const k = ((now / 600) + i / 3) % 1; P(2 * T + 9 + Math.sin(k * 6 + i) * 1.5, 15 * T - 22 - k * 10, 1, 1, `rgba(255,255,255,${0.7 - k * 0.7})`); }
 }
 
-let last = performance.now(), hover = null;
+let last = NOW(), hover = null;
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  runTimers(); stepQueue();
   stepReplay(now);
   for (const p of people) p.update(dt, now, desks[p.id] || {state:"idle"});
-  if (new Date().getHours() !== bgHour) drawRoom();
+  if (realDate().getHours() !== bgHour) drawRoom();
   over = [];
   G = g; g.globalCompositeOperation = "source-over";
   g.drawImage(bg, 0, 0);
@@ -950,10 +972,11 @@ function frame(now) {
   lighting(now);
   if (hover) { const d = DESKS[hover]; g.strokeStyle = "rgba(255,240,200,0.7)"; g.lineWidth = 1; g.strokeRect(d.x * T - 3.5, d.y * T - 16.5, d.w * T + 7, 2 * T + 22); }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(buf, 0, 0, cv.width, cv.height);
-  ctx.setTransform(S * dpr, 0, 0, S * dpr, 0, 0); cables(now);
+  if (VIDEO) { ctx.fillStyle = "#151619"; ctx.fillRect(0, 0, cv.width, cv.height); }
+  ctx.drawImage(buf, OX * dpr, 0, BW * S * dpr, BH * S * dpr);
+  ctx.setTransform(S * dpr, 0, 0, S * dpr, OX * dpr, 0); cables(now);
   overlay(now);
-  requestAnimationFrame(frame);
+  if (VIDEO) videoCaption(now); else requestAnimationFrame(frame);
 }
 
 // ---------------------------------------------------------------- side panel
@@ -1033,7 +1056,82 @@ fetch("/api/runs").then(r => r.json()).then(rs => {
   }
 });
 
-resize(); panel(); poll(); requestAnimationFrame(frame);
+// ---------------------------------------------------------------- video playback (driven by office_video.py)
+let vid = null;
+const STAGE_WORDS = {script: "writing the script", review: "fact-checking", cast: "casting", voice: "recording lines",
+  align: "timing the lines", music: "scoring", images: "drawing the storyboard", approve: "waiting for the director",
+  motion: "shooting", assemble: "editing", reroll: "redrawing a shot", clip: "re-shooting a take", narration: "re-recording a line"};
+window.officeVideoLoad = function (data) {
+  vid = {entries: data.entries, end: data.end, next: 0, title: ""};
+  const first = data.entries[0];
+  if (first) {
+    vreal = first.t;
+    const keep = new Set(data.announce || []);
+    for (const r of first.snap.runs || []) if (!keep.has(r.id)) knownRuns.add(r.id);
+    applySnap(first.snap, false);
+    for (const id of data.announce || []) {
+      const r = first.snap.runs.find(x => x.id === id); knownRuns.add(id);
+      later(() => people_by.director.announce(r.title), 4300);  // after the title plate
+      vid.title = cleanTitle(r.title);
+    }
+    if (!vid.title) vid.title = cleanTitle(((first.snap.runs || []).slice(-1)[0] || {}).title || "");
+    vid.next = 1;
+  }
+  return data.end;
+};
+function videoStep() {
+  const E = vid.entries, t = vnow / 1000;
+  while (vid.next < E.length && E[vid.next].v <= t) {
+    const e = E[vid.next++];
+    for (const r of e.snap.runs || []) if (!knownRuns.has(r.id)) vid.title = cleanTitle(r.title);
+    applySnap(e.snap, true);
+  }
+  // the real moment on the wall clock: in between two entries it runs from one to the next (fast-forward)
+  const i = Math.max(0, vid.next - 1), a = E[i], b = E[i + 1];
+  if (b && t >= a.v) { const k = Math.min(1, (t - a.v) / Math.max(0.01, b.v - a.v)); vreal = a.t + k * (b.t - a.t); vid.ff = (b.t - a.t) / Math.max(0.01, b.v - a.v); }
+  else { vreal = a ? a.t + Math.max(0, t - (a ? a.v : 0)) : vreal; vid.ff = 1; }
+}
+window.officeVideoFrames = function (n, fps) {
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    vnow += 1000 / fps;
+    videoStep();
+    frame(vnow);
+    out.push(cv.toDataURL("image/jpeg", 0.92));
+  }
+  return out;
+};
+function videoCaption(now) {
+  const c = ctx; c.setTransform(1, 0, 0, 1, 0, 0);
+  const t = now / 1000, d = realDate();
+  // what the office is doing right now, in words
+  const busy = Object.values(desks).flatMap(x => (x.tasks || []).filter(k => k.state === "working" || k.state === "waiting")
+    .map(k => `${NAMES[x.id]}: ${STAGE_WORDS[k.stage] || k.stage}`));
+  const when = d.toLocaleDateString([], {month: "short", day: "numeric"}) + " · " + d.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+  const line = [when, vid && vid.title, busy.slice(0, 2).join(" · ") || "a quiet moment"].filter(Boolean).join("   |   ");
+  c.font = "600 26px system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+  const w = c.measureText(line).width + 48;
+  c.fillStyle = "rgba(12,10,8,0.72)"; roundRect(c, 960 - w / 2, 1080 - 64, w, 46, 12); c.fill();
+  c.fillStyle = "#efe6d4"; c.fillText(line, 960, 1080 - 41);
+  if (vid && vid.ff > 4) {  // fast-forward marker
+    const s = vid.ff > 600 ? `▶▶  ×${Math.round(vid.ff / 60)} min/s` : `▶▶  ×${Math.round(vid.ff)}`;
+    c.font = "700 30px system-ui, sans-serif"; c.textAlign = "right"; c.fillStyle = "rgba(12,10,8,0.72)";
+    const w2 = c.measureText(s).width + 36; roundRect(c, 1920 - OX - w2 - 24, 24, w2, 50, 12); c.fill();
+    c.fillStyle = "#f2b84b"; c.fillText(s, 1920 - OX - 42, 50);
+  }
+  if (t < 4.2 && vid) {  // the title plate
+    const a = t < 0.4 ? t / 0.4 : t > 3.6 ? (4.2 - t) / 0.6 : 1;
+    c.globalAlpha = Math.max(0, a);
+    c.fillStyle = "rgba(10,8,6,0.78)"; roundRect(c, 960 - 520, 400, 1040, 220, 24); c.fill();
+    c.fillStyle = "#f2b84b"; c.font = "700 34px system-ui, sans-serif"; c.textAlign = "center"; c.fillText("BEHIND THE SCENES", 960, 460);
+    c.fillStyle = "#efe6d4"; c.font = "800 60px system-ui, sans-serif"; c.fillText(vid.title || "The Office", 960, 535);
+    c.fillStyle = "#b8b0a0"; c.font = "500 26px system-ui, sans-serif"; c.fillText(d.toLocaleDateString([], {weekday: "long", month: "long", day: "numeric", year: "numeric"}), 960, 590);
+    c.globalAlpha = 1;
+  }
+}
+
+if (VIDEO) { document.body.classList.add("video"); }
+resize(); panel(); if (!VIDEO) { poll(); requestAnimationFrame(frame); }
 </script>
 </body>
 </html>

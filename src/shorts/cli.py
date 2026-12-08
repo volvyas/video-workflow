@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Optional
@@ -18,6 +20,8 @@ comfy_app = typer.Typer(no_args_is_help=True, help="ComfyUI workflow helpers.")
 app.add_typer(comfy_app, name="comfy")
 history_app = typer.Typer(no_args_is_help=True, help="History of produced scripts and their statuses.")
 app.add_typer(history_app, name="history")
+office_app = typer.Typer(no_args_is_help=True, help="The office page: record its work, make a FullHD video of it.")
+app.add_typer(office_app, name="office")
 
 _state: dict = {}
 
@@ -360,6 +364,59 @@ def storyboard_cmd(
         httpd.serve_forever()
     except KeyboardInterrupt:
         pass
+
+
+@office_app.command("record")
+def office_record_cmd(
+    url: Annotated[str, typer.Option(help="The storyboard server")] = "http://localhost:8765",
+    out: Annotated[Path | None, typer.Option(help="Journal file (default runs/.office/journal-<time>.jsonl)")] = None,
+):
+    """Write what the office does (desks, handoffs, new runs) to a journal until stopped (Ctrl+C or kill).
+    Start it before a film and leave it running: `nohup uv run shorts office record > scratch/office_rec.log &`."""
+    from shorts import office_video
+
+    app_ = ctx().app
+    target = out or Path(app_.runs_dir) / office_video.JOURNAL_DIR / f"journal-{time.strftime('%Y%m%d-%H%M')}.jsonl"
+    typer.secho(f"recording the office to {target} (Ctrl+C to stop)", fg="green")
+    try:
+        office_video.record(url, Path(app_.runs_dir), app_.office_record_every, target)
+    except KeyboardInterrupt:
+        pass
+
+
+@office_app.command("video")
+def office_video_cmd(
+    journal: Annotated[Path | None, typer.Argument(help="Journal file (default: the newest one)")] = None,
+    out: Annotated[Path | None, typer.Option("-o", "--out", help="MP4 file (default: next to the journal)")] = None,
+    minutes: Annotated[float | None, typer.Option(help="Squeeze the video to at most this long")] = None,
+    start: Annotated[str | None, typer.Option(help="Only from this time, e.g. 2026-12-09T14:00")] = None,
+    end: Annotated[str | None, typer.Option(help="Only until this time")] = None,
+):
+    """Render a journal as a FullHD (1920x1080) video of the office at work, with headless Firefox."""
+    from datetime import datetime
+
+    from shorts import office_video
+    from shorts.media.ffmpeg import ffmpeg_bin
+    from shorts.storyboard_server import serve
+
+    app_ = ctx().app
+    journal = journal or office_video.latest_journal(Path(app_.runs_dir))
+    if journal is None:
+        raise typer.BadParameter("no journal yet: run `shorts office record` while the office works")
+    if not office_video.has_firefox(app_.office_firefox):
+        raise typer.BadParameter(f"Firefox not found ({app_.office_firefox}); set OFFICE_FIREFOX")
+    out = out or journal.with_suffix(".mp4")
+    ts = lambda s: datetime.fromisoformat(s).timestamp() if s else None  # noqa: E731
+    httpd = serve("127.0.0.1", 0, _state.get("env_file"))  # serves the page for the browser
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        url = f"http://127.0.0.1:{httpd.server_address[1]}/office?video=1"
+        typer.echo(f"rendering {journal.name} ...")
+        office_video.render(url, journal, out, ffmpeg_bin(), app_.office_firefox, app_.office_video_fps,
+                            minutes * 60 if minutes else None, ts(start), ts(end))
+    finally:
+        httpd.shutdown()
+    typer.secho(f"office video: {out.resolve()}", fg="green")
 
 
 @app.command("approve")
