@@ -497,21 +497,58 @@ function clock() {
   P(cx, cy + 9, 1, 0, O);
 }
 
+// The AI box as a 1950s arcade fortune-teller: a magician doll in a glass booth with a crystal ball (the user,
+// 2026-12-08: a server rack doesn't fit the 50s). Off: dark, slumped, "CLOSED". Idle: upright, blinking. Busy (ComfyUI
+// running, or an LLM desk at work): hands over the ball, the ball shimmers, the marquee bulbs chase.
+const BALL = {x: RACK.x * T + 16, y: RACK.y * T + 6};  // where the magic leaves the booth (cables start here)
+function boxState() {
+  const on = !!(box.comfy && box.comfy.online), llmOn = !!(box.llm && box.llm.online);
+  const llmBusy = llmOn && [...LLM].some(id => (desks[id] || {}).state === "working");
+  const gpuBusy = (on && box.comfy.running) || (mode === "replay" && [...GPU].some(id => (desks[id] || {}).state === "working"));
+  return {on: on || llmOn || mode === "replay", busy: gpuBusy || llmBusy || (mode === "replay" && llmBusy)};
+}
 function rack(now) {
-  const x = RACK.x * T + 1, y = RACK.y * T - 22, on = box.comfy && box.comfy.online, busy = on && box.comfy.running;
-  boxed(x, y, 30, 8, "#3a3e46"); boxed(x, y + 7, 30, 56, "#23262c");
-  for (let i = 0; i < 9; i++) {
-    const uy = y + 10 + i * 5;
-    P(x + 3, uy, 24, 4, "#1a1c20"); P(x + 3, uy, 24, 1, "#2e3238");
-    for (let k = 0; k < 3; k++) {
-      const blink = busy ? Math.random() < 0.45 : on ? Math.floor(now / 700 + i * 3 + k) % 5 === 0 : false;
-      P(x + 5 + k * 3, uy + 2, 2, 1, blink ? (busy ? "#8af070" : "#6ab0ff") : "#3a3d44");
-    }
-    P(x + 20, uy + 2, 5, 1, "#2a2d33");
+  const x = RACK.x * T + 1, y = RACK.y * T - 24, {on, busy} = boxState(), f = Math.floor(now / 140);
+  P(x + 1, y + 66, 30, 2, "#0005");
+  // marquee with bulbs
+  P(x + 2, y, 26, 9, O); P(x + 3, y + 1, 24, 7, "#8a2a22"); P(x + 3, y + 1, 24, 1, "#c8a040");
+  for (let i = 0; i < 6; i++) {
+    const lit = busy ? (i + f) % 3 === 0 : on ? (i % 2 === Math.floor(now / 1500) % 2) : false;
+    P(x + 5 + i * 4, y + 3, 2, 2, lit ? "#ffe9a0" : "#5a3a20");
   }
-  if (busy && box.comfy.vram_used != null) { P(x + 3, y + 57, 24, 2, "#111"); P(x + 3, y + 57, Math.round(24 * box.comfy.vram_used), 2, "#d0a040"); }
-  P(x + 1, y + 63, 30, 2, "#0005");
-  over.push({t: "tag", x: x + 15, y: y + 70, text: on ? (busy ? "AI BOX · busy" : "AI BOX") : "AI BOX · off", c: on ? "#cfe8ff" : "#8a8f9c"});
+  // glass booth
+  P(x, y + 9, 32, 30, O); P(x + 1, y + 10, 30, 28, "#c8a040");
+  P(x + 3, y + 12, 26, 24, on ? "#3a1a4a" : "#1a1020");
+  for (let j = 0; j < 24; j += 3) P(x + 3, y + 12 + j, 26, 1, on ? "#341642" : "#160c1c");  // velvet folds
+  // the magician doll: top hat, white face, moustache, black suit, red cape
+  const slump = on ? 0 : 3, bob = busy ? Math.round(Math.sin(now / 260)) : 0, hx = x + 12, hy = y + 15 + slump + bob;
+  P(hx - 1, hy - 6, 10, 2, "#111"); P(hx + 1, hy - 11, 6, 6, "#111"); P(hx + 1, hy - 8, 6, 1, "#8a2a22");  // hat
+  P(hx, hy - 4, 8, 7, O); P(hx + 1, hy - 4, 6, 6, "#f0e0d0");                                            // face
+  const blink = on && !busy && Math.floor(now / 160) % 25 === 0;
+  if (on) { P(hx + 2, hy - 2, 1, blink ? 1 : 2, "#111"); P(hx + 5, hy - 2, 1, blink ? 1 : 2, "#111"); }
+  else { P(hx + 2, hy - 1, 2, 1, "#111"); P(hx + 4, hy - 1, 2, 1, "#111"); }                            // closed eyes
+  P(hx + 2, hy + 1, 4, 1, "#2a1a10"); P(hx + 1, hy + 2, 1, 1, "#2a1a10"); P(hx + 6, hy + 2, 1, 1, "#2a1a10");  // moustache
+  P(hx - 4, hy + 3, 16, 12, "#9a1a1a"); P(hx - 1, hy + 3, 10, 12, "#1a1a1e"); P(hx + 3, hy + 3, 2, 5, "#f0f0f0");  // cape, suit, shirt
+  // hands: resting, or waving over the ball
+  const ly = busy ? hy + 7 + Math.round(Math.sin(now / 180) * 2) : hy + 10, ry = busy ? hy + 7 + Math.round(Math.cos(now / 180) * 2) : hy + 10;
+  P(hx - 3, ly, 3, 3, "#f4f0e8"); P(hx + 8, ry, 3, 3, "#f4f0e8");
+  // crystal ball on a stand
+  const bx = BALL.x, by = BALL.y + 2;
+  P(bx - 3, by + 4, 7, 2, "#c8a040");
+  const hue = busy ? ["#7ab8ff", "#a88aff", "#8af0d0", "#c8a0ff"][Math.floor(now / 220) % 4] : on ? "#6a8ab8" : "#3a4048";
+  disc(bx, by, 4, O); disc(bx, by, 3, hue); P(bx - 2, by - 2, 2, 1, "#ffffffaa");
+  if (busy) for (let k = 0; k < 3; k++) P(bx + Math.round(Math.cos(now / 200 + k * 2.1) * 2), by + Math.round(Math.sin(now / 200 + k * 2.1) * 2), 1, 1, "#ffffff");
+  P(x + 3, y + 12, 2, 24, "#ffffff18"); P(x + 26, y + 12, 1, 24, "#ffffff10");  // glass shine
+  // cabinet base: gold trim, a coin slot, and the VRAM gauge
+  P(x, y + 38, 32, 28, O); P(x + 1, y + 39, 30, 26, "#6a1e18"); P(x + 1, y + 39, 30, 2, "#c8a040"); P(x + 1, y + 63, 30, 1, "#c8a040");
+  P(x + 4, y + 44, 10, 7, "#2a1410"); P(x + 8, y + 46, 2, 3, "#111");                                      // coin slot
+  disc(x + 23, y + 50, 5, "#efe6cc"); P(x + 18, y + 50, 11, 1, "#efe6cc");                                 // gauge
+  const vr = box.comfy && box.comfy.vram_used != null ? box.comfy.vram_used : 0, a = Math.PI * (1 + vr);
+  line(x + 23, y + 50, x + 23 + Math.round(Math.cos(a) * 4), y + 50 + Math.round(Math.sin(a) * 4), "#b02020");
+  P(x + 4, y + 55, 24, 6, "#5a1812"); for (let i = 0; i < 4; i++) P(x + 6 + i * 6, y + 57, 3, 2, "#c8a040");
+  if (!on) { P(x + 6, y + 20, 20, 8, O); P(x + 7, y + 21, 18, 6, "#efe6cc");
+             over.push({t: "sign", x: x + 16, y: y + 24.5, text: "CLOSED", c: "#8a2a22"}); }
+  over.push({t: "tag", x: x + 16, y: y + 73, text: on ? (busy ? "AI BOX · at work" : "AI BOX") : "AI BOX · asleep", c: on ? "#f2d8a0" : "#8a8f9c"});
 }
 
 function waterCooler() {
@@ -932,7 +969,7 @@ function cables(now) {  // the AI box talking to the desks that use it: a faint 
     if (!st || st.state !== "working") continue;
     const gpu = GPU.has(id) && (comfyOn || mode === "replay"), llm = LLM.has(id) && (llmOn || mode === "replay");
     if (!gpu && !llm) continue;
-    const d = DESKS[id], tx = (d.x + d.w / 2) * T, ty = d.y * T - 12, sx = (RACK.x + 1) * T + 1, sy = RACK.y * T - 22;
+    const d = DESKS[id], tx = (d.x + d.w / 2) * T, ty = d.y * T - 12, sx = BALL.x, sy = BALL.y + 2;
     const mx = (sx + tx) / 2, my = Math.min(sy, ty) - 18, col = gpu ? "150,240,140" : "140,190,255";
     c.strokeStyle = `rgba(${col},0.28)`; c.lineWidth = 0.7;
     c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(mx, my, tx, ty); c.stroke();
