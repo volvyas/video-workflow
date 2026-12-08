@@ -64,36 +64,45 @@
 "use strict";
 // ---------------------------------------------------------------- map (tiles of 16 px, 32 x 20)
 const T = 16, W = 32, H = 20;
-const DESKS = {  // x, y: the desk's top-left tile; w: width in tiles. The worker's chair is under the desk.
-  writer:   {x:5,  y:5,  w:2, shirt:"#c9673f", hair:"#3b2618", icon:"pen"},
-  checker:  {x:9,  y:5,  w:2, shirt:"#4f7fb8", hair:"#d8c27a", icon:"glass"},
-  casting:  {x:13, y:5,  w:2, shirt:"#a85a9c", hair:"#1d1a1a", icon:"face"},
-  voice:    {x:17, y:5,  w:2, shirt:"#3f9a8a", hair:"#8a4a22", icon:"wave"},
-  composer: {x:21, y:5,  w:2, shirt:"#7a6bc0", hair:"#d9d9d9", icon:"note"},
-  painter:  {x:21, y:13, w:2, shirt:"#d1a23c", hair:"#5b3a1f", icon:"paint"},
-  director: {x:28, y:6,  w:2, shirt:"#333",    hair:"#222",    icon:"stack", nobody:true},
-  camera:   {x:14, y:13, w:3, shirt:"#b84b4b", hair:"#2a2a2a", icon:"film"},
-  editor:   {x:8,  y:13, w:2, shirt:"#5d8f4a", hair:"#c46b2d", icon:"cut"},
+// x, y: the desk's top-left tile; w: width in tiles. The worker's chair is under the desk, facing it (back to us).
+// Each worker: shirt, hair, skin, pants, and a look (acc: glasses, headphones, cap, beret, visor, pencil, bowtie).
+const DESKS = {
+  writer:   {x:5,  y:5,  w:2, shirt:"#c0603a", hair:"#3b2618", skin:"#e8b48a", pants:"#3b3a48", acc:["pencil"]},
+  checker:  {x:9,  y:5,  w:2, shirt:"#4a78b0", hair:"#e0c470", skin:"#f0c8a0", pants:"#4a4038", acc:["glasses"]},
+  casting:  {x:13, y:5,  w:2, shirt:"#b0508c", hair:"#1d1a1a", skin:"#b07850", pants:"#2e2e3a", acc:["long"]},
+  voice:    {x:17, y:5,  w:2, shirt:"#3a9484", hair:"#9a4a22", skin:"#f0c8a0", pants:"#463a52", acc:["long"]},
+  composer: {x:21, y:5,  w:2, shirt:"#6e60b8", hair:"#e4e4e4", skin:"#e8b48a", pants:"#2c2c34", acc:["headphones", "bowtie"]},
+  painter:  {x:21, y:13, w:2, shirt:"#d4a43a", hair:"#5b3a1f", skin:"#c88a5e", pants:"#4a3a6a", acc:["beret"]},
+  director: {x:28, y:6,  w:2, nobody:true},
+  camera:   {x:14, y:13, w:3, shirt:"#b04646", hair:"#2a2a2a", skin:"#8c5a3a", pants:"#38404a", acc:["cap"]},
+  editor:   {x:8,  y:13, w:2, shirt:"#5a8c48", hair:"#c8682a", skin:"#f0c8a0", pants:"#3a3a3a", acc:["visor"]},
 };
 const NAMES = {writer:"Writer", checker:"Fact-checker", casting:"Casting", voice:"Voice booth", composer:"Composer",
                painter:"Painter", director:"Director (you)", camera:"Camera crew", editor:"Editor"};
 const GPU = new Set(["casting","voice","composer","painter","camera"]), LLM = new Set(["writer","checker"]);
 const RACK = {x:1, y:3};
-const IDLE_SPOTS = [  // where idle people go: [x, y, what they do there]
-  [3,16,"coffee"],[4,16,"coffee"],[2,11,"water"],[3,11,"water"],[11,17,"sofa"],[12,17,"sofa"],[13,17,"sofa"],
-  [8,3,"window"],[16,3,"window"],[24,3,"window"],[19,9,"plant"],[6,9,"talk"],[7,9,"talk"]];
+const IDLE_SPOTS = [  // where idle people go: [x, y, what they do there, which way they face]
+  [3,16,"coffee","u"],[4,16,"coffee","u"],[2,11,"water","l"],[3,11,"water","l"],
+  [11,16,"sofa","d"],[12,16,"sofa","d"],[13,16,"sofa","d"],
+  [8,3,"window","u"],[24,3,"window","u"],[12,3,"poster","u"],[20,9,"plant","u"],[6,10,"talk","r"],[7,10,"talk","l"]];
 const SMALL_TALK = ["coffee?", "LTX again…", "nice take!", "who moved my mug", "any news?", "lunch?",
-                    "seen the views?", "more tea?", "it's a wrap", "quiet day", "ha!", "…"];
+                    "seen the views?", "more tea?", "it's a wrap", "quiet day", "ha!", "…", "50 views!", "bwong!"];
 
 const blocked = Array.from({length:H}, (_, y) => Array.from({length:W}, (_, x) =>
   y < 3 || y >= H - 1 || x < 1 || x >= W - 1));
-for (const d of Object.values(DESKS)) for (let i = 0; i < d.w; i++) blocked[d.y][d.x + i] = true;
+const block = (x, y, w = 1, h = 1) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) blocked[j][i] = true; };
+for (const d of Object.values(DESKS)) block(d.x, d.y, d.w);
 for (let y = 3; y < H - 1; y++) if (y !== 10) blocked[y][26] = true;     // the director's glass wall, door at y 10
-for (let y = 3; y < 6; y++) for (let x = 1; x < 3; x++) blocked[y][x] = true;  // the AI box rack
-blocked[15][2] = blocked[15][3] = blocked[15][4] = true;                  // kitchen counter
-blocked[10][1] = true;                                                    // water cooler
-blocked[18][11] = blocked[18][12] = blocked[18][13] = true;               // sofa back... it's against the wall
-blocked[8][19] = true;                                                    // plant
+block(1, 3, 2, 3);           // the AI box rack
+block(2, 15, 3); block(1, 14, 1, 2);   // kitchen counter, fridge
+block(1, 10);                // water cooler
+block(11, 17, 3);            // coffee table in front of the sofa (the sofa itself is seats)
+block(20, 8); block(5, 17);  // plants
+block(23, 13);               // the painter's easel
+block(13, 13);               // the camera on its tripod
+block(15, 5);                // the casting board
+block(16, 4, 4);             // the voice booth's foam wall
+block(30, 3, 1, 2); block(27, 17); block(30, 9);  // director: filing cabinet, plant
 
 const chair = id => { const d = DESKS[id]; return {x: d.x + (d.w - 1) / 2, y: d.y + 1}; };
 const dropOff = id => { const d = DESKS[id]; return id === "director" ? {x:d.x, y:d.y + 1} : {x:d.x + d.w, y:d.y + 1}; };
@@ -125,7 +134,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 class Person {
   constructor(id) {
-    this.id = id; this.home = chair(id); this.x = this.home.x; this.y = this.home.y;
+    this.id = id; this.home = chair(id); this.x = this.home.x; this.y = this.home.y; this.dir = "u";
     this.route = []; this.mode = "seated"; this.until = performance.now() + rnd(2000, 9000);
     this.bubble = null; this.carry = false; this.errand = null; this.spot = null; this.step = 0;
   }
@@ -138,7 +147,7 @@ class Person {
       const sp = 3.2 * dt;
       if (dist <= sp) { this.x = t.x; this.y = t.y; this.route.shift(); }
       else { this.x += dx / dist * sp; this.y += dy / dist * sp; this.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "r" : "l") : (dy > 0 ? "d" : "u"); }
-      this.step += dt * 8;
+      this.step += dt * 7;
       if (this.route.length) return;
       this.arrived(now);
       return;
@@ -158,7 +167,7 @@ class Person {
     }
   }
   arrived(now) {
-    if (this.mode === "out") this.mode = "away";
+    if (this.mode === "out") { this.mode = "away"; if (this.spot) this.dir = this.spot[3]; }
     else if (this.mode === "home") { this.mode = "seated"; this.dir = "u"; }
     else if (this.mode === "errand") {  // reached the next desk: hand the folder over, then go home
       const e = this.errand;
@@ -261,172 +270,569 @@ function stepReplay(now) {
 }
 
 // ---------------------------------------------------------------- drawing
+// The room is pixel art: drawn at 512 x 320 into `buf` and scaled up without smoothing. Text (names, speech
+// bubbles, progress bars) is drawn on top at full resolution so it stays sharp.
 const cv = $("c"), ctx = cv.getContext("2d");
-let S = 2;
+const BW = W * T, BH = H * T;
+const buf = document.createElement("canvas"); buf.width = BW; buf.height = BH;
+const g = buf.getContext("2d");
+const bg = document.createElement("canvas"); bg.width = BW; bg.height = BH;
+const lit = document.createElement("canvas"); lit.width = BW; lit.height = BH;
+const lg = lit.getContext("2d");
+let S = 2, dpr = 1, bgHour = -1, over = [];
+
 function resize() {
-  const st = $("stage"), avail = Math.min((st.clientWidth - 20) / (W * T), (st.clientHeight - 20) / (H * T));
-  S = Math.max(1, Math.floor(avail * 2) / 2);
-  const dpr = window.devicePixelRatio || 1;
-  cv.width = W * T * S * dpr; cv.height = H * T * S * dpr;
-  cv.style.width = W * T * S + "px"; cv.style.height = H * T * S + "px";
-  ctx.setTransform(S * dpr, 0, 0, S * dpr, 0, 0); ctx.imageSmoothingEnabled = false;
+  const st = $("stage"), avail = Math.min((st.clientWidth - 24) / BW, (st.clientHeight - 24) / BH);
+  S = avail >= 2 ? Math.floor(avail) : Math.max(1, Math.floor(avail * 2) / 2);
+  dpr = window.devicePixelRatio || 1;
+  cv.width = BW * S * dpr; cv.height = BH * S * dpr;
+  cv.style.width = BW * S + "px"; cv.style.height = BH * S + "px";
 }
 window.addEventListener("resize", resize);
 
-const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
-function room(now) {
-  for (let y = 3; y < H; y++) for (let x = 0; x < W; x++)   // wooden floor, planks
-    R(x * T, y * T, T, T, ((x + (y % 2) * 2) >> 1) % 2 ? "#6e5238" : "#735640");
-  for (let y = 3; y < H; y++) for (let x = 0; x < W; x++) R(x * T, y * T + 15, T, 1, "#5c4430");
-  R(27 * T, 3 * T, 4 * T, 16 * T, "#4c5a63");             // director's office carpet
-  for (let y = 3; y < 19; y++) for (let x = 27; x < 31; x++) if ((x + y) % 2) R(x * T, y * T, T, T, "#47555e");
-  R(0, 0, W * T, 3 * T, "#2f5f63"); R(0, 3 * T - 4, W * T, 4, "#24494c");   // back wall, skirting
-  R(0, 0, W * T, 6, "#27514f");
-  for (const wx of [7, 15, 23]) {                          // windows: night or day by the real clock
-    const h = new Date().getHours(), sky = h >= 7 && h < 18 ? "#8fc3dc" : h >= 18 && h < 21 ? "#d98b5f" : "#1d2a48";
-    R(wx * T, 10, 3 * T, 30, "#d8d2c0"); R(wx * T + 3, 13, 3 * T - 6, 24, sky);
-    R(wx * T + 3 + (3 * T - 6) / 2 - 1, 13, 2, 24, "#d8d2c0");
-    if (sky === "#1d2a48") { R(wx * T + 9, 18, 1, 1, "#fff"); R(wx * T + 30, 24, 1, 1, "#fff"); }
-  }
-  // wall clock with the real time
-  const cx = 12 * T, cy = 22, d = new Date();
-  ctx.fillStyle = "#e9e4d4"; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, 7); ctx.fill();
-  ctx.strokeStyle = "#222"; ctx.lineWidth = 1.2;
-  for (const [a, l] of [[(d.getHours() % 12 + d.getMinutes() / 60) / 12, 4], [d.getMinutes() / 60, 6.5]]) {
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(a * 6.283) * l, cy - Math.cos(a * 6.283) * l); ctx.stroke();
-  }
-  // poster: our own studio sign
-  R(19 * T, 8, 40, 30, "#1f1b16"); R(19 * T + 2, 10, 36, 26, "#b8402e");
-  text("SHORTS", 19 * T + 20, 22, 6, "#f3e7c9", "center", "bold"); text("STUDIO", 19 * T + 20, 31, 5, "#f3e7c9", "center");
-  // side and bottom walls
-  R(0, 3 * T, 4, H * T, "#24494c"); R(W * T - 4, 3 * T, 4, H * T, "#24494c"); R(0, (H - 1) * T + 8, W * T, 8, "#24494c");
-  // director's glass wall with a door gap
-  for (let y = 3; y < H - 1; y++) if (y !== 10) { R(26 * T + 6, y * T, 4, T, "#a9d4e0aa"); R(26 * T + 7, y * T, 1, T, "#e6f6fbcc"); }
-  text("DIRECTOR", 28.5 * T + 8, 3 * T + 12, 6, "#d9e7ea", "center", "bold");
-  // kitchen: counter, coffee machine, mugs; water cooler; sofa; plant; rug
-  R(2 * T, 15 * T - 4, 3 * T, T + 4, "#9c8f7a"); R(2 * T, 15 * T - 4, 3 * T, 3, "#c4b79f");
-  R(2 * T + 4, 15 * T - 12, 10, 14, "#2b2b2b"); R(2 * T + 6, 15 * T - 9, 6, 3, coffeeOn(now) ? "#e0533b" : "#552");
-  R(3 * T + 6, 15 * T - 2, 4, 4, "#eee"); R(4 * T + 2, 15 * T - 2, 4, 4, "#d56");
-  R(1 * T + 3, 10 * T - 10, 10, 10, "#a8d8f0cc"); R(1 * T + 2, 10 * T, 12, 14, "#d8d8d8");
-  R(11 * T, 18 * T - 2, 3 * T, 10, "#7a3b3b"); R(11 * T, 18 * T - 8, 3 * T, 7, "#8e4646");
-  R(11 * T - 3, 18 * T - 8, 4, 16, "#6a3232"); R(14 * T - 1, 18 * T - 8, 4, 16, "#6a3232");
-  R(19 * T + 3, 8 * T + 8, 10, 8, "#8a5a3a"); ctx.fillStyle = "#3f7d3a";
-  for (const [ox, oy] of [[0,0],[-4,-4],[4,-4],[0,-8],[-3,-10],[3,-11]]) { ctx.beginPath(); ctx.arc(19 * T + 8 + ox, 8 * T + 6 + oy, 4, 0, 7); ctx.fill(); }
-  R(5 * T, 9 * T, 5 * T, 2 * T, "#5d6b4a"); R(5 * T + 3, 9 * T + 3, 5 * T - 6, 2 * T - 6, "#6c7b56");
+let G = g;  // the context the pixel helpers draw on (the room is drawn once into `bg`)
+const P = (x, y, w, h, c) => { G.fillStyle = c; G.fillRect(Math.round(x), Math.round(y), w, h); };
+const O = "#24180f";  // outline
+function shade(hex, f) {  // f < 0 darker, f > 0 lighter
+  const n = parseInt(hex.slice(1), 16), ch = [n >> 16, (n >> 8) & 255, n & 255];
+  return "#" + ch.map(v => Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))))
+    .map(v => v.toString(16).padStart(2, "0")).join("");
 }
-const coffeeOn = now => people.some(p => p.spot && p.spot[2] === "coffee" && p.mode === "away");
+function disc(cx, cy, r, c) { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * 0.6) P(cx + x, cy + y, 1, 1, c); }
+function line(x0, y0, x1, y1, c) {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+  for (let i = 0; i <= n; i++) P(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, 1, 1, c);
+}
+function boxed(x, y, w, h, c, edge = O) { P(x, y, w, h, edge); P(x + 1, y + 1, w - 2, h - 2, c); }
+let seed = 7;
+const srnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-function text(s, x, y, size, color, align = "left", weight = "") {
-  ctx.font = `${weight} ${size}px system-ui, sans-serif`; ctx.fillStyle = color; ctx.textAlign = align;
-  ctx.textBaseline = "alphabetic"; ctx.fillText(s, x, y);
+// ---------------------------------------------------------------- the room (cached; redrawn each hour for the light)
+function hourLight() {
+  const d = new Date(), h = d.getHours() + d.getMinutes() / 60;
+  const dark = h >= 7.5 && h < 17 ? 0 : h >= 17 && h < 19 ? (h - 17) / 2 * 0.5 : h >= 6 && h < 7.5 ? (7.5 - h) / 1.5 * 0.5 : 0.5;
+  const sky = h >= 7.5 && h < 17 ? ["#7fb6d8", "#a8d0e6"] : h >= 17 && h < 19.5 ? ["#d9784a", "#f0b070"] :
+              h >= 6 && h < 7.5 ? ["#c07a8a", "#f0c090"] : ["#141c38", "#24305a"];
+  return {dark, sky, night: dark >= 0.4};
+}
+
+function drawRoom() {
+  G = bg.getContext("2d"); seed = 7;
+  const L = hourLight();
+  // floor: oak planks, 4 px high, random lengths
+  for (let y = 3 * T; y < BH; y += 4) {
+    let x = -Math.floor(srnd() * 24);
+    while (x < BW) {
+      const len = 18 + Math.floor(srnd() * 22), c = ["#8a6542", "#82603e", "#7b5a3a", "#906b46"][Math.floor(srnd() * 4)];
+      P(x, y, len, 4, c); P(x, y + 3, len, 1, shade(c, -0.18)); P(x, y, 1, 4, "#5e4229");
+      if (srnd() < 0.3) P(x + 4 + srnd() * (len - 8), y + 1, 2, 1, shade(c, -0.1));
+      x += len;
+    }
+  }
+  // director's office: blue-grey carpet with a woven pattern
+  for (let y = 3 * T; y < BH; y++) for (let x = 27 * T; x < 31 * T; x++)
+    P(x, y, 1, 1, (x + y) % 4 === 0 ? "#4a5a66" : (x * 3 + y) % 7 === 0 ? "#3e4d58" : "#44535f");
+  // back wall: striped wallpaper, chair rail, wainscot, skirting
+  for (let x = 0; x < BW; x++) P(x, 0, 1, 31, x % 8 < 4 ? "#2f5d5c" : "#2c5857");
+  for (let x = 2; x < BW; x += 8) for (let y = 4; y < 28; y += 8) P(x, y, 1, 1, "#3c6c6a");
+  P(0, 29, BW, 2, "#6b4c32"); P(0, 31, BW, 13, "#5a3e28");
+  for (let x = 4; x < BW; x += 20) { P(x, 33, 16, 9, "#4e3522"); P(x + 1, 34, 14, 7, "#5f4330"); }
+  P(0, 44, BW, 4, "#2a1c12"); P(0, 44, BW, 1, "#3e2a1c");
+  P(0, 48, BW, 3, "#00000033");  // the wall's shadow on the floor
+  // windows with a skyline
+  for (const wx of [7, 15, 23]) window_(wx * T, L);
+  // our own posters
+  poster(12 * T + 6, 6, "saucer"); poster(18 * T + 2, 6, "eye"); poster(20 * T + 14, 6, "rocket"); poster(28 * T + 4, 5, "reel");
+  // sun patches on the floor by day
+  if (!L.night && L.dark < 0.2) for (const wx of [7, 15, 23]) {
+    G.fillStyle = "rgba(255,236,190,0.10)";
+    G.beginPath(); G.moveTo(wx * T + 4, 48); G.lineTo(wx * T + 44, 48); G.lineTo(wx * T + 58, 86); G.lineTo(wx * T + 18, 86); G.fill();
+  }
+  // side and front walls (seen from above)
+  P(0, 48, 6, BH, "#23403f"); P(5, 48, 1, BH, "#3a5e5c"); P(BW - 6, 48, 6, BH, "#23403f"); P(BW - 6, 48, 1, BH, "#3a5e5c");
+  P(0, BH - 12, BW, 12, "#23403f"); P(0, BH - 12, BW, 1, "#3a5e5c");
+  // rugs
+  rug(5 * T, 9 * T + 4, 5 * T, 2 * T + 4, "#6a3a34", "#8a5a3c", "#d8b070");
+  rug(10 * T - 4, 15 * T + 4, 5 * T + 8, 3 * T - 6, "#33485a", "#4a6274", "#c8b890");
+  rug(27 * T + 6, 9 * T, 3 * T + 4, 4 * T, "#5a2f2f", "#7a4040", "#d4b070");
+  // glass wall of the director's office, door at row 10
+  for (let y = 3; y < H - 1; y++) {
+    if (y === 10) { P(26 * T + 5, y * T, 6, 1, "#0003"); continue; }
+    P(26 * T + 5, y * T, 6, T, "#9cc4ce55"); P(26 * T + 6, y * T, 1, T, "#e8f8ff88"); P(26 * T + 10, y * T, 1, T, "#2a4a5288");
+    if (y % 3 === 0 || y === 9 || y === 11) P(26 * T + 4, y * T, 8, 2, "#3a3a3a");
+  }
+  // kitchen counter with cabinets, coffee machine, mugs
+  P(2 * T, 15 * T - 6, 3 * T, 6, "#d8d0c0"); P(2 * T, 15 * T - 6, 3 * T, 1, "#efe8da"); P(2 * T, 15 * T, 3 * T, 12, "#8a6a4a");
+  for (let i = 0; i < 3; i++) { P(2 * T + i * 16 + 1, 15 * T + 1, 14, 10, "#7a5a3c"); P(2 * T + i * 16 + 12, 15 * T + 4, 1, 3, "#d0b070"); }
+  P(2 * T, 15 * T + 12, 3 * T, 2, "#0004");
+  boxed(2 * T + 3, 15 * T - 20, 12, 16, "#3a3a3a"); P(2 * T + 5, 15 * T - 17, 8, 3, "#555"); P(2 * T + 6, 15 * T - 10, 6, 5, "#5a3a20");
+  P(2 * T + 6, 15 * T - 11, 6, 1, "#888");
+  boxed(3 * T + 4, 15 * T - 9, 5, 5, "#f0ece4"); boxed(3 * T + 11, 15 * T - 9, 5, 5, "#c84a4a"); boxed(4 * T + 4, 15 * T - 9, 5, 5, "#4a7ac8");
+  // the box's rack chassis is dynamic (LEDs); the sofa: leather, three seats
+  P(11 * T - 2, 16 * T - 10, 3 * T + 4, 18, O); P(11 * T - 1, 16 * T - 9, 3 * T + 2, 7, "#7a3a2c");
+  for (let i = 0; i < 3; i++) { P(11 * T + i * 16 + 1, 16 * T - 2, 14, 7, "#8e4836"); P(11 * T + i * 16 + 2, 16 * T - 2, 12, 1, "#a85a44"); }
+  P(11 * T - 2, 16 * T - 6, 4, 14, "#6a3024"); P(14 * T - 2, 16 * T - 6, 4, 14, "#6a3024");
+  P(11 * T - 2, 16 * T + 8, 3 * T + 4, 2, "#0004");
+  G = g;
+  bgHour = new Date().getHours();
+}
+
+function window_(x, L) {
+  boxed(x, 4, 48, 26, "#e6dfcc");
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+    const px = x + 3 + i * 22, py = 7 + j * 10;
+    for (let y = 0; y < 9; y++) P(px, py + y, 20, 1, y + j * 10 < 9 ? L.sky[0] : L.sky[1]);
+  }
+  // skyline in the lower panes
+  seed = x; let bx = x + 3;
+  while (bx < x + 45) {
+    const bw = 4 + Math.floor(srnd() * 6), bh = 4 + Math.floor(srnd() * 9), c = L.night ? "#0c1022" : "#5a7690";
+    P(bx, 26 - bh, Math.min(bw, x + 45 - bx), bh, c);
+    if (L.night) for (let k = 0; k < 3; k++) P(bx + 1 + Math.floor(srnd() * (bw - 1)), 26 - bh + 1 + Math.floor(srnd() * (bh - 2)), 1, 1, "#f0d070");
+    bx += bw + 1;
+  }
+  if (L.night) { P(x + 9, 9, 1, 1, "#fff"); P(x + 34, 11, 1, 1, "#fff"); P(x + 40, 8, 1, 1, "#ddd"); }
+  P(x + 23, 7, 2, 19, "#e6dfcc"); P(x + 3, 16, 42, 1, "#e6dfcc");
+  P(x - 2, 29, 52, 3, "#efe8d8"); P(x - 2, 31, 52, 1, "#a89c84");  // sill
+}
+
+function poster(x, y, kind) {
+  boxed(x, y, 22, 28, "#1c1612"); const ix = x + 2, iy = y + 2;
+  if (kind === "saucer") {
+    for (let j = 0; j < 24; j++) P(ix, iy + j, 18, 1, j < 14 ? "#1a2448" : "#2a3a2a");
+    P(ix + 3, iy + 8, 12, 2, "#b0b8c0"); P(ix + 6, iy + 6, 6, 2, "#d0d8e0"); P(ix + 2, iy + 10, 14, 1, "#6a7078");
+    P(ix + 5, iy + 11, 8, 3, "#e8e0a080"); P(ix + 2, iy + 2, 1, 1, "#fff"); P(ix + 14, iy + 3, 1, 1, "#fff");
+    P(ix + 2, iy + 19, 14, 2, "#c84a2a"); P(ix + 3, iy + 22, 12, 1, "#e8d8b0");
+  } else if (kind === "eye") {
+    for (let j = 0; j < 24; j++) P(ix, iy + j, 18, 1, "#3a1a1a");
+    P(ix + 3, iy + 7, 12, 6, "#e8e0c8"); P(ix + 2, iy + 9, 14, 2, "#e8e0c8"); disc(ix + 9, iy + 10, 2, "#5a8a3a"); P(ix + 9, iy + 10, 1, 1, "#000");
+    P(ix + 2, iy + 17, 14, 3, "#e8c040"); P(ix + 4, iy + 21, 10, 1, "#e8d8b0");
+  } else if (kind === "rocket") {
+    for (let j = 0; j < 24; j++) P(ix, iy + j, 18, 1, j < 18 ? "#e8b860" : "#7a4a2a");
+    P(ix + 8, iy + 3, 3, 12, "#d84a3a"); P(ix + 9, iy + 1, 1, 2, "#d84a3a"); P(ix + 6, iy + 12, 2, 4, "#a83a2a"); P(ix + 11, iy + 12, 2, 4, "#a83a2a");
+    P(ix + 9, iy + 6, 1, 2, "#a8d8f0"); P(ix + 8, iy + 15, 3, 2, "#f0e0a0");
+    P(ix + 2, iy + 20, 14, 2, "#2a2a4a");
+  } else {  // a film reel, in the director's office
+    for (let j = 0; j < 24; j++) P(ix, iy + j, 18, 1, "#d8c8a0");
+    disc(ix + 9, iy + 10, 7, "#333"); disc(ix + 9, iy + 10, 2, "#d8c8a0");
+    for (const [a, b] of [[0, -4], [4, 2], [-4, 2]]) disc(ix + 9 + a, iy + 10 + b, 1, "#d8c8a0");
+    P(ix + 3, iy + 20, 12, 2, "#8a2a2a");
+  }
+}
+
+function rug(x, y, w, h, c1, c2, edge) {
+  P(x, y, w, h, edge); P(x + 2, y + 2, w - 4, h - 4, c1);
+  for (let j = y + 4; j < y + h - 4; j++) for (let i = x + 4; i < x + w - 4; i++)
+    if ((i - x + j - y) % 8 === 0 || (i - x - (j - y) + 800) % 8 === 0) P(i, j, 1, 1, c2);
+  for (let i = x; i < x + w; i += 3) { P(i, y - 1, 1, 1, edge); P(i, y + h, 1, 1, edge); }
+}
+
+// ---------------------------------------------------------------- furniture that people walk behind (sorted by y)
+function clock() {
+  const cx = 11 * T + 4, cy = 17, d = new Date();
+  disc(cx, cy, 7, O); disc(cx, cy, 6, "#efe8d4");
+  for (let i = 0; i < 12; i += 3) P(cx + Math.round(Math.sin(i / 12 * 6.283) * 5), cy - Math.round(Math.cos(i / 12 * 6.283) * 5), 1, 1, "#555");
+  const hr = (d.getHours() % 12 + d.getMinutes() / 60) / 12 * 6.283, mn = d.getMinutes() / 60 * 6.283;
+  line(cx, cy, cx + Math.round(Math.sin(hr) * 3), cy - Math.round(Math.cos(hr) * 3), "#222");
+  line(cx, cy, cx + Math.round(Math.sin(mn) * 5), cy - Math.round(Math.cos(mn) * 5), "#222");
+  P(cx, cy + 9, 1, 0, O);
 }
 
 function rack(now) {
-  const x = RACK.x * T, y = RACK.y * T - 6, on = box.comfy && box.comfy.online, busy = on && box.comfy.running;
-  R(x, y, 2 * T, 3 * T + 4, "#1c1f24"); R(x + 2, y + 2, 2 * T - 4, 3 * T, "#2a2e35");
-  for (let i = 0; i < 8; i++) {
-    R(x + 4, y + 5 + i * 5, 2 * T - 8, 3, "#15171b");
-    const blink = busy ? Math.random() < 0.5 : on ? (Math.floor(now / 900 + i) % 4 === 0) : false;
-    R(x + 6 + (i % 3) * 3, y + 6 + i * 5, 2, 1, blink ? (busy ? "#7fe36b" : "#5aa0e8") : "#333");
+  const x = RACK.x * T + 1, y = RACK.y * T - 22, on = box.comfy && box.comfy.online, busy = on && box.comfy.running;
+  boxed(x, y, 30, 8, "#3a3e46"); boxed(x, y + 7, 30, 56, "#23262c");
+  for (let i = 0; i < 9; i++) {
+    const uy = y + 10 + i * 5;
+    P(x + 3, uy, 24, 4, "#1a1c20"); P(x + 3, uy, 24, 1, "#2e3238");
+    for (let k = 0; k < 3; k++) {
+      const blink = busy ? Math.random() < 0.45 : on ? Math.floor(now / 700 + i * 3 + k) % 5 === 0 : false;
+      P(x + 5 + k * 3, uy + 2, 2, 1, blink ? (busy ? "#8af070" : "#6ab0ff") : "#3a3d44");
+    }
+    P(x + 20, uy + 2, 5, 1, "#2a2d33");
   }
-  text("AI BOX", x + T, y + 3 * T + 12, 5, on ? "#cde" : "#777", "center", "bold");
+  if (busy && box.comfy.vram_used != null) { P(x + 3, y + 57, 24, 2, "#111"); P(x + 3, y + 57, Math.round(24 * box.comfy.vram_used), 2, "#d0a040"); }
+  P(x + 1, y + 63, 30, 2, "#0005");
+  over.push({t: "tag", x: x + 15, y: y + 70, text: on ? (busy ? "AI BOX · busy" : "AI BOX") : "AI BOX · off", c: on ? "#cfe8ff" : "#8a8f9c"});
 }
 
-function desk(id, now) {
-  const d = DESKS[id], st = desks[id] || {state:"idle"}, x = d.x * T, y = d.y * T, w = d.w * T;
-  const working = st.state === "working";
-  if (id === "voice") { R(x - 6, y - 18, w + 12, 18, "#3d3550"); for (let i = 0; i < 6; i++) R(x - 4 + i * 7, y - 16, 4, 14, "#4d4366"); }
-  R(x, y + 4, w, 11, "#8a6a48"); R(x, y + 2, w, 4, "#a88560"); R(x + 1, y + 15, 2, 2, "#4c3a28"); R(x + w - 3, y + 15, 2, 2, "#4c3a28");
+function waterCooler() {
+  const x = 1 * T + 2, y = 10 * T;
+  boxed(x, y - 2, 12, 16, "#d8d8d4"); P(x + 2, y + 6, 8, 1, "#999");
+  boxed(x + 2, y - 14, 8, 13, "#7ab8e0"); P(x + 3, y - 13, 2, 11, "#b0dcf4"); P(x + 4, y - 16, 4, 2, "#5a98c0");
+  P(x + 9, y + 3, 2, 2, "#4a7ac8"); P(x, y + 14, 12, 2, "#0004");
+}
+function fridge() {
+  const x = 1 * T, y = 14 * T;
+  boxed(x, y - 16, 16, 44, "#e8e4da"); P(x + 1, y - 15, 14, 2, "#f8f6f0"); P(x + 1, y + 2, 14, 1, "#b8b4aa");
+  P(x + 12, y - 8, 1, 6, "#9a968c"); P(x + 12, y + 6, 1, 8, "#9a968c"); P(x + 3, y - 12, 4, 3, "#e8c040"); P(x, y + 28, 16, 2, "#0004");
+}
+function plant(tx, ty, big) {
+  const x = tx * T + 3, y = ty * T + 2;
+  boxed(x, y + 2, 10, 9, "#a8583a"); P(x + 1, y + 3, 8, 1, "#c8704a"); P(x, y + 11, 10, 2, "#0004");
+  const leaves = big ? [[5,-2,4],[1,-5,3],[9,-5,3],[3,-10,3],[8,-11,3],[5,-15,2],[0,-1,2],[10,-1,2]] : [[5,-2,3],[2,-5,3],[8,-6,3],[5,-9,2]];
+  for (const [lx, ly, r] of leaves) disc(x + lx, y + ly, r, "#2e6a34");
+  for (const [lx, ly, r] of leaves) disc(x + lx - 1, y + ly - 1, Math.max(1, r - 2), "#4a9a4a");
+}
+function coffeeTable() {
+  const x = 11 * T, y = 17 * T;
+  boxed(x + 2, y - 4, 3 * T - 4, 9, "#7a5432"); P(x + 3, y - 3, 3 * T - 6, 1, "#9a7048");
+  P(x + 8, y - 2, 9, 4, "#d84a3a"); P(x + 9, y - 2, 7, 1, "#f0e0c0"); boxed(x + 30, y - 3, 4, 4, "#f0ece4");
+  P(x + 3, y + 5, 2, 3, "#5a3a20"); P(x + 3 * T - 5, y + 5, 2, 3, "#5a3a20");
+}
+function filingCabinet() {
+  const x = 30 * T, y = 3 * T;
+  boxed(x, y - 8, 14, 30, "#7a8088"); for (let i = 0; i < 3; i++) { P(x + 2, y - 5 + i * 9, 10, 7, "#8a9098"); P(x + 5, y - 2 + i * 9, 4, 1, "#c8c8c8"); }
+}
+
+// ---------------------------------------------------------------- desks and their props
+function deskBox(x, y, w, top = "#a87a4e", front = "#7c5432") {
+  P(x + 1, y + 15, w - 1, 2, "#0004");
+  P(x, y - 3, w, 19, O);
+  P(x + 1, y - 2, w - 2, 9, top); P(x + 1, y - 2, w - 2, 1, shade(top, 0.15)); P(x + 1, y + 6, w - 2, 1, shade(top, -0.15));
+  P(x + 1, y + 7, w - 2, 8, front);
+  for (let i = x + 4; i < x + w - 4; i += 14) { P(i, y + 9, 10, 4, shade(front, -0.12)); P(i + 4, y + 10, 2, 1, "#d4b070"); }
+}
+function crt(x, y, st, icon, now) {  // a beige 1950s-ish monitor; 16 x 14, bottom at y + 14
+  P(x + 5, y + 12, 6, 2, O); P(x + 6, y + 12, 4, 1, "#b8ae92");
+  boxed(x, y, 16, 13, "#d8cfb4"); P(x + 1, y + 10, 14, 2, "#c0b698");
+  const scr = st === "working" ? "#16382a" : st === "failed" ? "#4a1a1a" : "#1e2226";
+  P(x + 2, y + 2, 12, 8, "#3a3a34"); P(x + 3, y + 3, 10, 6, scr);
+  if (st === "working") screen(icon, x + 3, y + 3, now);
+  else if (st === "failed") { P(x + 7, y + 4, 2, 3, "#ff6a5a"); P(x + 7, y + 8, 2, 1, "#ff6a5a"); }
+  P(x + 12, y + 11, 2, 1, st === "working" ? "#7fe36b" : "#6a6050");
+}
+function screen(icon, x, y, now) {   // 10 x 6 px of animation per job
+  const f = Math.floor(now / 160), c = "#8fe08a";
+  if (icon === "glass") { for (let i = 0; i < 3; i++) P(x + 1, y + 1 + i * 2, 8, 1, "#3a6a4a"); const gx = x + 1 + (f % 7); P(gx, y + 1, 3, 3, c); P(gx + 1, y + 2, 1, 1, "#16382a"); P(gx + 3, y + 4, 1, 1, c); }
+  else if (icon === "face") { const k = f % 3; P(x + 3, y + 1, 4, 4, ["#e2b48c", "#b07850", "#f0cfa8"][k]); P(x + 3, y, 4, 1, ["#333", "#a0522d", "#e5c35a"][k]); P(x + 2, y + 5, 6, 1, "#557"); }
+  else if (icon === "wave") for (let i = 0; i < 10; i++) { const h = 1 + Math.round(Math.abs(Math.sin(i * 1.7 + now / 140)) * 4); P(x + i, y + 3 - (h >> 1), 1, h, c); }
+  else if (icon === "note") { for (let i = 0; i < 3; i++) P(x, y + 1 + i * 2, 10, 1, "#3a6a4a"); P(x + (f % 9), y + 1 + (f % 3) * 2 - 1, 2, 2, c); }
+  else if (icon === "film") { P(x, y + 1, 10, 4, "#0a0a0a"); for (let i = 0; i < 3; i++) P(x + ((i * 4 + f) % 10), y + 2, 3, 2, "#6aa0c8"); }
+  else if (icon === "cut") for (let i = 0; i < 3; i++) P(x + ((f + i * 3) % 5), y + i * 2, 4 + i, 1, ["#c86", "#6ac", "#8c6"][i]);
+  else P(x + 1, y + 1, (f % 8) + 1, 1, c);
+}
+function lamp(x, y, on) {  // a green banker's lamp; (x, y) is the shade's top-left
+  P(x + 1, y + 7, 7, 2, O); P(x + 2, y + 7, 5, 1, "#c8a040"); P(x + 4, y + 3, 1, 4, "#b8902a");
+  P(x, y, 9, 4, O); P(x + 1, y + 1, 7, 2, "#2f7a4a"); P(x + 2, y + 1, 3, 1, "#5aaa6a");
+  if (on) P(x + 1, y + 3, 7, 1, "#ffe9a0");
+}
+function lampOn(id) { const st = (desks[id] || {}).state; return st === "working" || st === "failed" || hourLight().night; }
+
+function drawDesk(id, now) {
+  const d = DESKS[id], st = (desks[id] || {state:"idle"}).state, x = d.x * T, y = d.y * T, w = d.w * T;
+  const working = st === "working", f = Math.floor(now / 150);
   if (id === "director") {
+    deskBox(x - 4, y, w + 8, "#6a3a24", "#4e2a18");
     const n = (desks.director && desks.director.tasks || []).filter(t => t.state === "waiting").length + (stacks.director || 0);
-    for (let i = 0; i < Math.min(n, 6); i++) R(x + 6 + i * 1, y + 1 - i * 2, 12, 4, i % 2 ? "#efe9d8" : "#dcd3bb");
-    R(x + w - 12, y - 4, 8, 6, "#333"); R(x + w - 11, y - 3, 6, 3, "#6a8");   // the phone
-    if (n && Math.floor(now / 500) % 2) text("!", x + w / 2 + 4, y - 8, 10, "#f2b84b", "center", "bold");
+    for (let i = 0; i < Math.min(n, 7); i++) { P(x + 2, y - 1 - i * 2, 13, 3, O); P(x + 3, y - 1 - i * 2, 11, 2, i % 2 ? "#f4eedc" : "#e4dcc4"); }
+    // clapperboard
+    P(x + 19, y - 3, 11, 7, "#1a1a1a"); for (let i = 0; i < 5; i++) P(x + 20 + i * 2, y - 5, 1, 2, i % 2 ? "#eee" : "#1a1a1a"); P(x + 20, y, 9, 1, "#ddd");
+    // phone
+    boxed(x + 33, y - 1, 7, 5, "#222"); P(x + 34, y - 2, 5, 1, "#333");
+    if (n) over.push({t: "mark", x: x + 8, y: y - 6 - Math.min(n, 7) * 2, text: n > 1 ? `${n} to review` : "to review", c: "#f2b84b", blink: true});
     return;
   }
-  // the monitor faces us; the worker sits with their back to us in front of it
-  const mx = x + w / 2 - 9, my = y - 10;
-  R(mx + 7, my + 12, 4, 3, "#333"); R(mx, my, 18, 13, "#2a2a2a");
-  const scr = working ? "#1d3a2f" : st.state === "failed" ? "#4a1f1f" : "#22262c";
-  R(mx + 1, my + 1, 16, 11, scr);
-  if (working) screen(d.icon, mx + 1, my + 1, now);
-  if (id === "camera") { R(mx - 14, my + 2, 12, 10, "#2a2a2a"); R(mx - 13, my + 3, 10, 8, working ? "#2b2b45" : "#22262c");
-                         if (working) R(mx - 12 + (Math.floor(now / 120) % 8), my + 6, 2, 2, "#e8c050"); }
-  if (stacks[id]) R(x + w - 7, y + 2, 6, 4, "#e9c46a");
+  deskBox(x, y, w);
+  if (id === "writer") {  // a typewriter; the sheet grows while writing
+    const tx = x + 8, ty = y - 4;
+    const sheet = working ? 3 + (Math.floor(now / 400) % 9) : 4;
+    P(tx + 3, ty - sheet, 10, sheet + 1, "#f4f0e4"); for (let i = 1; i < sheet; i += 2) P(tx + 4, ty - sheet + i, working ? 8 : 5, 1, "#9a9a9a");
+    P(tx, ty, 16, 3, "#333"); P(tx - 1, ty + 1, 18, 1, "#555");
+    boxed(tx, ty + 2, 16, 7, "#2a2a2a"); for (let i = 0; i < 3; i++) for (let k = 0; k < 6; k++) P(tx + 2 + k * 2 + (i % 2), ty + 4 + i * 1.5, 1, 1, (working && (k + i + f) % 5 === 0) ? "#fff" : "#bbb");
+    lamp(x + 2, y - 10, lampOn(id));
+    P(x + w - 7, y, 5, 3, "#f4f0e4"); P(x + w - 6, y + 1, 3, 1, "#ccc");
+  } else if (id === "checker") {
+    crt(x + 12, y - 11, st, "glass", now);
+    const books = ["#8a2a2a", "#2a4a7a", "#3a6a3a", "#8a6a2a"];
+    for (let i = 0; i < 4; i++) P(x + 2, y + 1 - i * 2, 9 - (i % 2), 2, books[i]);
+    P(x + 2, y - 7, 8, 1, O);
+    if (working) { P(x + 1, y + 3, 5, 3, "#f4f0e4"); P(x + 2, y + 4, 3, 1, "#888"); }
+  } else if (id === "casting") {
+    crt(x + 3, y - 11, st, "face", now);
+    for (let i = 0; i < 3; i++) { P(x + 21 + i * 2, y - 1 + i, 7, 8, O); P(x + 22 + i * 2, y + i, 5, 6, "#f4f0e4"); P(x + 23 + i * 2, y + 1 + i, 3, 3, ["#e2b48c", "#b07850", "#f0cfa8"][i]); }
+  } else if (id === "voice") {
+    crt(x + 16, y - 11, st, "wave", now);
+    P(x + 7, y - 14, 1, 12, "#555"); P(x + 4, y - 2, 7, 1, "#444");  // mic stand
+    boxed(x + 5, y - 19, 5, 7, "#888"); for (let i = 0; i < 3; i++) P(x + 6, y - 18 + i * 2, 3, 1, "#bbb");
+    P(x + 3, y - 20, 9, 1, working ? "#c8c8c8" : "#777");  // pop filter ring
+  } else if (id === "composer") {
+    crt(x + 17, y - 11, st, "note", now);
+    // a little keyboard; keys go down while composing
+    P(x + 2, y - 1, 22, 7, O); P(x + 3, y, 20, 5, "#f4f0e8");
+    for (let k = 0; k < 10; k++) { P(x + 3 + k * 2, y, 1, 5, "#bbb"); if (k % 7 !== 2 && k % 7 !== 6) P(x + 4 + k * 2, y, 1, 3, "#222"); }
+    if (working) P(x + 3 + ((f * 3) % 10) * 2, y + 3, 1, 2, "#7a9ad0");
+    // music stand
+    P(x + 4, y - 9, 12, 7, "#f4f0e4"); for (let i = 0; i < 3; i++) P(x + 5, y - 8 + i * 2, 10, 1, "#aaa"); P(x + 9, y - 2, 1, 2, "#444");
+  } else if (id === "painter") {
+    crt(x + 3, y - 11, st, "paint", now);
+    // palette with paint
+    P(x + 20, y, 10, 6, O); P(x + 21, y + 1, 8, 4, "#c8a070");
+    for (const [i, c] of [[0, "#d84a3a"], [3, "#3a7ad8"], [6, "#e8c040"]]) P(x + 22 + i, y + 2, 2, 2, c);
+  } else if (id === "camera") {
+    crt(x + 6, y - 11, st, "film", now); crt(x + 25, y - 11, st, "film", now);
+    for (let i = 0; i < 2; i++) { disc(x + 3 + i * 0, y + 3, 2, "#444"); }
+  } else if (id === "editor") {  // an upright editing machine with two reels and a viewer
+    crt(x + 18, y - 11, st, "cut", now);
+    P(x + 3, y - 6, 12, 10, O); P(x + 4, y - 5, 10, 8, "#4a5a4a"); P(x + 5, y - 4, 6, 4, working ? "#b8d8c0" : "#2a3a30");
+    for (const [rx, ry] of [[x + 4, y - 12], [x + 13, y - 12]]) {
+      disc(rx, ry, 4, "#2a2a2a"); disc(rx, ry, 1, "#999");
+      const a = working ? now / 180 : 0;
+      for (let k = 0; k < 3; k++) P(rx + Math.round(Math.cos(a + k * 2.09) * 3), ry + Math.round(Math.sin(a + k * 2.09) * 3), 1, 1, "#999");
+    }
+  }
+  if (stacks[id]) { P(x + w - 9, y - 1, 8, 5, O); P(x + w - 8, y, 6, 3, "#e9c46a"); }
 }
 
-function screen(icon, x, y, now) {   // a tiny animation per job
-  const f = Math.floor(now / 160);
-  const c = "#8fe08a";
-  if (icon === "pen") for (let i = 0; i < 4; i++) R(x + 2, y + 2 + i * 2, Math.min(12, ((f + i * 5) % 16)), 1, c);
-  else if (icon === "glass") { const gx = x + 3 + (f % 9); ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(gx, y + 5, 2.5, 0, 7); ctx.stroke(); R(gx + 2, y + 7, 2, 2, c); }
-  else if (icon === "face") { const k = f % 3; R(x + 5, y + 2, 6, 6, ["#e2b48c", "#c58a62", "#f0cfa8"][k]); R(x + 4, y + 1, 8, 2, ["#333", "#a0522d", "#e5c35a"][k]); R(x + 4, y + 8, 8, 3, "#557"); }
-  else if (icon === "wave") for (let i = 0; i < 14; i++) { const h = 1 + Math.abs(Math.sin(i * 1.7 + now / 140)) * 4; R(x + 1 + i, y + 5.5 - h / 2, 1, h, c); }
-  else if (icon === "note") { for (let i = 0; i < 3; i++) R(x + 1, y + 2 + i * 3, 14, 1, "#4a7a55"); R(x + 2 + (f % 12), y + 2 + (f % 3) * 3 - 1, 2, 2, c); }
-  else if (icon === "paint") { R(x + 2, y + 2, 12, 7, "#3b4a6b"); R(x + 2, y + 6, Math.min(12, f % 14), 3, "#c79a4a"); }
-  else if (icon === "film") { R(x, y + 2, 16, 7, "#111"); for (let i = 0; i < 4; i++) R(x + 1 + ((i * 4 + f) % 16), y + 3, 3, 5, "#6aa0c8"); }
-  else if (icon === "cut") for (let i = 0; i < 3; i++) R(x + 1 + ((f + i * 4) % 6), y + 2 + i * 3, 6 + i, 2, ["#c86", "#6ac", "#8c6"][i]);
+function easel(now) {  // the painter's easel; the picture is painted in while the painter works
+  const x = 23 * T + 1, y = 13 * T - 18, working = (desks.painter || {}).state === "working";
+  line(x + 2, y + 32, x + 7, y, O); line(x + 12, y + 32, x + 7, y, O); line(x + 7, y + 8, x + 7, y + 32, "#5a3a20");
+  boxed(x, y + 4, 15, 14, "#f4f0e4");
+  const k = working ? Math.floor(now / 500) % 14 : 13;
+  for (let j = 0; j < 12; j++) if (j <= k) P(x + 1, y + 5 + j, 13, 1, j < 6 ? "#2a3a6a" : j < 9 ? "#3a6a4a" : "#5a4a3a");
+  if (k > 5) { P(x + 4, y + 8, 7, 2, "#b0b8c0"); P(x + 6, y + 7, 3, 1, "#d0d8e0"); }
+  P(x, y + 18, 15, 2, "#7a5432");
+}
+function filmCamera(now) {  // 1950s studio camera on a tripod, two reels on top
+  const x = 13 * T, y = 13 * T, working = (desks.camera || {}).state === "working";
+  line(x + 8, y - 2, x + 2, y + 14, "#3a3a3a"); line(x + 8, y - 2, x + 14, y + 14, "#3a3a3a"); line(x + 8, y - 2, x + 8, y + 15, "#2a2a2a");
+  boxed(x + 1, y - 10, 14, 9, "#3a3a3a"); P(x + 2, y - 9, 12, 2, "#555");
+  boxed(x + 13, y - 8, 4, 5, "#222"); P(x + 16, y - 7, 1, 3, "#6a8aa8");
+  for (const rx of [x + 4, x + 11]) {
+    disc(rx, y - 15, 4, "#1e1e1e"); disc(rx, y - 15, 1, "#888");
+    const a = working ? now / 140 : 0;
+    for (let k = 0; k < 3; k++) P(rx + Math.round(Math.cos(a + k * 2.09) * 3), y - 15 + Math.round(Math.sin(a + k * 2.09) * 3), 1, 1, "#888");
+  }
+  if (working && Math.floor(now / 400) % 2) P(x + 2, y - 9, 2, 1, "#e84a3a");  // the red "rolling" light
+}
+function castingBoard() {
+  const x = 15 * T, y = 5 * T;
+  P(x + 3, y + 4, 1, 12, "#5a3a20"); P(x + 12, y + 4, 1, 12, "#5a3a20");
+  boxed(x, y - 14, 16, 20, "#c8965a"); P(x + 1, y - 13, 14, 1, "#d8a66a");
+  for (const [px, py, c] of [[2, -11, "#e2b48c"], [9, -12, "#b07850"], [5, -4, "#f0cfa8"], [10, -3, "#8c5a3a"]]) {
+    P(x + px, y + py, 5, 6, "#f4f0e4"); P(x + px + 1, y + py + 1, 3, 3, c); P(x + px + 2, y + py - 1, 1, 1, "#d84a3a");
+  }
+}
+function voiceBooth(now) {
+  const x = 16 * T, y = 4 * T - 4, on = (desks.voice || {}).state === "working";
+  P(x - 1, y - 9, 4 * T + 2, 26, O);
+  for (let j = 0; j < 24; j += 4) for (let i = 0; i < 4 * T; i += 4) P(x + i, y - 8 + j, 4, 4, ((i + j) / 4) % 2 ? "#3a3150" : "#4a3f62");
+  boxed(x + 22, y - 16, 20, 7, on ? "#b8302a" : "#4a2a2a");
+  over.push({t: "sign", x: x + 32, y: y - 11, text: "ON AIR", c: on ? "#ffe8e0" : "#8a6a6a"});
+}
+function floorLamp() {
+  const x = 30 * T + 3, y = 9 * T;
+  P(x + 1, y + 12, 9, 2, "#0004"); P(x + 2, y + 10, 7, 2, O); P(x + 5, y - 10, 1, 20, "#8a7040");
+  P(x, y - 16, 11, 7, O); P(x + 1, y - 15, 9, 5, "#e8d8a8"); P(x + 2, y - 15, 3, 4, "#f4ecd0");
+}
+function directorChair() {
+  const x = 28 * T + 2, y = 5 * T - 2;
+  P(x, y - 6, 2, 22, "#7a5432"); P(x + 26, y - 6, 2, 22, "#7a5432");
+  P(x + 2, y - 4, 24, 8, "#2a2a2a"); P(x + 3, y - 3, 22, 1, "#3a3a3a");
+  P(x + 2, y + 8, 24, 3, "#2a2a2a"); line(x + 2, y + 16, x + 26, y + 11, "#5a3a20"); line(x + 2, y + 11, x + 26, y + 16, "#5a3a20");
 }
 
-function person(p, now) {
-  const st = desks[p.id] || {state:"idle"}, d = DESKS[p.id];
-  const seated = p.mode === "seated" && !p.route.length;
-  const px = Math.round(p.x * T + 8), py = Math.round(p.y * T + 8);
-  const walk = p.route.length ? Math.floor(p.step) % 2 : 0;
-  ctx.fillStyle = "#0003"; ctx.beginPath(); ctx.ellipse(px, py + 6, 5, 2, 0, 0, 7); ctx.fill();
-  const sleepy = seated && st.state === "idle";
-  if (!seated) { R(px - 3, py + 2, 2, 4 + walk, "#2c2f3a"); R(px + 1, py + 2, 2, 5 - walk, "#2c2f3a"); }
-  else R(px - 6, py - 3, 12, 9, "#3c3f48");                             // the chair back
-  const bob = seated && st.state === "working" ? Math.floor(now / 140) % 2 : 0;
-  R(px - 4, py - 6, 8, 8, d.shirt);                                     // body
-  if (seated && st.state === "working") { R(px - 6, py - 7 - bob, 2, 3, d.shirt); R(px + 4, py - 6 + bob - 1, 2, 3, d.shirt); }
-  const head = py - 12 + (sleepy && Math.floor(now / 1600) % 2 ? 1 : 0) + (st.state === "failed" && seated ? 3 : 0);
-  R(px - 3, head, 6, 6, "#e2b48c");                                      // head
-  if (seated || p.dir === "u") R(px - 3, head - 1, 6, 6, d.hair);       // back of the head
-  else { R(px - 3, head - 1, 6, 2, d.hair); R(px - 2 + (p.dir === "r" ? 2 : p.dir === "l" ? -1 : 0), head + 2, 1, 1, "#222");
-         R(px + 1 + (p.dir === "r" ? 1 : p.dir === "l" ? -2 : 0), head + 2, 1, 1, "#222"); }
-  if (p.carry) { R(px + 3, py - 5, 7, 5, "#e9c46a"); R(px + 3, py - 5, 7, 1, "#c9a44a"); }
-  if (p.spot && p.mode === "away" && p.spot[2] === "coffee") R(px + 4, py - 4, 3, 3, "#eee");
-  // over the head
-  let over = null;
-  if (p.bubble && now < p.bubble.until) over = p.bubble.text; else p.bubble = null;
-  if (!over && sleepy && Math.floor(now / 700) % 3 === 0 && p.until - now > 3000) over = "z";
-  if (over) bubble(px, head - 4, over);
-  if (st.state === "failed" && seated && Math.floor(now / 400) % 2) text("!", px, head - 4, 10, "#ef6a5a", "center", "bold");
-  const task = (st.tasks || []).find(t => t.state === "working");
-  if (seated && task && task.progress && task.progress.percent != null) {
-    R(px - 10, head - 9, 20, 3, "#222"); R(px - 10, head - 9, 20 * task.progress.percent / 100, 3, "#7fd16b");
+// ---------------------------------------------------------------- people as sprites
+const SPR = {
+  d: ["...oooooo...", "..ohhhhhho..", ".ohhhhhhhho.", ".ohhhhhhhho.", ".ohssssssho.", ".osesssseso.",
+      ".osssssssso.", "..ossmmsso..", "...osssso...", ".occcccccco.", "occcccccccco", "occcccccccco",
+      "osddddddddso", ".oppppppppo.", ".oppppppppo.", ".opppoopppo."],
+  u: ["...oooooo...", "..ohhhhhho..", ".ohhhhhhhho.", ".ohhhhhhhho.", ".ohhhhhhhho.", ".ohhhhhhhho.",
+      ".ohhhhhhhho.", "..ohhhhhho..", "...osssso...", ".occcccccco.", "occcccccccco", "occcccccccco",
+      "osddddddddso", ".oppppppppo.", ".oppppppppo.", ".opppoopppo."],
+  r: ["...ooooo....", "..ohhhhho...", ".ohhhhhhho..", ".ohhhhhssso.", ".ohhhhsssso.", ".ohhhssseso.",
+      ".ohhsssssso.", "..ohsssmso..", "...ossso....", "..occccco...", "..occccco...", "..occccco...",
+      "..odddsdo...", "..oppppo....", "..oppppo....", "..oppppo...."],
+};
+SPR.d[6] = "." + "o" + "s".repeat(8) + "o" + ".";
+function palette(d) {
+  return {o: O, h: d.hair, s: d.skin, e: "#2a1d18", m: "#a0524a", c: d.shirt, d: shade(d.shirt, -0.25), p: d.pants};
+}
+function sprite(rows, pal, x, y, flip, maxRow = 16) {
+  for (let r = 0; r < Math.min(rows.length, maxRow); r++) {
+    const row = rows[r];
+    for (let c = 0; c < 12; c++) {
+      const ch = row[c]; if (ch === "." || ch === undefined) continue;
+      P(flip ? x + 11 - c : x + c, y + r, 1, 1, pal[ch] || "#f0f");
+    }
+  }
+}
+function accessories(d, x, y, dir, flip, pal) {
+  const A = (cx, cy, w, h, c) => P(flip ? x + 12 - cx - w : x + cx, y + cy, w, h, c);
+  const side = dir === "r" || dir === "l", front = dir === "d";
+  for (const a of d.acc || []) {
+    if (a === "long") {
+      if (side) { A(2, 4, 3, 7, pal.h); A(1, 4, 1, 7, O); A(2, 11, 3, 1, O); }
+      else { A(1, 4, 1, 7, pal.h); A(10, 4, 1, 7, pal.h); A(0, 4, 1, 7, O); A(11, 4, 1, 7, O);
+             if (!front) { A(2, 7, 8, 4, pal.h); A(2, 11, 8, 1, O); } }
+    } else if (a === "glasses") {
+      if (front) { A(2, 4, 3, 3, "#1c1c1c"); A(7, 4, 3, 3, "#1c1c1c"); A(3, 5, 1, 1, "#a8d4ec"); A(8, 5, 1, 1, "#a8d4ec"); A(5, 5, 2, 1, "#1c1c1c"); }
+      else if (side) { A(7, 4, 3, 3, "#1c1c1c"); A(8, 5, 1, 1, "#a8d4ec"); A(4, 5, 3, 1, "#1c1c1c"); }
+    } else if (a === "headphones") {
+      if (side) { A(4, 4, 3, 4, "#3a3a3a"); A(5, 5, 1, 2, "#5a5a5a"); A(3, -1, 6, 1, "#2a2a2a"); }
+      else { A(2, -1, 8, 1, "#2a2a2a"); A(0, 4, 2, 4, "#3a3a3a"); A(10, 4, 2, 4, "#3a3a3a"); }
+    } else if (a === "cap") {
+      A(1, 0, side ? 8 : 10, 3, "#2c3e5a"); A(2, -1, side ? 6 : 8, 1, O);
+      if (front) A(1, 3, 10, 1, "#1a2838"); else if (side) A(8, 3, 4, 1, "#1a2838");
+    } else if (a === "beret") {
+      A(1, -1, 10, 3, "#a83030"); A(0, 1, 2, 2, "#a83030"); A(2, -1, 8, 1, "#c84040"); A(8, -2, 2, 1, "#7a1f1f");
+    } else if (a === "visor") {
+      A(1, 3, 10, 1, "#2a6a3a"); if (front) A(2, 4, 8, 1, "#7ad88a"); else if (side) A(8, 3, 4, 1, "#7ad88a");
+    } else if (a === "pencil") {
+      if (!front && !side) A(9, 1, 1, 4, "#e8c54a"); else A(side ? 3 : 10, 1, 1, 4, "#e8c54a");
+    } else if (a === "bowtie") {
+      if (front) { A(4, 9, 1, 2, "#c03030"); A(5, 9, 2, 1, "#801818"); A(7, 9, 1, 2, "#c03030"); }
+    }
+  }
+}
+function legs(x, y, dir, phase, pal, walking) {
+  const flip = dir === "l", A = (cx, cy, w, h, c) => P(flip ? x + 12 - cx - w : x + cx, y + cy, w, h, c);
+  const leg = (cx, len) => { A(cx, 16, 4, len, O); A(cx + 1, 16, 2, len - 2, pal.p); A(cx + 1, 16 + len - 2, 2, 1, "#2a1d18"); };
+  if (dir === "d" || dir === "u") { leg(1, walking && phase ? 3 : 4); leg(7, walking && !phase ? 3 : 4); }
+  else if (walking) { leg(phase ? 2 : 5, 4); leg(phase ? 5 : 2, 3); }
+  else leg(3, 4);
+}
+
+function drawPerson(p, now) {
+  const d = DESKS[p.id], st = desks[p.id] || {state:"idle"}, pal = palette(d);
+  const atDesk = p.mode === "seated" && !p.route.length;
+  const onSofa = p.mode === "away" && p.spot && p.spot[2] === "sofa" && !p.route.length;
+  const fx = Math.round(p.x * T + 8), fy = Math.round(p.y * T + 13);
+  let headY;
+  if (atDesk) {  // seen from behind, on an office chair
+    const x = fx - 6, y = d.y * T + 2 + (st.state === "failed" ? 3 : 0);
+    const sleepy = st.state === "idle" && Math.floor(now / 1800) % 2;
+    P(x, y + 18, 12, 2, "#0004");
+    sprite(SPR.u, pal, x, y + (sleepy ? 1 : 0), false, 13);
+    accessories(d, x, y + (sleepy ? 1 : 0), "u", false, pal);
+    if (st.state === "working") { const b = Math.floor(now / 130) % 2; P(x - 1, y + 9 + b, 2, 3, pal.c); P(x + 11, y + 10 - b, 2, 3, pal.c); P(x - 1, y + 9 + b, 1, 3, O); P(x + 12, y + 10 - b, 1, 3, O); }
+    P(x + 2, y + 13, 8, 6, O); P(x + 3, y + 14, 6, 4, "#3a3e4a"); P(x + 3, y + 14, 6, 1, "#4e5464");  // chair back
+    P(x + 5, y + 19, 2, 2, "#2a2a2a"); P(x + 2, y + 21, 8, 1, "#2a2a2a");
+    headY = y;
+    if (st.state === "idle" && p.until - now > 2500 && Math.floor(now / 900) % 3 === 0) over.push({t: "z", x: fx + 5, y: y - 2});
+    const task = (st.tasks || []).find(t => t.state === "working");
+    if (task && task.progress && task.progress.percent != null) over.push({t: "bar", x: (d.x + d.w / 2) * T, y: d.y * T - 19, pct: task.progress.percent});
+    if (st.state === "failed") over.push({t: "mark", x: fx, y: y - 4, text: "!", c: "#ff7a6a", blink: true});
+  } else if (onSofa) {  // sitting, facing us
+    const x = fx - 6, y = fy - 22;
+    sprite(SPR.d, pal, x, y, false, 13); accessories(d, x, y, "d", false, pal);
+    P(x + 1, y + 13, 10, 3, O); P(x + 2, y + 13, 8, 2, pal.p);
+    P(x + 2, y + 16, 3, 3, O); P(x + 7, y + 16, 3, 3, O); P(x + 3, y + 16, 1, 2, pal.p); P(x + 8, y + 16, 1, 2, pal.p);
+    headY = y;
+  } else {  // standing or walking
+    const dir = p.dir || "d", walking = p.route.length > 0, phase = Math.floor(p.step) % 2;
+    const x = fx - 6, y = fy - 19 - (walking && phase ? 1 : 0);
+    P(fx - 5, fy, 10, 2, "#0004");
+    const rows = dir === "l" || dir === "r" ? SPR.r : SPR[dir];
+    legs(x, y, dir, phase, pal, walking);
+    sprite(rows, pal, x, y, dir === "l");
+    accessories(d, x, y, dir, dir === "l", pal);
+    if (p.carry) {  // a manila folder in front
+      const cx = dir === "l" ? x - 3 : dir === "r" ? x + 8 : x + 3;
+      if (dir !== "u") { P(cx, y + 9, 8, 6, O); P(cx + 1, y + 10, 6, 4, "#e8c46a"); P(cx + 1, y + 10, 6, 1, "#f4d88a"); }
+      else P(x + 10, y + 9, 3, 5, "#e8c46a");
+    }
+    if (p.mode === "away" && p.spot && p.spot[2] === "coffee" && dir !== "u") { P(x + 9, y + 11, 3, 3, O); P(x + 10, y + 11, 1, 2, "#f0ece4"); }
+    headY = y;
+  }
+  if (p.bubble && now < p.bubble.until) over.push({t: "bubble", x: fx, y: headY - 3, text: p.bubble.text});
+  else p.bubble = null;
+}
+
+// ---------------------------------------------------------------- light and the overlay
+function lighting(now) {
+  const L = hourLight();
+  lg.globalCompositeOperation = "source-over"; lg.clearRect(0, 0, BW, BH);
+  if (L.dark > 0) {
+    lg.fillStyle = `rgba(14,18,46,${L.dark})`; lg.fillRect(0, 0, BW, BH);
+    lg.globalCompositeOperation = "destination-out";
+    const hole = (x, y, r, a) => { const gr = lg.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, "rgba(0,0,0,0)"); lg.fillStyle = gr; lg.fillRect(x - r, y - r, 2 * r, 2 * r); };
+    for (const id of Object.keys(DESKS)) {
+      const d = DESKS[id], st = (desks[id] || {}).state;
+      if (lampOn(id)) hole((d.x + d.w / 2) * T, d.y * T + 4, 34, 0.85);
+      if (st === "working") hole((d.x + d.w / 2) * T, d.y * T - 4, 18, 0.6);
+    }
+    hole(3 * T, 14 * T, 30, 0.5);       // the kitchen light
+    hole(12 * T, 16 * T, 34, 0.45);     // the lounge
+    hole(30.5 * T, 9 * T, 40, 0.8);     // the director's floor lamp
+    hole(1.5 * T, 4 * T, 24, box.comfy && box.comfy.online ? 0.5 : 0.1);
+  }
+  g.drawImage(lit, 0, 0);
+  if (L.dark > 0) {  // warm lamp light
+    g.globalCompositeOperation = "lighter";
+    for (const id of Object.keys(DESKS)) if (lampOn(id)) {
+      const d = DESKS[id], x = (d.x + d.w / 2) * T, y = d.y * T + 2, gr = g.createRadialGradient(x, y, 0, x, y, 26);
+      gr.addColorStop(0, `rgba(255,190,110,${0.22 * L.dark})`); gr.addColorStop(1, "rgba(255,190,110,0)"); g.fillStyle = gr; g.fillRect(x - 26, y - 26, 52, 52);
+    }
+    g.globalCompositeOperation = "source-over";
+  }
+  const v = g.createRadialGradient(BW / 2, BH / 2, BH * 0.45, BW / 2, BH / 2, BW * 0.62);  // vignette
+  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.30)"); g.fillStyle = v; g.fillRect(0, 0, BW, BH);
+}
+
+function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function overlay(now) {
+  const c = ctx;
+  c.setTransform(S * dpr, 0, 0, S * dpr, 0, 0);
+  c.textAlign = "center"; c.textBaseline = "middle";
+  for (const id of Object.keys(DESKS)) {  // name plates
+    const d = DESKS[id], st = (desks[id] || {}).state || "idle";
+    const x = (d.x + d.w / 2) * T + (id === "director" ? 0 : 0), y = id === "director" ? d.y * T + 24 : (d.y + 2) * T + 9;
+    const col = {working: "#7fd16b", waiting: "#f2b84b", failed: "#ef6a5a"}[st] || "#8a8f9c";
+    c.font = "600 5.5px system-ui, sans-serif";
+    const w = c.measureText(NAMES[id]).width + 11;
+    c.fillStyle = "rgba(20,14,10,0.72)"; roundRect(c, x - w / 2, y - 4, w, 8, 3); c.fill();
+    c.fillStyle = col; c.beginPath(); c.arc(x - w / 2 + 4.5, y, 1.6, 0, 7); c.fill();
+    c.fillStyle = "#efe6d4"; c.fillText(NAMES[id], x + 2.5, y + 0.3);
+  }
+  for (const o of over) {
+    if (o.t === "bubble") {
+      c.font = "600 6px system-ui, sans-serif";
+      const w = c.measureText(o.text).width + 8, x = Math.max(w / 2 + 2, Math.min(BW - w / 2 - 2, o.x)), y = o.y - 6;
+      c.fillStyle = "rgba(0,0,0,0.25)"; roundRect(c, x - w / 2 + 0.8, y - 5 + 0.8, w, 10, 4); c.fill();
+      c.fillStyle = "#fffdf6"; roundRect(c, x - w / 2, y - 5, w, 10, 4); c.fill();
+      c.beginPath(); c.moveTo(o.x - 2, y + 4.5); c.lineTo(o.x, y + 8); c.lineTo(o.x + 2, y + 4.5); c.fill();
+      c.fillStyle = "#2a2420"; c.fillText(o.text, x, y + 0.3);
+    } else if (o.t === "z") {
+      const k = (now / 900) % 1;
+      c.font = `700 ${5 + k * 3}px system-ui, sans-serif`; c.fillStyle = `rgba(230,235,255,${1 - k})`; c.fillText("z", o.x + k * 3, o.y - k * 6);
+    } else if (o.t === "bar") {
+      c.fillStyle = "rgba(0,0,0,0.6)"; roundRect(c, o.x - 13, o.y - 2.5, 26, 5, 2.5); c.fill();
+      c.fillStyle = "#7fd16b"; roundRect(c, o.x - 12, o.y - 1.5, Math.max(3, 24 * o.pct / 100), 3, 1.5); c.fill();
+      c.font = "600 4.5px system-ui, sans-serif"; c.fillStyle = "#fff"; c.fillText(o.pct + "%", o.x + 19, o.y + 0.2);
+    } else if (o.t === "mark") {
+      if (o.blink && Math.floor(now / 450) % 2) continue;
+      c.font = `700 ${o.text.length > 2 ? 5.5 : 9}px system-ui, sans-serif`;
+      const w = c.measureText(o.text).width + 6;
+      if (o.text.length > 2) { c.fillStyle = "rgba(20,14,10,0.8)"; roundRect(c, o.x - w / 2, o.y - 4.5, w, 9, 3); c.fill(); }
+      c.fillStyle = o.c; c.fillText(o.text, o.x, o.y);
+    } else if (o.t === "tag" || o.t === "sign") {
+      c.font = `700 ${o.t === "sign" ? 4.5 : 5}px system-ui, sans-serif`; c.fillStyle = o.c; c.fillText(o.text, o.x, o.y);
+    }
   }
 }
 
-function bubble(x, y, s) {
-  ctx.font = "6px system-ui, sans-serif";
-  const w = Math.max(10, ctx.measureText(s).width + 6);
-  R(x - w / 2, y - 10, w, 9, "#fffdf4"); R(x - 1, y - 1, 2, 2, "#fffdf4");
-  text(s, x, y - 3, 6, "#222", "center");
-}
-
-function cables(now) {  // the AI box talking to the desks that use it
-  const comfyOn = box.comfy && box.comfy.online, llmOn = box.llm && box.llm.online;
+function cables(now) {  // the AI box talking to the desks that use it: a faint line with pulses running along it
+  const comfyOn = box.comfy && box.comfy.online, llmOn = box.llm && box.llm.online, c = ctx;
   for (const id of Object.keys(DESKS)) {
     const st = desks[id];
     if (!st || st.state !== "working") continue;
     const gpu = GPU.has(id) && (comfyOn || mode === "replay"), llm = LLM.has(id) && (llmOn || mode === "replay");
     if (!gpu && !llm) continue;
-    const d = DESKS[id], tx = (d.x + d.w / 2) * T, ty = d.y * T - 4, sx = (RACK.x + 1) * T, sy = RACK.y * T + 8;
-    ctx.strokeStyle = gpu ? "#7fe36b55" : "#7fb8ff55"; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
-    ctx.lineDashOffset = -now / 60; ctx.beginPath(); ctx.moveTo(sx, sy);
-    ctx.quadraticCurveTo((sx + tx) / 2, Math.min(sy, ty) - 14, tx, ty); ctx.stroke(); ctx.setLineDash([]);
+    const d = DESKS[id], tx = (d.x + d.w / 2) * T, ty = d.y * T - 12, sx = (RACK.x + 1) * T + 1, sy = RACK.y * T - 22;
+    const mx = (sx + tx) / 2, my = Math.min(sy, ty) - 18, col = gpu ? "150,240,140" : "140,190,255";
+    c.strokeStyle = `rgba(${col},0.28)`; c.lineWidth = 0.7;
+    c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(mx, my, tx, ty); c.stroke();
+    for (let k = 0; k < 3; k++) {
+      const t = ((now / 1600) + k / 3) % 1, x = (1 - t) ** 2 * sx + 2 * (1 - t) * t * mx + t * t * tx, y = (1 - t) ** 2 * sy + 2 * (1 - t) * t * my + t * t * ty;
+      const gr = c.createRadialGradient(x, y, 0, x, y, 3); gr.addColorStop(0, `rgba(${col},0.95)`); gr.addColorStop(1, `rgba(${col},0)`);
+      c.fillStyle = gr; c.fillRect(x - 3, y - 3, 6, 6);
+    }
   }
 }
 
-function labels() {
-  for (const id of Object.keys(DESKS)) {
-    const d = DESKS[id], st = (desks[id] || {}).state || "idle";
-    if (id === "director") continue;
-    const col = {working:"#a5f08f", waiting:"#f6cf7f", failed:"#ff8b7d"}[st] || "#d8cfbe";
-    text(NAMES[id], (d.x + d.w / 2) * T, (d.y + 2) * T + 9, 5.5, col, "center", "bold");
-  }
+function steam(now) {
+  if (!people.some(p => p.spot && p.spot[2] === "coffee" && p.mode === "away")) return;
+  for (let i = 0; i < 3; i++) { const k = ((now / 600) + i / 3) % 1; P(2 * T + 9 + Math.sin(k * 6 + i) * 1.5, 15 * T - 22 - k * 10, 1, 1, `rgba(255,255,255,${0.7 - k * 0.7})`); }
 }
 
 let last = performance.now(), hover = null;
@@ -434,12 +840,26 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   stepReplay(now);
   for (const p of people) p.update(dt, now, desks[p.id] || {state:"idle"});
-  room(now); rack(now);
-  const things = [...Object.keys(DESKS).map(id => ({y: DESKS[id].y + 0.5, draw: () => desk(id, now)})),
-                  ...people.map(p => ({y: p.y, draw: () => person(p, now)}))];
+  if (new Date().getHours() !== bgHour) drawRoom();
+  over = [];
+  G = g; g.globalCompositeOperation = "source-over";
+  g.drawImage(bg, 0, 0);
+  clock(); steam(now);
+  const things = [
+    ...Object.keys(DESKS).map(id => ({y: DESKS[id].y + 0.5, draw: () => drawDesk(id, now)})),
+    ...people.map(p => ({y: p.mode === "seated" && !p.route.length ? p.y + 0.1 : p.y, draw: () => drawPerson(p, now)})),
+    {y: 5.4, draw: () => rack(now)}, {y: 10.5, draw: waterCooler}, {y: 15.6, draw: fridge}, {y: 8.6, draw: () => plant(20, 8, true)},
+    {y: 17.6, draw: () => plant(5, 17, false)}, {y: 17.6, draw: () => plant(27, 17, true)}, {y: 17.3, draw: coffeeTable},
+    {y: 4.6, draw: filingCabinet}, {y: 13.6, draw: () => easel(now)}, {y: 13.6, draw: () => filmCamera(now)},
+    {y: 5.6, draw: castingBoard}, {y: 4.5, draw: () => voiceBooth(now)}, {y: 5.3, draw: directorChair}, {y: 9.6, draw: floorLamp},
+  ];
   things.sort((a, b) => a.y - b.y).forEach(t => t.draw());
-  cables(now); labels();
-  if (hover) { const d = DESKS[hover]; ctx.strokeStyle = "#fff8"; ctx.lineWidth = 1; ctx.strokeRect(d.x * T - 3, d.y * T - 14, d.w * T + 6, 2 * T + 18); }
+  lighting(now);
+  if (hover) { const d = DESKS[hover]; g.strokeStyle = "rgba(255,240,200,0.7)"; g.lineWidth = 1; g.strokeRect(d.x * T - 3.5, d.y * T - 16.5, d.w * T + 7, 2 * T + 22); }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(buf, 0, 0, cv.width, cv.height);
+  ctx.setTransform(S * dpr, 0, 0, S * dpr, 0, 0); cables(now);
+  overlay(now);
   requestAnimationFrame(frame);
 }
 

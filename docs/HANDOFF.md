@@ -9,9 +9,10 @@ Updated 2026-12-08.
 ## In progress
 
 - **The office page** (2026-12-08, the user's idea from a YouTube "office of agents"): http://localhost:8765/office.
-  First version: plain top-down pixel art, live desks, handoffs, idle wandering, AI box rack, replay of a run.
-  Waiting for the user's look at it; then polish the art and maybe a behind-the-scenes clip from a replay.
-  Test harness with fake busy data: `scratch/office/office_test.html` (screenshot `scratch/office/office.png`).
+  Live desks, handoffs, idle wandering, AI box rack, replay of a run. Art pass 2 (the user: "graphics needs to be
+  improved"): real pixel art (512x320 buffer scaled up), sprites with looks per role, 1950s studio props, day/night
+  light. Waiting for the user's verdict. Screenshots with fake busy data: `uv run python
+  scratch/office/make_harness.py 21 night` then headless Firefox (see `scratch/office/`; v1 page kept there).
 - **Quick gags, batch 1 done** (2026-12-07): the diary has the story (`docs/history/handoff-2026-12-05_to_12-07.md`).
   Next batch: pitch one-liners with each gag's render risk marked (memory quick-gag-rules).
 - Done 2026-12-05, live on the storyboard (server restarted): **run tags** (`src/shorts/tags.py`, `tags.json`:
