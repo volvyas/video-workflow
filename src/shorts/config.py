@@ -175,6 +175,9 @@ class AppSettings(BaseModel):
     ideas_fact_check: bool = False  # check each idea's central claim (web search + LLM) before scripting
     ideas_false_premise: str = "correct"  # correct (script from the corrected premise) | skip (never script it)
     storyboard_approval: bool = False  # stop before motion until approved on the storyboard page
+    # The office page (/office) asks ComfyUI and llama-swap what they are doing, every 5 s at most; off when the
+    # box should not be polled (it only reads /queue, /system_stats and /running).
+    office_box_probe: bool = True
     image_candidates: int = 1  # images per scene in the first round (pick on the storyboard; QA keeps the best)
     image_qa_enabled: bool = True
     image_qa_min_score: int = 6

@@ -183,6 +183,8 @@ counts from 1.
   (stings, shot sounds, grade). To monkeypatch a function, patch it in its submodule (`film.takes.generate_motion`).
 - `src/shorts/prompts/film_system.txt`: the script LLM's instructions (formats, trailer rules, marks, two-shot).
 - `src/shorts/storyboard*.py`, `storyboard.html`: review page and API (scenes, cast panel, music, approve).
+- `src/shorts/office.py`, `office.html`: the office page (`/office`): pipeline as a 2D office of workers, live from
+  manifests, storyboard jobs and the AI box, plus a replay of a finished run.
 - `src/shorts/media/`: `assemble.py` (mix + render), `captions.py` (title/promo cards), `speech.py` (delivery marks),
   `textcheck.py` (burned-in text, fades, motion).
 - `workflows/`: ComfyUI API workflows with `{{placeholders}}`.

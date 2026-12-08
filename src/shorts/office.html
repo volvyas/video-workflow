@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Office · shorts</title>
+<style>
+  :root { --bg:#1b1d22; --panel:#24272e; --line:#363a44; --text:#e8e4da; --dim:#9a968c;
+          --work:#7fd16b; --wait:#f2b84b; --fail:#ef6a5a; --idle:#8a8f9c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 system-ui, sans-serif;
+         display:flex; height:100vh; overflow:hidden; }
+  #stage { flex:1; display:flex; align-items:center; justify-content:center; position:relative; min-width:0; }
+  canvas { image-rendering:pixelated; border-radius:6px; box-shadow:0 8px 30px #0008; cursor:default; }
+  #tip { position:absolute; pointer-events:none; background:#000d; padding:6px 9px; border-radius:6px;
+         font-size:13px; max-width:320px; display:none; white-space:pre-line; }
+  aside { width:340px; background:var(--panel); border-left:1px solid var(--line); display:flex;
+          flex-direction:column; min-height:0; }
+  aside header { padding:12px 14px 8px; border-bottom:1px solid var(--line); }
+  aside h1 { margin:0 0 6px; font-size:18px; letter-spacing:.5px; }
+  aside h1 a { color:var(--dim); font-size:12px; font-weight:normal; margin-left:8px; }
+  .row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  button, select { background:#30343d; color:var(--text); border:1px solid var(--line); border-radius:5px;
+                   padding:4px 8px; font:inherit; font-size:13px; cursor:pointer; }
+  button.on { background:#4b5263; border-color:#7d8598; }
+  select { max-width:210px; }
+  #clock { color:var(--dim); font-size:12px; margin-top:6px; min-height:17px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--dim); margin:12px 14px 6px; }
+  #desks { padding:0 10px; }
+  .desk { display:flex; gap:8px; padding:5px 6px; border-radius:5px; cursor:pointer; }
+  .desk:hover, .desk.sel { background:#2e323b; }
+  .dot { width:10px; height:10px; border-radius:50%; margin-top:5px; flex:none; }
+  .desk b { font-weight:600; }
+  .desk .t { color:var(--dim); font-size:12px; }
+  .bar { height:4px; background:#3a3f4a; border-radius:2px; margin-top:3px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--work); }
+  #log { flex:1; overflow:auto; padding:0 14px 14px; font-size:12.5px; }
+  #log div { padding:3px 0; border-bottom:1px solid #2c3038; }
+  #log .when { color:var(--dim); margin-right:6px; }
+  #box { padding:0 14px; font-size:12.5px; color:var(--dim); }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas><div id="tip"></div></div>
+<aside>
+  <header>
+    <h1>The Office <a href="/">storyboard →</a></h1>
+    <div class="row">
+      <button id="live" class="on">Live</button>
+      <select id="runs"><option value="">Replay a run…</option></select>
+      <select id="speed" title="Replay speed">
+        <option value="0.5">slow</option><option value="1" selected>normal</option><option value="2">fast</option>
+      </select>
+    </div>
+    <div id="clock"></div>
+  </header>
+  <h2>Desks</h2>
+  <div id="desks"></div>
+  <h2>AI box</h2>
+  <div id="box">…</div>
+  <h2>Activity</h2>
+  <div id="log"></div>
+</aside>
+<script>
+"use strict";
+// ---------------------------------------------------------------- map (tiles of 16 px, 32 x 20)
+const T = 16, W = 32, H = 20;
+const DESKS = {  // x, y: the desk's top-left tile; w: width in tiles. The worker's chair is under the desk.
+  writer:   {x:5,  y:5,  w:2, shirt:"#c9673f", hair:"#3b2618", icon:"pen"},
+  checker:  {x:9,  y:5,  w:2, shirt:"#4f7fb8", hair:"#d8c27a", icon:"glass"},
+  casting:  {x:13, y:5,  w:2, shirt:"#a85a9c", hair:"#1d1a1a", icon:"face"},
+  voice:    {x:17, y:5,  w:2, shirt:"#3f9a8a", hair:"#8a4a22", icon:"wave"},
+  composer: {x:21, y:5,  w:2, shirt:"#7a6bc0", hair:"#d9d9d9", icon:"note"},
+  painter:  {x:21, y:13, w:2, shirt:"#d1a23c", hair:"#5b3a1f", icon:"paint"},
+  director: {x:28, y:6,  w:2, shirt:"#333",    hair:"#222",    icon:"stack", nobody:true},
+  camera:   {x:14, y:13, w:3, shirt:"#b84b4b", hair:"#2a2a2a", icon:"film"},
+  editor:   {x:8,  y:13, w:2, shirt:"#5d8f4a", hair:"#c46b2d", icon:"cut"},
+};
+const NAMES = {writer:"Writer", checker:"Fact-checker", casting:"Casting", voice:"Voice booth", composer:"Composer",
+               painter:"Painter", director:"Director (you)", camera:"Camera crew", editor:"Editor"};
+const GPU = new Set(["casting","voice","composer","painter","camera"]), LLM = new Set(["writer","checker"]);
+const RACK = {x:1, y:3};
+const IDLE_SPOTS = [  // where idle people go: [x, y, what they do there]
+  [3,16,"coffee"],[4,16,"coffee"],[2,11,"water"],[3,11,"water"],[11,17,"sofa"],[12,17,"sofa"],[13,17,"sofa"],
+  [8,3,"window"],[16,3,"window"],[24,3,"window"],[19,9,"plant"],[6,9,"talk"],[7,9,"talk"]];
+const SMALL_TALK = ["coffee?", "LTX again…", "nice take!", "who moved my mug", "any news?", "lunch?",
+                    "seen the views?", "more tea?", "it's a wrap", "quiet day", "ha!", "…"];
+
+const blocked = Array.from({length:H}, (_, y) => Array.from({length:W}, (_, x) =>
+  y < 3 || y >= H - 1 || x < 1 || x >= W - 1));
+for (const d of Object.values(DESKS)) for (let i = 0; i < d.w; i++) blocked[d.y][d.x + i] = true;
+for (let y = 3; y < H - 1; y++) if (y !== 10) blocked[y][26] = true;     // the director's glass wall, door at y 10
+for (let y = 3; y < 6; y++) for (let x = 1; x < 3; x++) blocked[y][x] = true;  // the AI box rack
+blocked[15][2] = blocked[15][3] = blocked[15][4] = true;                  // kitchen counter
+blocked[10][1] = true;                                                    // water cooler
+blocked[18][11] = blocked[18][12] = blocked[18][13] = true;               // sofa back... it's against the wall
+blocked[8][19] = true;                                                    // plant
+
+const chair = id => { const d = DESKS[id]; return {x: d.x + (d.w - 1) / 2, y: d.y + 1}; };
+const dropOff = id => { const d = DESKS[id]; return id === "director" ? {x:d.x, y:d.y + 1} : {x:d.x + d.w, y:d.y + 1}; };
+
+function path(from, to) {  // BFS over tiles; returns tile centres to walk through (the end may be fractional)
+  const sx = Math.round(from.x), sy = Math.round(from.y), tx = Math.round(to.x), ty = Math.round(to.y);
+  const prev = new Map(), q = [[sx, sy]], key = (x, y) => y * W + x;
+  prev.set(key(sx, sy), null);
+  while (q.length) {
+    const [x, y] = q.shift();
+    if (x === tx && y === ty) break;
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H || prev.has(key(nx, ny))) continue;
+      if (blocked[ny][nx] && !(nx === tx && ny === ty)) continue;
+      prev.set(key(nx, ny), [x, y]); q.push([nx, ny]);
+    }
+  }
+  if (!prev.has(key(tx, ty))) return [to];
+  const out = [];
+  for (let p = [tx, ty]; p; p = prev.get(key(p[0], p[1]))) out.unshift({x:p[0], y:p[1]});
+  out.shift();
+  out.push(to);
+  return out;
+}
+
+// ---------------------------------------------------------------- people
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+class Person {
+  constructor(id) {
+    this.id = id; this.home = chair(id); this.x = this.home.x; this.y = this.home.y;
+    this.route = []; this.mode = "seated"; this.until = performance.now() + rnd(2000, 9000);
+    this.bubble = null; this.carry = false; this.errand = null; this.spot = null; this.step = 0;
+  }
+  goTo(p, mode) { this.route = path(this, p); this.mode = mode; }
+  say(text, ms = 2600) { this.bubble = {text, until: performance.now() + ms}; }
+  update(dt, now, desk) {
+    const busy = desk.state === "working" || desk.state === "failed";
+    if (this.route.length) {
+      const t = this.route[0], dx = t.x - this.x, dy = t.y - this.y, dist = Math.hypot(dx, dy);
+      const sp = 3.2 * dt;
+      if (dist <= sp) { this.x = t.x; this.y = t.y; this.route.shift(); }
+      else { this.x += dx / dist * sp; this.y += dy / dist * sp; this.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "r" : "l") : (dy > 0 ? "d" : "u"); }
+      this.step += dt * 8;
+      if (this.route.length) return;
+      this.arrived(now);
+      return;
+    }
+    if (this.errand) return;
+    if (busy && this.mode !== "seated") { this.spot = null; this.goTo(this.home, "home"); return; }
+    if (!busy && now > this.until) {
+      if (this.mode === "seated" && Math.random() < 0.55) {
+        const free = IDLE_SPOTS.filter(s => !people.some(p => p !== this && p.spot === s));
+        this.spot = pick(free); this.goTo({x:this.spot[0], y:this.spot[1]}, "out");
+      } else if (this.mode === "away") { this.spot = null; this.goTo(this.home, "home"); }
+      this.until = now + rnd(6000, 16000);
+    }
+    if (this.mode === "away" && Math.random() < dt * 0.12) {  // chatting with whoever else is around
+      const near = people.find(p => p !== this && p.mode === "away" && Math.hypot(p.x - this.x, p.y - this.y) < 3.5);
+      if (near && !this.bubble && !near.bubble) { this.say(pick(SMALL_TALK)); setTimeout(() => near.say(pick(SMALL_TALK)), 1400); }
+    }
+  }
+  arrived(now) {
+    if (this.mode === "out") this.mode = "away";
+    else if (this.mode === "home") { this.mode = "seated"; this.dir = "u"; }
+    else if (this.mode === "errand") {  // reached the next desk: hand the folder over, then go home
+      const e = this.errand;
+      this.carry = false; this.say(e.line, 2400);
+      if (people_by[e.to] && !DESKS[e.to].nobody) people_by[e.to].say(e.reply || "thanks!", 1800);
+      stacks[e.to] = (stacks[e.to] || 0) + 1; setTimeout(() => stacks[e.to] = Math.max(0, (stacks[e.to] || 1) - 1), 9000);
+      this.errand = null; this.goTo(this.home, "home");
+    }
+  }
+  deliver(e) {
+    this.errand = e; this.carry = true; this.spot = null;
+    this.goTo(dropOff(e.to), "errand");
+  }
+}
+const people = [], people_by = {}, stacks = {};
+for (const id of Object.keys(DESKS)) if (!DESKS[id].nobody) { const p = new Person(id); people.push(p); people_by[id] = p; }
+
+// ---------------------------------------------------------------- state from the server (or the replay)
+let desks = Object.fromEntries(Object.keys(DESKS).map(id => [id, {id, title:NAMES[id], state:"idle", tasks:[]}]));
+let box = {};
+const seen = new Set(), queue = [];
+const LINES = {script:"script's ready", review:"checked!", cast:"here's the cast", voice:"lines recorded",
+               align:"lines recorded", music:"score's done", images:"storyboard for you", approve:"approved, roll!",
+               motion:"all takes in", assemble:"final cut", reroll:"new keyframe", music_job:"new score",
+               clip:"new take", narration:"line re-recorded", recheck:"re-checked", preview:"preview"};
+
+function handoff(e) {
+  const who = people_by[e.from];
+  const line = e.failed ? `${e.what} failed` : (LINES[e.what] || `${e.what} done`);
+  log(`${NAMES[e.from]} → ${NAMES[e.to]}: ${line}${e.scene ? " (shot " + e.scene + ")" : ""}`, e.title, e.t);
+  if (!who) { if (e.to && people_by[e.to]) people_by[e.to].say("let's go!"); return; }  // the director approving
+  if (who.errand) { queue.push(e); return; }
+  who.deliver({to: e.to, line, reply: e.to === "director" ? null : pick(["got it", "on it!", "thanks!"])});
+}
+setInterval(() => { const e = queue.shift(); if (e) handoff(e); }, 1500);
+
+function applyEvents(events, animate) {
+  for (const e of events) {
+    if (seen.has(e.key)) continue;
+    seen.add(e.key);
+    if (animate) queue.push(e); else log(`${NAMES[e.from]} → ${NAMES[e.to]}: ${LINES[e.what] || e.what + " done"}`, e.title, e.t);
+  }
+}
+
+// ---------------------------------------------------------------- live mode
+let mode = "live", firstLoad = true;
+async function poll() {
+  if (mode !== "live") return;
+  try {
+    const r = await fetch("/api/office"); const d = await r.json();
+    if (mode !== "live") return;
+    desks = Object.fromEntries(d.desks.map(x => [x.id, x]));
+    box = d.box || {};
+    applyEvents(d.events, !firstLoad);
+    firstLoad = false;
+    $("clock").textContent = "Live · " + new Date().toLocaleTimeString();
+    panel();
+  } catch (e) { $("clock").textContent = "storyboard server not answering"; }
+}
+setInterval(poll, 3000);
+
+// ---------------------------------------------------------------- replay: a finished run's day, compressed
+let replay = null;
+function replayLength(secs) { return Math.min(14, 2.5 + Math.log2(1 + Math.max(secs, 0) / 20) * 1.6); }
+async function startReplay(id) {
+  const d = await (await fetch(`/api/office/timeline/${encodeURIComponent(id)}`)).json();
+  mode = "replay"; $("live").classList.remove("on");
+  $("log").innerHTML = ""; queue.length = 0;
+  let t = 1;
+  const items = d.items.map(it => {
+    const real = (it.end || it.start) - it.start, len = replayLength(real);
+    const x = {...it, real, from: t, to: t + len}; t += len + 0.8; return x;
+  });
+  replay = {title: d.title, items, t: 0, last: performance.now(), total: t};
+  log(`Replay: ${d.title}`, "", Date.now() / 1000);
+}
+function stepReplay(now) {
+  if (!replay) return;
+  replay.t += (now - replay.last) / 1000 * Number($("speed").value); replay.last = now;
+  const fresh = Object.fromEntries(Object.keys(DESKS).map(id => [id, {id, title:NAMES[id], state:"idle", tasks:[]}]));
+  let shown = null;
+  for (const it of replay.items) {
+    if (replay.t >= it.from && replay.t < it.to) {
+      const state = it.stage === "approve" ? "waiting" : it.status === "failed" ? "failed" : "working";
+      fresh[it.desk].state = state;
+      fresh[it.desk].tasks = [{state, title: replay.title, stage: it.stage, real: it.real,
+                               progress: it.stage === "motion" ? {percent: Math.round((replay.t - it.from) / (it.to - it.from) * 100)} : null}];
+      shown = it;
+    }
+    if (replay.t >= it.to && !it.handed) {
+      it.handed = true;
+      if (it.next && it.status === "done") handoff({from: it.desk, to: it.next, what: it.stage, title: replay.title, t: it.end});
+    }
+  }
+  desks = fresh;
+  const clock = shown ? new Date(shown.start * 1000).toLocaleString([], {month:"short", day:"numeric", hour:"2-digit", minute:"2-digit"}) +
+    ` · ${shown.stage} (took ${dur(shown.real)})` : "";
+  $("clock").textContent = `Replay: ${replay.title}` + (clock ? " · " + clock : "");
+  if (replay.t > replay.total + 4) { replay = null; $("clock").textContent += " · the end"; }
+}
+
+// ---------------------------------------------------------------- drawing
+const cv = $("c"), ctx = cv.getContext("2d");
+let S = 2;
+function resize() {
+  const st = $("stage"), avail = Math.min((st.clientWidth - 20) / (W * T), (st.clientHeight - 20) / (H * T));
+  S = Math.max(1, Math.floor(avail * 2) / 2);
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = W * T * S * dpr; cv.height = H * T * S * dpr;
+  cv.style.width = W * T * S + "px"; cv.style.height = H * T * S + "px";
+  ctx.setTransform(S * dpr, 0, 0, S * dpr, 0, 0); ctx.imageSmoothingEnabled = false;
+}
+window.addEventListener("resize", resize);
+
+const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+function room(now) {
+  for (let y = 3; y < H; y++) for (let x = 0; x < W; x++)   // wooden floor, planks
+    R(x * T, y * T, T, T, ((x + (y % 2) * 2) >> 1) % 2 ? "#6e5238" : "#735640");
+  for (let y = 3; y < H; y++) for (let x = 0; x < W; x++) R(x * T, y * T + 15, T, 1, "#5c4430");
+  R(27 * T, 3 * T, 4 * T, 16 * T, "#4c5a63");             // director's office carpet
+  for (let y = 3; y < 19; y++) for (let x = 27; x < 31; x++) if ((x + y) % 2) R(x * T, y * T, T, T, "#47555e");
+  R(0, 0, W * T, 3 * T, "#2f5f63"); R(0, 3 * T - 4, W * T, 4, "#24494c");   // back wall, skirting
+  R(0, 0, W * T, 6, "#27514f");
+  for (const wx of [7, 15, 23]) {                          // windows: night or day by the real clock
+    const h = new Date().getHours(), sky = h >= 7 && h < 18 ? "#8fc3dc" : h >= 18 && h < 21 ? "#d98b5f" : "#1d2a48";
+    R(wx * T, 10, 3 * T, 30, "#d8d2c0"); R(wx * T + 3, 13, 3 * T - 6, 24, sky);
+    R(wx * T + 3 + (3 * T - 6) / 2 - 1, 13, 2, 24, "#d8d2c0");
+    if (sky === "#1d2a48") { R(wx * T + 9, 18, 1, 1, "#fff"); R(wx * T + 30, 24, 1, 1, "#fff"); }
+  }
+  // wall clock with the real time
+  const cx = 12 * T, cy = 22, d = new Date();
+  ctx.fillStyle = "#e9e4d4"; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#222"; ctx.lineWidth = 1.2;
+  for (const [a, l] of [[(d.getHours() % 12 + d.getMinutes() / 60) / 12, 4], [d.getMinutes() / 60, 6.5]]) {
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(a * 6.283) * l, cy - Math.cos(a * 6.283) * l); ctx.stroke();
+  }
+  // poster: our own studio sign
+  R(19 * T, 8, 40, 30, "#1f1b16"); R(19 * T + 2, 10, 36, 26, "#b8402e");
+  text("SHORTS", 19 * T + 20, 22, 6, "#f3e7c9", "center", "bold"); text("STUDIO", 19 * T + 20, 31, 5, "#f3e7c9", "center");
+  // side and bottom walls
+  R(0, 3 * T, 4, H * T, "#24494c"); R(W * T - 4, 3 * T, 4, H * T, "#24494c"); R(0, (H - 1) * T + 8, W * T, 8, "#24494c");
+  // director's glass wall with a door gap
+  for (let y = 3; y < H - 1; y++) if (y !== 10) { R(26 * T + 6, y * T, 4, T, "#a9d4e0aa"); R(26 * T + 7, y * T, 1, T, "#e6f6fbcc"); }
+  text("DIRECTOR", 28.5 * T + 8, 3 * T + 12, 6, "#d9e7ea", "center", "bold");
+  // kitchen: counter, coffee machine, mugs; water cooler; sofa; plant; rug
+  R(2 * T, 15 * T - 4, 3 * T, T + 4, "#9c8f7a"); R(2 * T, 15 * T - 4, 3 * T, 3, "#c4b79f");
+  R(2 * T + 4, 15 * T - 12, 10, 14, "#2b2b2b"); R(2 * T + 6, 15 * T - 9, 6, 3, coffeeOn(now) ? "#e0533b" : "#552");
+  R(3 * T + 6, 15 * T - 2, 4, 4, "#eee"); R(4 * T + 2, 15 * T - 2, 4, 4, "#d56");
+  R(1 * T + 3, 10 * T - 10, 10, 10, "#a8d8f0cc"); R(1 * T + 2, 10 * T, 12, 14, "#d8d8d8");
+  R(11 * T, 18 * T - 2, 3 * T, 10, "#7a3b3b"); R(11 * T, 18 * T - 8, 3 * T, 7, "#8e4646");
+  R(11 * T - 3, 18 * T - 8, 4, 16, "#6a3232"); R(14 * T - 1, 18 * T - 8, 4, 16, "#6a3232");
+  R(19 * T + 3, 8 * T + 8, 10, 8, "#8a5a3a"); ctx.fillStyle = "#3f7d3a";
+  for (const [ox, oy] of [[0,0],[-4,-4],[4,-4],[0,-8],[-3,-10],[3,-11]]) { ctx.beginPath(); ctx.arc(19 * T + 8 + ox, 8 * T + 6 + oy, 4, 0, 7); ctx.fill(); }
+  R(5 * T, 9 * T, 5 * T, 2 * T, "#5d6b4a"); R(5 * T + 3, 9 * T + 3, 5 * T - 6, 2 * T - 6, "#6c7b56");
+}
+const coffeeOn = now => people.some(p => p.spot && p.spot[2] === "coffee" && p.mode === "away");
+
+function text(s, x, y, size, color, align = "left", weight = "") {
+  ctx.font = `${weight} ${size}px system-ui, sans-serif`; ctx.fillStyle = color; ctx.textAlign = align;
+  ctx.textBaseline = "alphabetic"; ctx.fillText(s, x, y);
+}
+
+function rack(now) {
+  const x = RACK.x * T, y = RACK.y * T - 6, on = box.comfy && box.comfy.online, busy = on && box.comfy.running;
+  R(x, y, 2 * T, 3 * T + 4, "#1c1f24"); R(x + 2, y + 2, 2 * T - 4, 3 * T, "#2a2e35");
+  for (let i = 0; i < 8; i++) {
+    R(x + 4, y + 5 + i * 5, 2 * T - 8, 3, "#15171b");
+    const blink = busy ? Math.random() < 0.5 : on ? (Math.floor(now / 900 + i) % 4 === 0) : false;
+    R(x + 6 + (i % 3) * 3, y + 6 + i * 5, 2, 1, blink ? (busy ? "#7fe36b" : "#5aa0e8") : "#333");
+  }
+  text("AI BOX", x + T, y + 3 * T + 12, 5, on ? "#cde" : "#777", "center", "bold");
+}
+
+function desk(id, now) {
+  const d = DESKS[id], st = desks[id] || {state:"idle"}, x = d.x * T, y = d.y * T, w = d.w * T;
+  const working = st.state === "working";
+  if (id === "voice") { R(x - 6, y - 18, w + 12, 18, "#3d3550"); for (let i = 0; i < 6; i++) R(x - 4 + i * 7, y - 16, 4, 14, "#4d4366"); }
+  R(x, y + 4, w, 11, "#8a6a48"); R(x, y + 2, w, 4, "#a88560"); R(x + 1, y + 15, 2, 2, "#4c3a28"); R(x + w - 3, y + 15, 2, 2, "#4c3a28");
+  if (id === "director") {
+    const n = (desks.director && desks.director.tasks || []).filter(t => t.state === "waiting").length + (stacks.director || 0);
+    for (let i = 0; i < Math.min(n, 6); i++) R(x + 6 + i * 1, y + 1 - i * 2, 12, 4, i % 2 ? "#efe9d8" : "#dcd3bb");
+    R(x + w - 12, y - 4, 8, 6, "#333"); R(x + w - 11, y - 3, 6, 3, "#6a8");   // the phone
+    if (n && Math.floor(now / 500) % 2) text("!", x + w / 2 + 4, y - 8, 10, "#f2b84b", "center", "bold");
+    return;
+  }
+  // the monitor faces us; the worker sits with their back to us in front of it
+  const mx = x + w / 2 - 9, my = y - 10;
+  R(mx + 7, my + 12, 4, 3, "#333"); R(mx, my, 18, 13, "#2a2a2a");
+  const scr = working ? "#1d3a2f" : st.state === "failed" ? "#4a1f1f" : "#22262c";
+  R(mx + 1, my + 1, 16, 11, scr);
+  if (working) screen(d.icon, mx + 1, my + 1, now);
+  if (id === "camera") { R(mx - 14, my + 2, 12, 10, "#2a2a2a"); R(mx - 13, my + 3, 10, 8, working ? "#2b2b45" : "#22262c");
+                         if (working) R(mx - 12 + (Math.floor(now / 120) % 8), my + 6, 2, 2, "#e8c050"); }
+  if (stacks[id]) R(x + w - 7, y + 2, 6, 4, "#e9c46a");
+}
+
+function screen(icon, x, y, now) {   // a tiny animation per job
+  const f = Math.floor(now / 160);
+  const c = "#8fe08a";
+  if (icon === "pen") for (let i = 0; i < 4; i++) R(x + 2, y + 2 + i * 2, Math.min(12, ((f + i * 5) % 16)), 1, c);
+  else if (icon === "glass") { const gx = x + 3 + (f % 9); ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(gx, y + 5, 2.5, 0, 7); ctx.stroke(); R(gx + 2, y + 7, 2, 2, c); }
+  else if (icon === "face") { const k = f % 3; R(x + 5, y + 2, 6, 6, ["#e2b48c", "#c58a62", "#f0cfa8"][k]); R(x + 4, y + 1, 8, 2, ["#333", "#a0522d", "#e5c35a"][k]); R(x + 4, y + 8, 8, 3, "#557"); }
+  else if (icon === "wave") for (let i = 0; i < 14; i++) { const h = 1 + Math.abs(Math.sin(i * 1.7 + now / 140)) * 4; R(x + 1 + i, y + 5.5 - h / 2, 1, h, c); }
+  else if (icon === "note") { for (let i = 0; i < 3; i++) R(x + 1, y + 2 + i * 3, 14, 1, "#4a7a55"); R(x + 2 + (f % 12), y + 2 + (f % 3) * 3 - 1, 2, 2, c); }
+  else if (icon === "paint") { R(x + 2, y + 2, 12, 7, "#3b4a6b"); R(x + 2, y + 6, Math.min(12, f % 14), 3, "#c79a4a"); }
+  else if (icon === "film") { R(x, y + 2, 16, 7, "#111"); for (let i = 0; i < 4; i++) R(x + 1 + ((i * 4 + f) % 16), y + 3, 3, 5, "#6aa0c8"); }
+  else if (icon === "cut") for (let i = 0; i < 3; i++) R(x + 1 + ((f + i * 4) % 6), y + 2 + i * 3, 6 + i, 2, ["#c86", "#6ac", "#8c6"][i]);
+}
+
+function person(p, now) {
+  const st = desks[p.id] || {state:"idle"}, d = DESKS[p.id];
+  const seated = p.mode === "seated" && !p.route.length;
+  const px = Math.round(p.x * T + 8), py = Math.round(p.y * T + 8);
+  const walk = p.route.length ? Math.floor(p.step) % 2 : 0;
+  ctx.fillStyle = "#0003"; ctx.beginPath(); ctx.ellipse(px, py + 6, 5, 2, 0, 0, 7); ctx.fill();
+  const sleepy = seated && st.state === "idle";
+  if (!seated) { R(px - 3, py + 2, 2, 4 + walk, "#2c2f3a"); R(px + 1, py + 2, 2, 5 - walk, "#2c2f3a"); }
+  else R(px - 6, py - 3, 12, 9, "#3c3f48");                             // the chair back
+  const bob = seated && st.state === "working" ? Math.floor(now / 140) % 2 : 0;
+  R(px - 4, py - 6, 8, 8, d.shirt);                                     // body
+  if (seated && st.state === "working") { R(px - 6, py - 7 - bob, 2, 3, d.shirt); R(px + 4, py - 6 + bob - 1, 2, 3, d.shirt); }
+  const head = py - 12 + (sleepy && Math.floor(now / 1600) % 2 ? 1 : 0) + (st.state === "failed" && seated ? 3 : 0);
+  R(px - 3, head, 6, 6, "#e2b48c");                                      // head
+  if (seated || p.dir === "u") R(px - 3, head - 1, 6, 6, d.hair);       // back of the head
+  else { R(px - 3, head - 1, 6, 2, d.hair); R(px - 2 + (p.dir === "r" ? 2 : p.dir === "l" ? -1 : 0), head + 2, 1, 1, "#222");
+         R(px + 1 + (p.dir === "r" ? 1 : p.dir === "l" ? -2 : 0), head + 2, 1, 1, "#222"); }
+  if (p.carry) { R(px + 3, py - 5, 7, 5, "#e9c46a"); R(px + 3, py - 5, 7, 1, "#c9a44a"); }
+  if (p.spot && p.mode === "away" && p.spot[2] === "coffee") R(px + 4, py - 4, 3, 3, "#eee");
+  // over the head
+  let over = null;
+  if (p.bubble && now < p.bubble.until) over = p.bubble.text; else p.bubble = null;
+  if (!over && sleepy && Math.floor(now / 700) % 3 === 0 && p.until - now > 3000) over = "z";
+  if (over) bubble(px, head - 4, over);
+  if (st.state === "failed" && seated && Math.floor(now / 400) % 2) text("!", px, head - 4, 10, "#ef6a5a", "center", "bold");
+  const task = (st.tasks || []).find(t => t.state === "working");
+  if (seated && task && task.progress && task.progress.percent != null) {
+    R(px - 10, head - 9, 20, 3, "#222"); R(px - 10, head - 9, 20 * task.progress.percent / 100, 3, "#7fd16b");
+  }
+}
+
+function bubble(x, y, s) {
+  ctx.font = "6px system-ui, sans-serif";
+  const w = Math.max(10, ctx.measureText(s).width + 6);
+  R(x - w / 2, y - 10, w, 9, "#fffdf4"); R(x - 1, y - 1, 2, 2, "#fffdf4");
+  text(s, x, y - 3, 6, "#222", "center");
+}
+
+function cables(now) {  // the AI box talking to the desks that use it
+  const comfyOn = box.comfy && box.comfy.online, llmOn = box.llm && box.llm.online;
+  for (const id of Object.keys(DESKS)) {
+    const st = desks[id];
+    if (!st || st.state !== "working") continue;
+    const gpu = GPU.has(id) && (comfyOn || mode === "replay"), llm = LLM.has(id) && (llmOn || mode === "replay");
+    if (!gpu && !llm) continue;
+    const d = DESKS[id], tx = (d.x + d.w / 2) * T, ty = d.y * T - 4, sx = (RACK.x + 1) * T, sy = RACK.y * T + 8;
+    ctx.strokeStyle = gpu ? "#7fe36b55" : "#7fb8ff55"; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+    ctx.lineDashOffset = -now / 60; ctx.beginPath(); ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo((sx + tx) / 2, Math.min(sy, ty) - 14, tx, ty); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+
+function labels() {
+  for (const id of Object.keys(DESKS)) {
+    const d = DESKS[id], st = (desks[id] || {}).state || "idle";
+    if (id === "director") continue;
+    const col = {working:"#a5f08f", waiting:"#f6cf7f", failed:"#ff8b7d"}[st] || "#d8cfbe";
+    text(NAMES[id], (d.x + d.w / 2) * T, (d.y + 2) * T + 9, 5.5, col, "center", "bold");
+  }
+}
+
+let last = performance.now(), hover = null;
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  stepReplay(now);
+  for (const p of people) p.update(dt, now, desks[p.id] || {state:"idle"});
+  room(now); rack(now);
+  const things = [...Object.keys(DESKS).map(id => ({y: DESKS[id].y + 0.5, draw: () => desk(id, now)})),
+                  ...people.map(p => ({y: p.y, draw: () => person(p, now)}))];
+  things.sort((a, b) => a.y - b.y).forEach(t => t.draw());
+  cables(now); labels();
+  if (hover) { const d = DESKS[hover]; ctx.strokeStyle = "#fff8"; ctx.lineWidth = 1; ctx.strokeRect(d.x * T - 3, d.y * T - 14, d.w * T + 6, 2 * T + 18); }
+  requestAnimationFrame(frame);
+}
+
+// ---------------------------------------------------------------- side panel
+function $(id) { return document.getElementById(id); }
+const dur = s => (s = Math.max(0, s)) < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function taskLine(t) {
+  if (!t) return "";
+  if (t.state === "queued") return `queued: ${t.stage}`;
+  const since = t.since ? " · " + dur(Date.now() / 1000 - t.since) : t.real ? ` · took ${dur(t.real)}` : "";
+  const what = t.stage + (t.scene ? ` shot ${t.scene}` : "");
+  const eta = t.progress && t.progress.eta_s ? ` · ~${dur(t.progress.eta_s)} left` : "";
+  return `${what} — ${t.title || ""}${since}${eta}${t.error ? "\n" + t.error : ""}`;
+}
+function stateWord(id, st) {
+  if (st.state === "working") return "working";
+  if (st.state === "waiting") return id === "director" ? "waiting for you" : "waiting";
+  if (st.state === "failed") return "failed";
+  return id === "director" ? "nothing to review" : "free";
+}
+function panel() {
+  $("desks").innerHTML = Object.keys(DESKS).map(id => {
+    const st = desks[id] || {state:"idle", tasks:[]};
+    const col = {working:"var(--work)", waiting:"var(--wait)", failed:"var(--fail)"}[st.state] || "var(--idle)";
+    const t = (st.tasks || []).find(t => t.state !== "queued") || (st.tasks || [])[0];
+    const pr = t && t.progress && t.progress.percent != null ? `<div class="bar"><i style="width:${t.progress.percent}%"></i></div>` : "";
+    const many = (st.tasks || []).length > 1 ? ` (+${st.tasks.length - 1})` : "";
+    return `<div class="desk ${hover === id ? "sel" : ""}" data-id="${id}"><span class="dot" style="background:${col}"></span>
+      <div style="flex:1;min-width:0"><b>${NAMES[id]}</b> <span class="t">${stateWord(id, st)}${many}</span>
+      <div class="t" style="white-space:pre-line">${esc(taskLine(t))}</div>${pr}</div></div>`;
+  }).join("");
+  const c = box.comfy, l = box.llm;
+  $("box").innerHTML = mode === "replay" ? "replay: the box isn't shown" :
+    !c && !l ? "not probed (OFFICE_BOX_PROBE=false)" :
+    `ComfyUI: ${!c ? "—" : c.online ? (c.running ? `busy (${esc(NAMES[c.desks[0]] || "")})` : "idle") + (c.pending ? `, ${c.pending} queued` : "") +
+      (c.vram_used != null ? ` · VRAM ${Math.round(c.vram_used * 100)}%` : "") : "off"}<br>` +
+    `LLM: ${!l ? "—" : l.online ? (l.models.length ? esc(l.models.join(", ")) + " loaded" : "nothing loaded") : "off"}`;
+}
+function log(msg, title, t) {
+  const el = document.createElement("div");
+  const when = t ? new Date(t * 1000).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}) : "";
+  el.innerHTML = `<span class="when">${when}</span>${esc(msg)}${title ? `<br><span class="t" style="color:var(--dim)">${esc(title)}</span>` : ""}`;
+  $("log").prepend(el);
+  while ($("log").children.length > 80) $("log").lastChild.remove();
+}
+
+function deskAt(ev) {
+  const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) / S / T, y = (ev.clientY - r.top) / S / T;
+  return Object.keys(DESKS).find(id => { const d = DESKS[id]; return x >= d.x - 0.3 && x <= d.x + d.w + 0.3 && y >= d.y - 1 && y <= d.y + 2; });
+}
+cv.addEventListener("mousemove", ev => {
+  const id = deskAt(ev), tip = $("tip");
+  if (id !== hover) { hover = id; panel(); }
+  if (!id) { tip.style.display = "none"; return; }
+  const st = desks[id] || {state:"idle", tasks:[]};
+  tip.textContent = `${NAMES[id]}: ${stateWord(id, st)}` + (st.tasks || []).map(t => "\n• " + taskLine(t)).join("");
+  const r = $("stage").getBoundingClientRect();
+  tip.style.left = ev.clientX - r.left + 14 + "px"; tip.style.top = ev.clientY - r.top + 14 + "px"; tip.style.display = "block";
+});
+cv.addEventListener("mouseleave", () => { $("tip").style.display = "none"; hover = null; panel(); });
+$("desks").addEventListener("mouseover", ev => { const el = ev.target.closest(".desk"); hover = el ? el.dataset.id : null; });
+$("live").onclick = () => { mode = "live"; replay = null; $("runs").value = ""; $("live").classList.add("on"); $("log").innerHTML = "";
+                            seen.clear(); firstLoad = true; poll(); };
+$("runs").onchange = ev => { if (ev.target.value) startReplay(ev.target.value); };
+const wanted = new URLSearchParams(location.search).get("replay");   // /office?replay=<run id>: a link to a replay
+if (wanted) startReplay(wanted);
+fetch("/api/runs").then(r => r.json()).then(rs => {
+  for (const r of rs.sort((a, b) => b.created_at - a.created_at)) {
+    const o = document.createElement("option"); o.value = r.id; o.textContent = r.title || r.id; $("runs").append(o);
+  }
+});
+
+resize(); panel(); poll(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

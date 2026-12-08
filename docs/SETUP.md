@@ -685,6 +685,19 @@ pan/zoom + voice + music + captions) on the laptop CPU. **Approve & render** run
 at a time, log in `runs/<run>/render.log`); **Reject** marks it rejected in the history with your note.
 Terminal equivalents: `shorts approve RUN`, `shorts reject RUN --note "..."`. Any edit after approval resets it.
 
+**The office** (http://localhost:8765/office, same server): the pipeline drawn as a 2D office, one desk per job
+(Writer = script, Fact-checker = review, Casting, Voice booth = voice + align, Composer = music, Painter = images and
+re-rolls, Director = you at the approve gate, Camera crew = LTX motion, Editor = assemble). A desk works while its
+stage runs in any run's manifest or a storyboard job runs (re-roll, music, clip); the camera crew shows the render
+progress. Finished stages of the last 24 h become handoffs: the worker carries a folder to the next desk. Idle
+workers wander to the coffee machine, the sofa and the windows and chat. Storyboards waiting for approval pile up on
+the director's desk; a failed stage shows a red "!" and its error. The AI box rack lights up and draws a cable to
+the desks using it: it asks ComfyUI (`/queue`, `/system_stats`: what kind of workflow runs, VRAM) and llama-swap
+(`/running`: the loaded model) every 5 s at most, and GPU work no run explains (a scratch script) still shows at
+the right desk. `OFFICE_BOX_PROBE=false` stops those requests. **Replay a run** plays a finished run's day in
+about a minute (each stage's time compressed; the real time is in the header); `/office?replay=<run id>` links to
+one. Hover a desk for its tasks.
+
 **Cleanup and archive** (right-click a run in the list): frees the disk once a film is finished. It first shows what it will do and asks. Afterwards the run folder holds only its own `.mp4` files (`final.mp4` or whatever you renamed it to) and `archive.zip`. Deleted: every other sound and video (clips, takes, segments, voice tracks, music) and the image versions you didn't pick (`images/candidates/`, `cast/candidates/`, `try_*.png`). Moved into `archive.zip`: everything else: every `.json`, the chosen `images/scene_NN.png`, the cast portraits and voice samples (`cast/<id>.png`, `cast/<id>_voice.wav`, so a re-make keeps the faces and voices), logs, captions, parallax layers. The run then leaves the storyboard list; unzip `archive.zip` into its folder to bring it back (re-rendering then needs voice, clips and music made again: `shorts resume RUN --force voice`). It can't run while the run has storyboard jobs.
 
 ## 9. YouTube upload

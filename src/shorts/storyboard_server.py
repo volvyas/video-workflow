@@ -25,7 +25,7 @@ from typing import Any, Callable
 from urllib.parse import unquote, urlparse
 
 from shorts import storyboard
-from shorts import progress
+from shorts import office, progress
 from shorts import tags as run_tags
 from shorts.config import Env
 from shorts.context import Context
@@ -111,6 +111,10 @@ class Storyboard:
         self._contexts: dict[str | None, Context] = {self.base.app.style_profile: self.base}
         self._ctx_lock = threading.Lock()
         self.jobs = Jobs()
+        app = self.base.app
+        llm = self.base.env.get("LLM_OPENAI_BASE_URL") if "openai_compat" in (
+            app.llm_provider, app.script_llm_provider) else None
+        self.box = office.BoxProbe(app.comfy_url, llm) if app.office_box_probe else None
 
     # ------------------------------------------------------------ helpers
     def ctx_for(self, run: Run) -> Context:
@@ -174,6 +178,11 @@ class Storyboard:
                         j["progress"] = None
                 out.append(j)
             return 200, out
+        if method == "GET" and parts == ["office"]:
+            return 200, office.snapshot(office.runs(self.runs_dir), self.jobs.active(),
+                                        self.box.get() if self.box else None)
+        if method == "GET" and parts[:1] == ["office"] and len(parts) == 3 and parts[1] == "timeline":
+            return 200, office.timeline(self.run(parts[2]))
         if len(parts) < 2 or parts[0] != "run":
             return 404, {"error": "unknown endpoint"}
         run = self.run(parts[1])
@@ -304,6 +313,7 @@ class Storyboard:
 
 def make_handler(sb: Storyboard) -> type[BaseHTTPRequestHandler]:
     page = resources.files("shorts").joinpath("storyboard.html").read_bytes()
+    office_page = resources.files("shorts").joinpath("office.html").read_bytes()
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "shorts-storyboard"
@@ -330,6 +340,8 @@ def make_handler(sb: Storyboard) -> type[BaseHTTPRequestHandler]:
             try:
                 if method == "GET" and path in ("/", "/index.html"):
                     return self._send(200, page, "text/html; charset=utf-8")
+                if method == "GET" and path in ("/office", "/office/"):
+                    return self._send(200, office_page, "text/html; charset=utf-8")
                 if path.startswith("/api/"):
                     body = {}
                     if method == "POST":

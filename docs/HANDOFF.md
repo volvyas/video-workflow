@@ -4,10 +4,14 @@ Current state only. Keep it short: when something is finished, move its lines to
 period, the diary of what was done and why). The diary up to 2026-12-04: `docs/history/handoff-2026-11-21_to_12-04.md`.
 Facts that don't change belong in `AGENTS.md`.
 
-Updated 2026-12-07.
+Updated 2026-12-08.
 
 ## In progress
 
+- **The office page** (2026-12-08, the user's idea from a YouTube "office of agents"): http://localhost:8765/office.
+  First version: plain top-down pixel art, live desks, handoffs, idle wandering, AI box rack, replay of a run.
+  Waiting for the user's look at it; then polish the art and maybe a behind-the-scenes clip from a replay.
+  Test harness with fake busy data: `scratch/office/office_test.html` (screenshot `scratch/office/office.png`).
 - **Quick gags, batch 1 done** (2026-12-07): the diary has the story (`docs/history/handoff-2026-12-05_to_12-07.md`).
   Next batch: pitch one-liners with each gag's render risk marked (memory quick-gag-rules).
 - Done 2026-12-05, live on the storyboard (server restarted): **run tags** (`src/shorts/tags.py`, `tags.json`:
