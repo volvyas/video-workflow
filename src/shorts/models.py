@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Literal
 
 from pydantic import BaseModel, Field
+from pydantic.json_schema import SkipJsonSchema
 
 Camera = Literal["zoom_in", "zoom_out", "pan_left", "pan_right", "pan_up", "pan_down"]
 
@@ -67,6 +68,10 @@ class CastMember(BaseModel):
     voice: VoiceType = Field(description="Voice type; 'creature' for monsters and aliens that speak")
     voice_effect: VoiceEffect = Field(description="Effect on this character's voice ('alien' for otherworldly "
                                       "beings, 'robot' for machines, 'radio' for a voice over a radio)")
+    # A real person playing themself (a friend's cameo, 2026-12-08): their own recorded voice is in
+    # cast/<id>_voice.wav and LTX's voice is always converted to it, whatever the format keeps otherwise.
+    # Set by hand in film.json; hidden from the script LLM's schema.
+    own_voice: SkipJsonSchema[bool] = False
 
 
 class Prop(BaseModel):

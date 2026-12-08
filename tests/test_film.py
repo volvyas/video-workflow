@@ -492,6 +492,13 @@ def test_women_keep_ltxs_own_voice(tmp_path, monkeypatch):
     run.write_json("film.json", f)
     with pytest.raises(AssertionError, match="converted"):
         film.speech_from_clip(ctx, run, i, clip)  # men are still converted
+    # a real person's own voice is converted even when the format or the voice type keeps LTX's
+    member.voice, member.own_voice = "woman", True
+    run.write_json("film.json", f)
+    ctx.app.film_voice_convert = False
+    with pytest.raises(AssertionError, match="converted"):
+        film.speech_from_clip(ctx, run, i, clip)
+    assert "own_voice" not in json.dumps(film.FilmScript.model_json_schema())  # the script LLM never sees it
 
 
 def test_delivery_marks_are_heard_not_seen(tmp_path):

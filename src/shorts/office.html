@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>The Office · shorts</title>
+<title>The Studio · shorts</title>
 <style>
   :root { --bg:#1b1d22; --panel:#24272e; --line:#363a44; --text:#e8e4da; --dim:#9a968c;
           --work:#7fd16b; --wait:#f2b84b; --fail:#ef6a5a; --idle:#8a8f9c; }
@@ -46,7 +46,7 @@
 <div id="stage"><canvas id="c"></canvas><div id="tip"></div></div>
 <aside>
   <header>
-    <h1>The Office <a href="/">storyboard →</a></h1>
+    <h1>The Studio <a href="/">storyboard →</a></h1>
     <div class="row">
       <button id="live" class="on">Live</button>
       <select id="runs"><option value="">Replay a run…</option></select>
@@ -1304,6 +1304,13 @@ window.officeVideoLoad = function (data) {
       vid.title = cleanTitle(r.title);
     }
     if (!vid.title) vid.title = cleanTitle(((first.snap.runs || []).slice(-1)[0] || {}).title || "");
+  }
+  // the title plate names the films this video shows being made (never "The Office": the user, 2026-12-08)
+  const seenRuns = new Set(first ? (first.snap.runs || []).filter(r => !(data.announce || []).includes(r.id)).map(r => r.id) : []);
+  const films = [];
+  for (const e of data.entries) for (const r of e.snap.runs || []) if (!seenRuns.has(r.id)) { seenRuns.add(r.id); films.push(cleanTitle(r.title)); }
+  vid.plate = films.length ? films.slice(0, 3).join(" & ") : "The Studio";
+  if (first) {
     vid.next = 1;
   }
   return data.end;
@@ -1354,7 +1361,7 @@ function videoCaption(now) {
     c.globalAlpha = Math.max(0, a);
     c.fillStyle = "rgba(10,8,6,0.78)"; roundRect(c, 960 - 520, 400, 1040, 220, 24); c.fill();
     c.fillStyle = "#f2b84b"; c.font = "700 34px system-ui, sans-serif"; c.textAlign = "center"; c.fillText("BEHIND THE SCENES", 960, 460);
-    c.fillStyle = "#efe6d4"; c.font = "800 60px system-ui, sans-serif"; c.fillText(vid.title || "The Office", 960, 535);
+    c.fillStyle = "#efe6d4"; c.font = "800 60px system-ui, sans-serif"; c.font = `800 ${vid.plate.length > 34 ? 44 : 60}px system-ui, sans-serif`; c.fillText(vid.plate, 960, 535);
     c.fillStyle = "#b8b0a0"; c.font = "500 26px system-ui, sans-serif"; c.fillText(d.toLocaleDateString([], {weekday: "long", month: "long", day: "numeric", year: "numeric"}), 960, 590);
     c.globalAlpha = 1;
   }
