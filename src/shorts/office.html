@@ -358,8 +358,10 @@ function drawScreen(c, now) {
 // The composer plays 10 s of a new score (live page only: browsers play sound once the page has been clicked).
 const PLAY_MS = 10000;
 let playUntil = 0, audio = null;
+const audioCues = [];  // video mode: when the composer starts playing (video seconds), for office_video.py's sound
 function playScore(e) {
   playUntil = NOW() + PLAY_MS;
+  if (VIDEO) audioCues.push({t: vnow / 1000, run: e.run, file: e.music, seconds: PLAY_MS / 1000});
   if (!VIDEO) {
     try {
       if (audio) audio.pause();
@@ -1318,6 +1320,7 @@ function videoStep() {
   if (b && t >= a.v) { const k = Math.min(1, (t - a.v) / Math.max(0.01, b.v - a.v)); vreal = a.t + k * (b.t - a.t); vid.ff = (b.t - a.t) / Math.max(0.01, b.v - a.v); }
   else { vreal = a ? a.t + Math.max(0, t - (a ? a.v : 0)) : vreal; vid.ff = 1; }
 }
+window.officeVideoCues = () => audioCues;
 window.officeVideoFrames = function (n, fps) {
   const out = [];
   for (let k = 0; k < n; k++) {

@@ -115,3 +115,17 @@ def test_marionette_client_frames_messages():
     except RuntimeError as e:
         assert "unknown command" in str(e)
     srv.close()
+
+
+def test_sound_args_place_each_score_at_its_cue(tmp_path):
+    (tmp_path / "r1").mkdir()
+    (tmp_path / "r1" / "music.mp3").write_bytes(b"x")
+    cues = [{"t": 12.5, "run": "r1", "file": "music.mp3", "seconds": 10},
+            {"t": 40.0, "run": "r1", "file": "music.mp3", "seconds": 10},
+            {"t": 50.0, "run": "gone", "file": "music.mp3"}]          # no such file: skipped
+    a = ov.sound_args(cues, tmp_path, length=45.0)
+    f = a[a.index("-filter_complex") + 1]
+    assert a.count("-i") == 2 and "adelay=12500|12500" in f and "adelay=40000|40000" in f
+    assert "amix=inputs=2" in f and "atrim=0:45.00" in f
+    assert a[a.index("-t", a.index("-t") + 1) + 1] == "5.00"          # the last one is cut at the video's end
+    assert ov.sound_args([{"t": 1, "run": "r1", "file": None}], tmp_path, 10) == []

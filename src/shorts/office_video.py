@@ -220,8 +220,9 @@ def profile_dir() -> Path:
 
 
 def frames(page_url: str, entries: list[dict[str, Any]], times: list[float], fps: int, firefox: str,
-           batch: int = 15) -> Iterator[bytes]:
-    """JPEG frames of the playback, one per 1/fps s of video."""
+           batch: int = 15, cues: list[dict[str, Any]] | None = None) -> Iterator[bytes]:
+    """JPEG frames of the playback, one per 1/fps s of video. `cues` gets the page's sound cues (the composer
+    playing a score) once all frames are made."""
     prof = profile_dir()
     port = _free_port()
     (prof / "user.js").write_text(f'user_pref("marionette.port", {port});\n'
@@ -249,6 +250,8 @@ def frames(page_url: str, entries: list[dict[str, Any]], times: list[float], fps
             for url in m.script("return window.officeVideoFrames(arguments[0], arguments[1])", k, fps):
                 yield base64.b64decode(url.split(",", 1)[1])
             done += k
+        if cues is not None:
+            cues.extend(m.script("return window.officeVideoCues ? window.officeVideoCues() : []") or [])
     finally:
         if m:
             m.close()
@@ -260,24 +263,60 @@ def frames(page_url: str, entries: list[dict[str, Any]], times: list[float], fps
         shutil.rmtree(prof, ignore_errors=True)
 
 
+def sound_args(cues: list[dict[str, Any]], runs_dir: Path, length: float) -> list[str]:
+    """ffmpeg inputs and filter for the video's sound: each cue's score from its start, `seconds` long, faded in and
+    out, at its moment in the video (the user, 2026-12-08: "I did not hear music from composer in movie").
+    Empty when no cue has a file."""
+    inputs, parts = [], []
+    for c in cues:
+        f = Path(runs_dir) / str(c.get("run", "")) / str(c.get("file") or "")
+        if not c.get("file") or not f.is_file():
+            continue
+        n, dur, at = len(inputs) // 4, float(c.get("seconds", 10)), max(0.0, float(c["t"]))
+        dur = min(dur, max(0.5, length - at))
+        inputs += ["-t", f"{dur:.2f}", "-i", str(f)]
+        ms = int(at * 1000)
+        parts.append(f"[{n + 1}:a]aformat=sample_rates=48000:channel_layouts=stereo,afade=t=in:d=0.4,"
+                     f"afade=t=out:st={max(0.0, dur - 1.5):.2f}:d=1.5,adelay={ms}|{ms}[s{n}]")
+    if not parts:
+        return []
+    k = len(parts)
+    mix = "".join(f"[s{i}]" for i in range(k)) + (f"amix=inputs={k}:normalize=0," if k > 1 else "")
+    return inputs + ["-filter_complex", ";".join(parts) + f";{mix}apad,atrim=0:{length:.2f}[a]",
+                     "-map", "0:v", "-map", "[a]", "-c:a", "aac", "-b:a", "192k"]
+
+
 def render(page_url: str, journal: Path, out: Path, ffmpeg: str, firefox: str = "firefox", fps: int = 30,
-           max_seconds: float | None = None, start: float | None = None, end: float | None = None) -> Path:
+           max_seconds: float | None = None, start: float | None = None, end: float | None = None,
+           runs_dir: Path | None = None) -> Path:
     entries = load_journal(journal, start, end)
     if not entries:
         raise ValueError(f"{journal}: no entries in that time window")
     times = video_times(entries, max_seconds)
     out.parent.mkdir(parents=True, exist_ok=True)
+    silent = out.with_name(out.stem + ".silent" + out.suffix)
     enc = subprocess.Popen([ffmpeg, "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", str(fps),
                             "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "18",
-                            "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)], stdin=subprocess.PIPE)
+                            "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(silent)], stdin=subprocess.PIPE)
+    cues: list[dict[str, Any]] = []
     try:
-        for jpg in frames(page_url, entries, times, fps, firefox):
+        for jpg in frames(page_url, entries, times, fps, firefox, cues=cues):
             enc.stdin.write(jpg)  # type: ignore[union-attr]
     finally:
         enc.stdin.close()  # type: ignore[union-attr]
         rc = enc.wait()
     if rc != 0:
         raise RuntimeError(f"ffmpeg failed ({rc})")
+    snd = sound_args(cues, runs_dir or Path(journal).parent.parent, duration(entries, times)) if cues else []
+    if not snd:
+        silent.replace(out)
+        return out
+    log.info("office video: %d score cue(s) at %s s", len(cues), ", ".join(f"{c['t']:.0f}" for c in cues))
+    r = subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", str(silent), *snd, "-c:v", "copy",
+                        "-movflags", "+faststart", str(out)])
+    if r.returncode != 0:
+        raise RuntimeError(f"ffmpeg failed mixing the sound ({r.returncode})")
+    silent.unlink()
     return out
 
 

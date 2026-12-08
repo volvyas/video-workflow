@@ -697,7 +697,7 @@ may brag (a chance per desk, e.g. the writer 50%: "Haha, I'm a darn genius! <the
 is always spoken, and the fact-checker always complains ("Who wrote this baloney? Larry, you again?") when the script needed rewrites. The
 lines are in the `SAY` table at the top of `office.html`. When casting finishes, a screen test shows the cast's portraits one by one on a quarter of the screen; when the
 composer finishes a score, he plays its first 10 s (the browser plays sound only after the page has been clicked
-once; the office video stays silent). The AI box is a 1950s fortune-teller booth (asleep when
+once; the office video mixes the same 10 s in at those moments). The AI box is a 1950s fortune-teller booth (asleep when
 the box is off, the magician at work when ComfyUI or the LLM is busy). A desk works while its
 stage runs in any run's manifest or a storyboard job runs (re-roll, music, clip); the camera crew shows the render
 progress. Finished stages of the last 24 h become handoffs: the worker carries a folder to the next desk. Idle
