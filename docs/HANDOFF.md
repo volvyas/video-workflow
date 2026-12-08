@@ -22,7 +22,10 @@ Updated 2026-12-08.
   lines right, his hands checked by me). Office movie `scratch/office/office_20261208_boat_final.mp4` (script to render).
   Welder remade as a solo film by the user's script: `runs/20261208_a-handyman-alone-in-his-basement-welds-a-leaking`
   (LLM version in `film_llm.json`; portrait `scratch/friend/portraits/welder_like_82.png`; prop WELDER, the old machine).
-  At the storyboard, keyframes picked by me, waiting for the user. The old welder run with two men is superseded.
+  Rendered after the user approved (final 20 s). Fixed 2026-12-09: scene 2's "scratches his head under his cap" made
+  LTX take the cap off: now "scratches his temple with one finger" (`shorts retake --scene 2`); LTX ad-libbed
+  "It's done." before his first line: muted the first 0.6 s of the voice (backup `scratch/film/welder_itsdone/`).
+  Open: he says his lines facing the camera (keyframes face us for likeness). Waiting for the user's verdict.
 - **Office movies** (FullHD, the composer's score heard; the title plate names the films):
   `scratch/office/office_20261208_friend_films.mp4` (both first films) and
   `scratch/office/office_20261208_boat_remake.mp4` (the remake). Journals: copies of
