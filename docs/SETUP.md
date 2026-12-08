@@ -693,8 +693,8 @@ an editing machine). When a new run appears, the director walks out with a megap
 with its title ("Places, everybody! ... goes before the cameras today!"); the crew answers. He opens every replay
 the same way, carries approved storyboards to the camera crew, and a click on his desk (or `/office?announce=Title`)
 makes him do it again. The crew gathers around him to listen. Workers talk: on finishing a stage each
-may brag (a chance per desk, e.g. the writer 50%: "Haha, I'm a fucking genius! <the film's last line>"), a failure
-is always spoken, and the fact-checker always complains ("Larry, you again?") when the script needed rewrites. The
+may brag (a chance per desk, e.g. the writer 50%: "Haha, I'm a darn genius! <the film's last line>"), a failure
+is always spoken, and the fact-checker always complains ("Who wrote this baloney? Larry, you again?") when the script needed rewrites. The
 lines are in the `SAY` table at the top of `office.html`. The AI box is a 1950s fortune-teller booth (asleep when
 the box is off, the magician at work when ComfyUI or the LLM is busy). A desk works while its
 stage runs in any run's manifest or a storyboard job runs (re-roll, music, clip); the camera crew shows the render

@@ -114,23 +114,23 @@ const ANNOUNCE = [
 // What the workers say when they finish (a chance per desk) or fail (always). {punch}: the film's last line,
 // {title}: the film, {n}: how many rewrites. The fact-checker always speaks up when the script needed rewrites.
 const SAY = {
-  writer:   {chance: 0.5, ok: ["Haha, I'm a fucking genius! \"{punch}\"", "\"{punch}\" ...Pulitzer, here I come!",
+  writer:   {chance: 0.5, ok: ["Haha, I'm a darn genius! \"{punch}\"", "\"{punch}\" ...Pulitzer, here I come!",
                                "Read it and weep, boys: \"{punch}\"", "Hemingway, eat your heart out!"],
-             fail: ["Writer's block! Somebody get me a coffee!", "The damn typewriter jammed again!"]},
+             fail: ["Writer's block! Somebody get me a coffee!", "The darn typewriter jammed again!"]},
   checker:  {chance: 0.4, ok: ["Checks out. Barely.", "Facts are facts. Stamped!", "Clean as a whistle."],
-             bad: ["Who wrote that bullshit? Larry, you again?", "{n} rewrites! Larry, we need to talk.",
+             bad: ["Who wrote this baloney? Larry, you again?", "{n} rewrites! Larry, we need to talk.",
                    "Larry! Did you even open a book?"],
              fail: ["The library's closed! I can't check a thing!", "These facts are a mess, I give up!"]},
   casting:  {chance: 0.5, ok: ["Found the perfect faces!", "They're gonna be stars, darling!", "Hollywood, eat your heart out!"],
-             fail: ["Nobody answers the phone! Where are my actors?!", "The actors walked out, damn it!"]},
+             fail: ["Nobody answers the phone! Where are my actors?!", "The actors walked out, doggone it!"]},
   voice:    {chance: 0.4, ok: ["That's a take! Print it!", "Golden voices, folks!", "Mic check... perfection."],
-             fail: ["The damn tape snapped again!", "The mic's dead! Who unplugged it?"]},
+             fail: ["The darn tape snapped again!", "The mic's dead! Who unplugged it?"]},
   composer: {chance: 0.4, ok: ["Da-da-DAAA! Now that's a score!", "Beethoven who?", "Hum it with me, people!"],
              fail: ["The piano's out of tune, for crying out loud!", "I lost the melody! Shush, everybody!"]},
   painter:  {chance: 0.5, ok: ["A masterpiece, if I say so myself.", "Picasso would weep!", "Frame it. Hang it. Love it."],
-             fail: ["Damn it, the paint's still wet!", "I smudged the whole thing!"]},
+             fail: ["Dang it, the paint's still wet!", "I smudged the whole thing!"]},
   camera:   {chance: 0.6, ok: ["That's a wrap!", "Cut! Print! Beautiful!", "In the can, boss!"],
-             fail: ["Film jammed in the gate! Reload!", "We lost the shot, damn it!"]},
+             fail: ["Film jammed in the gate! Reload!", "We lost the shot, doggone it!"]},
   editor:   {chance: 0.6, ok: ["Final cut's ready. Popcorn, anyone?", "Snip, snip... genius.", "Roll the credits!"],
              fail: ["Who spliced this upside down?!", "The reel snapped! Get me the tape!"]},
   director: {chance: 0, ok: [], fail: []},
@@ -143,7 +143,7 @@ function remarkFor(e) {  // a success remark, or null
   if (!s.ok.length || Math.random() >= s.chance) return null;
   return fill(pick(s.ok), e);
 }
-function failLine(id) { const s = SAY[id]; return s && s.fail.length ? pick(s.fail) : "Damn it!"; }
+function failLine(id) { const s = SAY[id]; return s && s.fail.length ? pick(s.fail) : "Dang it!"; }
 const STAGE_SPOT = {x: 13, y: 8};  // where the director makes his speech: the open middle of the room
 // where the crew stands to listen: a half-circle in front of him (he faces down, toward us), clear of the furniture
 const CROWD = [[11,10],[12,10],[13,10],[14,10],[15,10],[10,9],[16,9],[12,11]];
