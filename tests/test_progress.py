@@ -35,3 +35,24 @@ def test_estimate_ignores_a_file_from_an_earlier_render(tmp_path):
     progress.start(run, [5.0])
     run.manifest.stages["motion"] = StageRecord(status="running", started_at=time.time() + 60)
     assert progress.estimate(run) is None
+
+
+def test_a_retake_adds_a_unit_instead_of_waiting_at_the_cap(tmp_path, monkeypatch):
+    ctx = make_ctx(tmp_path, review_enabled="false", image_qa_enabled="false", llm_mock_scenes=2)
+    run = new_run(ctx)
+    now = [1000.0]
+    monkeypatch.setattr(progress.time, "time", lambda: now[0])
+    run.manifest.stages["motion"] = StageRecord(status="running", started_at=now[0])
+    progress.start(run, [5.0, 10.0])
+    progress.begin(run)
+    now[0] += 200
+    progress.finish(run)
+    progress.begin(run)
+    now[0] += 10_000  # the second take ran long, and gets rendered again
+    stuck = progress.estimate(run, now[0])
+    progress.retry(run)
+    e = progress.estimate(run, now[0])
+    assert e["retries"] == 1 and "retries" not in stuck
+    assert e["percent"] < stuck["percent"] and e["eta_s"] > stuck["eta_s"]
+    progress.retry(run)
+    assert progress.estimate(run, now[0])["retries"] == 2

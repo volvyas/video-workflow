@@ -179,6 +179,8 @@ def _render_take(ctx: Context, run: Run, film: FilmScript, shots: list[int], tim
     try:
         for attempt in range(1 + max(0, ctx.app.film_take_retries)):
             run.manifest.seed = seed + 7919 * attempt  # in memory only: another seed for the whole take
+            if attempt:
+                progress.retry(run)
             take = raw if attempt == 0 else raw.with_name(f"{raw.stem}_try{attempt}{raw.suffix}")
             _animate_clean(ctx, run, primary, shots[0], take, camera=film.shots[shots[0]].camera,
                            prompt=take_prompt(film, shots, plan), duration=length,
@@ -411,6 +413,8 @@ def _animate_clean(ctx: Context, run: Run, p, i: int, out: Path, keep_start: boo
     best: tuple[int, float, Path] | None = None  # (defects, -motion, take): fewest defects, then most motion
     for attempt in range(1 + max(0, ctx.app.film_text_retries)):
         take = out if attempt == 0 else out.with_name(f"{out.stem}_take{attempt}{out.suffix}")
+        if attempt:
+            progress.retry(run)
         lead = getattr(getattr(p, "settings", None), "lead_in", None)
         if keep_start and lead:  # a seamless shot keeps its first frames: LTX zoomed in during the cut lead-in, so
             p.settings.lead_in = 0.0  # the lake's shot 3 jumped closer at the seam (2026-11-23)

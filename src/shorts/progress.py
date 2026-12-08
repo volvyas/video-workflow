@@ -49,6 +49,20 @@ def begin(run: Run) -> None:
         _write(run, p)
 
 
+def retry(run: Run) -> None:
+    """The current unit is rendered again (no motion, burned-in text, a cut): one more unit of the same length, so
+    the bar steps back and the time left grows instead of sitting at the cap (the user, 2026-12-08: "camera has
+    stuck on 90%"). The count is shown as "retake N"."""
+    p = _read(run)
+    if p is None or p["done"] >= len(p["units"]):
+        return
+    p["units"].insert(p["done"], p["units"][p["done"]])
+    p["done"] += 1  # the failed try counts as made: its time is spent
+    p["retries"] = p.get("retries", 0) + 1
+    p["current_started"] = time.time()
+    _write(run, p)
+
+
 def finish(run: Run, n: int = 1) -> None:
     """The current unit is done (`n` units when one generation made several, a multishot scene's shots): count
     them and learn their speed."""
@@ -105,4 +119,7 @@ def estimate(run: Run, now: float | None = None) -> dict[str, Any] | None:
         made += part * cur
         left -= part * cur * r
     pct = MOTION_SHARE * made / total * 100
-    return {"percent": round(min(pct, 99)), "eta_s": round(max(left, 0) + 30)}
+    out = {"percent": round(min(pct, 99)), "eta_s": round(max(left, 0) + 30)}
+    if p.get("retries"):
+        out["retries"] = p["retries"]
+    return out

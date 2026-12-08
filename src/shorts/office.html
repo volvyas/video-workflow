@@ -1215,7 +1215,7 @@ function taskLine(t) {
   if (t.state === "queued") return `queued: ${t.stage}`;
   const since = t.since ? " · " + dur(Date.now() / 1000 - t.since) : t.real ? ` · took ${dur(t.real)}` : "";
   const what = t.stage + (t.scene ? ` shot ${t.scene}` : "");
-  const eta = t.progress && t.progress.eta_s ? ` · ~${dur(t.progress.eta_s)} left` : "";
+  const eta = (t.progress && t.progress.retries ? ` · retake ${t.progress.retries}` : "") + (t.progress && t.progress.eta_s ? ` · ~${dur(t.progress.eta_s)} left` : "");
   return `${what} — ${t.title || ""}${since}${eta}${t.error ? "\n" + t.error : ""}`;
 }
 function stateWord(id, st) {

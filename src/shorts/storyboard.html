@@ -431,7 +431,7 @@ function reject() {
 }
 
 // rough render estimate (src/shorts/progress.py): "45% · ~6 min left"
-const pctText = p => p ? `${p.percent}% · ~${Math.max(1, Math.round(p.eta_s / 60))} min left` : "";
+const pctText = p => p ? `${p.percent}%${p.retries ? ` · retake ${p.retries}` : ""} · ~${Math.max(1, Math.round(p.eta_s / 60))} min left` : "";
 
 function showJobs() {
   const el = $("#jobs"); if (!el) return;
