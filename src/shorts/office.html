@@ -1309,6 +1309,13 @@ window.officeVideoLoad = function (data) {
   const seenRuns = new Set(first ? (first.snap.runs || []).filter(r => !(data.announce || []).includes(r.id)).map(r => r.id) : []);
   const films = [];
   for (const e of data.entries) for (const r of e.snap.runs || []) if (!seenRuns.has(r.id)) { seenRuns.add(r.id); films.push(cleanTitle(r.title)); }
+  if (!films.length) {  // no new film in this stretch: the films the desks work on most (not a stray job)
+    const count = {};
+    for (const e of data.entries) for (const d of e.snap.desks || []) for (const t of d.tasks || [])
+      if (t.run && t.title && t.state === "working") count[cleanTitle(t.title)] = (count[cleanTitle(t.title)] || 0) + 1;
+    const top = Math.max(0, ...Object.values(count));
+    films.push(...Object.keys(count).filter(k => count[k] >= top * 0.4).sort((a, b) => count[b] - count[a]));
+  }
   vid.plate = films.length ? films.slice(0, 3).join(" & ") : "The Studio";
   if (first) {
     vid.next = 1;
