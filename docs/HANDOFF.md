@@ -16,6 +16,9 @@ Updated 2026-12-08.
 
 ## Waiting for the user
 
+- **A friend's cameo** (2026-12-08, consent given): photos cropped and a 25 s voice sample cut, in `scratch/friend/`
+  (not in git). Waiting for: the AI box (portrait variants in 1950s clothes) and the role. Quick gags keep LTX's
+  voice, so his lines need voice conversion switched on for his character only (to build).
 - Proposed: quick-gag rules (known premise, readable silent in 2 s, big visible payoff) into film_system.txt.
 - More Tea? (2026-12-08): 204 views (most on the channel), 36.7% engagement (lowest of the gags; calm first 4 s, payoff at ~10 s). Average view 0:15 of 16.6 s: viewers who stay watch it all; the loss is the swipe in the first 1-2 s.
 - Rock Beats Paper: 154 views, 51.5% engagement (2026-12-07; 90 / 49% on 12-04); Fascinating (20 s) 89 views, 43%, the best film so far and still growing: quick gags are the format to push. Batch 1 (THE FIRST WHEEL, MORE TEA?, TAKE ME TO YOUR LEADER) is ready to upload.
