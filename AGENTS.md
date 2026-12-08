@@ -118,6 +118,9 @@ LTX-2.5 (`workflows/film_action_ltx25.json`, 576×1024 then 2× latent upscale, 
   against the sill) and keep the action short (he leans back and topples). A pushed cart "jolting on square wheels"
   got round wheels and flipped over: keep objects LTX would have to deform still. Even "lurches a hand's width and thuds back" flipped, rolled or warped the cart in 4 of 4
   takes (2026-12-07): big objects stay still; show effort with the person, sound and cutting instead.
+- It acts out every object a gesture names: "scratches his head under his cap" took the cap off (welder, 2026-12-09).
+  Name only the body part ("scratches his temple with one finger"). It may also ad-lib words before a line
+  ("It's done."): transcribe the voice track and mute them.
 - It invents things it can't see (a hidden truck got wheels too close together). Long takes drift: the camera
   wanders off. Trim with ffmpeg if needed.
 - Same seed + prompt + keyframe gives an identical clip.
