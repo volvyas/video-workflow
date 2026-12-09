@@ -274,6 +274,33 @@ def retake(
         typer.echo("not assembled: approve the run on the storyboard (or pass --assemble after approving)")
 
 
+@app.command("look")
+def look_cmd(
+    target: Annotated[Path, typer.Argument(help="A run folder (its final.mp4) or any video")],
+    out: Annotated[Optional[Path], typer.Option(help="Folder for the sheet and report (default scratch/look/<name>)")] = None,
+):
+    """Look at a finished film: contact sheet, what is heard, hard cuts; flags cuts inside a shot, lines said twice
+    or not at all, and words in no line."""
+    from shorts.media import look
+
+    rep = look.look(ctx(), target, out or Path("scratch/look") / (target.name if target.is_dir() else target.stem))
+    typer.echo(rep.text())
+
+
+@app.command("compare")
+def compare_cmd(
+    videos: Annotated[list[Path], typer.Argument(help="Two or more videos, left to right")],
+    out: Annotated[Path, typer.Option("--out", "-o", help="The side-by-side video to write")],
+    label: Annotated[Optional[list[str]], typer.Option("--label", "-l", help="One per video (default: file names)")] = None,
+    audio: Annotated[int, typer.Option(help="Whose sound to keep, 1 = the first video")] = 1,
+    height: Annotated[int, typer.Option(help="Height of each video in pixels")] = 960,
+):
+    """Videos side by side, same height, labelled, short ones holding their last frame, one sound track."""
+    from shorts.media import look
+
+    typer.echo(look.compare(videos, out, label or None, audio - 1, height))
+
+
 @app.command()
 def accept(runs: list[Path]):
     """Accept the current script.json of run(s) after a failed/low-score review, so `resume` continues."""

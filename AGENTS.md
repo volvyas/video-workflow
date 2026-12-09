@@ -50,10 +50,11 @@ source of truth for shots, cast, lines), `script.json` (per-scene view used by t
 - **Don't rewrite a run's `script.json`/`film.json` while the user is editing it** on the storyboard page
   (http://localhost:8765/). Re-read both files and change only the fields you mean to change. Never rebuild
   `script.json` wholesale with `film.to_script()` during their session.
-- **Look before reporting.** Tile keyframes/clips into a contact sheet (ffmpeg `xstack`/`tile`) and Read the image.
+- **Look before reporting.** `shorts look <run or video>` makes the contact sheet (Read it), transcribes without a
+  hint and flags cuts inside a shot, lines said twice or missing, and words in no line. For keyframes/clips, tile them (ffmpeg `xstack`/`tile`) and Read the image.
   Transcribe final audio with whisper. Measure motion/text with `shorts.media.textcheck`. The user notices continuity
   slips, stray text, wrong props, frozen shots.
-- **Comparing takes or methods: make one side-by-side video** (the user loves it). Scale each version to the same
+- **Comparing takes or methods: make one side-by-side video** (the user loves it): `shorts compare`. Scale each version to the same
   size, label it with `drawtext`, pad short ones with `tpad=stop_mode=clone`, `hstack` them, keep one sound track, and
   give the user that single file plus the separate versions. Example: `scratch/film/longtake/compare_ABC.mp4`.
 - **Update `docs/HANDOFF.md` as you go, not only at the end of a session**: after every new run, render, user
@@ -168,6 +169,8 @@ uv run shorts storyboard                           # review page on :8765
 uv run shorts resume runs/<run> [--force assemble] # run path FIRST, then --force
 uv run shorts approve <run-id>
 uv run shorts retake runs/<run> --scene N         # films: a scene's take again, fresh seeds, lines re-recorded
+uv run shorts look runs/<run>                      # contact sheet, transcript, cuts inside shots, lines said twice
+uv run shorts compare a.mp4 b.mp4 -l A -l B -o x.mp4  # the labelled side-by-side (sound of the first, --audio N)
 uv run shorts comfy pull-ltx                       # refresh the LTX workflow from ComfyUI
 ```
 
