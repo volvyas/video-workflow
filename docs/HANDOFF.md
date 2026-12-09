@@ -30,8 +30,8 @@ Updated 2026-12-09.
 ## Waiting for the user
 
 - **Upload rules** (2026-12-09): `docs/YOUTUBE_RULES.md`, titles/descriptions/hashtags for new uploads (old videos
-  stay as they are). Waiting: the user picks the series names (proposed: Stone Age Logic, Robot Butler, The Lab,
-  Take Me To Your Leader). Proposed, not built: a 3-5 word hook caption on the first second.
+  stay as they are). Series: "The cavemen" playlist exists (the user, 2026-12-09), channel description set; other series names
+  still open (proposed: Robot Butler, The Lab, Take Me To Your Leader). Proposed, not built: a 3-5 word hook caption on the first second.
   Storyboard **YouTube panel** (2026-12-09, server restarted): title + description drafted from the script by the
   rules, checked on save, copy buttons; edits in `runs/<run>/youtube.json`; `shorts upload` uses them. Waiting for
   the user to try it on the next upload.

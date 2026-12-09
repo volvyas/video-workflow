@@ -35,7 +35,7 @@ Three short lines, then hashtags:
 
 ```
 A 1950s caveman discovers the wheel... sort of.          <- what happens, with the search words, no punchline
-New retro gag every day. Series: Stone Age Logic          <- the series / playlist
+New retro gag every day. Series: The cavemen          <- the series / playlist
 What should he invent next?                               <- a question for the comments
 Made with AI tools.                                       <- honest note
 #shorts #comedy #1950s #retro #caveman
@@ -50,14 +50,14 @@ Made with AI tools.                                       <- honest note
   videos), more than 5. Check the spelling (an old upload had `#mistery`).
 - YouTube's own **tags** field: 5-10 plain search phrases ("caveman comedy", "1950s robot", "retro sci-fi gag").
 
-## Series and playlists (proposed, the user picks the names)
+## Series and playlists (proposed except where marked decided; the user picks the names)
 
 Recurring characters with **different situations** each time (the same situation with the same outcome is what
 YouTube's inauthentic-content policy targets). One playlist per series, the episode number in the title.
 
 | Series (proposed) | Films so far |
 |---|---|
-| Stone Age Logic | Rock Beats Paper, The First Wheel |
+| **The cavemen** (decided 2026-12-09: the user's playlist; titles "The Cavemen #3: ...") | Rock Beats Paper, The First Wheel |
 | Robot Butler | More Tea? |
 | The Lab | Fascinating |
 | Take Me To Your Leader | (batch 1, not uploaded) |
