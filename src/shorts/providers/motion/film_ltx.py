@@ -12,6 +12,8 @@ If the lip-sync workflow file doesn't exist yet, dialogue shots use the action w
 from __future__ import annotations
 
 import math
+import time
+import uuid
 from pathlib import Path
 
 from shorts.comfy import template
@@ -96,10 +98,28 @@ class FilmLTX(MotionProvider):
         self.log.info("film shot %s: %ds%s", image.name, seconds,
                       " (lip sync)" if "audio" in need and audio is not None else "")
         raw = out_path.with_name(out_path.stem + "_raw" + out_path.suffix)
+        tick = None
+        if "preview_prefix" in need:  # H3: an early look at the take (its guess after 6 of 20 steps, ~1/3 of the
+            # time) saved next to the clip while the render goes on, so a bad take can be stopped (2026-12-09)
+            tag = f"preview_{uuid.uuid4().hex[:12]}"
+            values["preview_prefix"] = f"shorts/{tag}"
+            preview = preview_path(out_path)
+            preview.unlink(missing_ok=True)
+            last = [0.0]
+
+            def tick() -> None:
+                if preview.exists() or time.monotonic() - last[0] < 10:
+                    return
+                last[0] = time.monotonic()
+                try:
+                    if self._client.fetch(f"{tag}_00001_.mp4", "shorts", preview):
+                        self.log.info("film shot %s: preview ready: %s", image.name, preview.name)
+                except Exception as e:  # noqa: BLE001 - a missing preview never stops the render
+                    self.log.debug("preview not fetched: %s", e)
         filled = template.fill(wf, {k: v for k, v in values.items() if k in need})
         if s.nag_scale > 0:
             add_nag(filled, s.nag_scale, s.nag_alpha, s.nag_tau)
-        got = self._client.run(filled, raw, kind="video")
+        got = self._client.run(filled, raw, kind="video", tick=tick)
         cut = s.lead_in
         if speech and cut > 0:  # LTX sometimes speaks from the first frame: the cut took the reporter's "I"
             # (the lake's shot 2, 2026-11-23), so stop it just before the voice starts
@@ -117,6 +137,11 @@ class FilmLTX(MotionProvider):
 
     def unload(self) -> None:
         self._client.free()
+
+
+def preview_path(clip: Path) -> Path:
+    """Where the early preview of a clip being rendered is kept (next to it)."""
+    return clip.with_name(clip.stem + "_preview.mp4")
 
 
 def speech_onset(clip: Path) -> float | None:

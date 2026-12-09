@@ -687,9 +687,24 @@ def _clip_summary(run: Run, i: int, f) -> dict[str, Any]:
     if f is None:
         return {"film": False}
     clip = run.scene_file("clips", i, "mp4")
+    take = take_shots(run, i)
     return {"film": True, "clip": _rel(run, clip) if clip.exists() else None,
             "clip_mtime": clip.stat().st_mtime if clip.exists() else 0,
-            "take": [k + 1 for k in take_shots(run, i)]}
+            "take": [k + 1 for k in take], "preview": _preview(run, i, f, take, clip)}
+
+
+def _preview(run: Run, i: int, f, take: list[int], clip: Path) -> str | None:
+    """The early look at a clip being rendered (H3 saves its guess after 6 of 20 steps), shown on the take's first
+    card until the clip is newer than it (2026-12-09)."""
+    from shorts import film
+
+    if i != take[0]:
+        return None
+    stem = Path(film.take_file(f, take)).stem if len(take) > 1 or film.one_take(f) else clip.stem
+    found = sorted((run.path / "clips").glob(f"{stem}*_preview.mp4"), key=lambda p: p.stat().st_mtime)
+    if not found or (clip.exists() and clip.stat().st_mtime > found[-1].stat().st_mtime):
+        return None
+    return _rel(run, found[-1])
 
 
 def summary(run: Run) -> dict[str, Any]:

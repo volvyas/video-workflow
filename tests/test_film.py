@@ -1276,3 +1276,42 @@ def test_one_take_shots_say_they_share_the_first_keyframe(tmp_path):
     clip.parent.mkdir(parents=True, exist_ok=True)
     clip.write_bytes(b"x")  # rendered: shot 2 has its own picture now
     assert storyboard.summary(run)["scenes"][1]["where"] == ""
+
+
+def test_take_preview_shows_on_the_first_card_until_the_take_exists(tmp_path):
+    """H3 saves an early preview of a take while it renders (2026-12-09): the take's first card shows it until a
+    newer clip exists."""
+    import json
+    import os
+    import time
+
+    from shorts import storyboard
+
+    ctx = make_ctx(tmp_path, **FILM)
+    run = film.create(ctx, "a grey alien lands in a desert town", "trailer", "auto")
+    assert pipeline.execute(ctx, [run])[run.id] == "ok"
+    d = json.loads((run.path / "film.json").read_text())
+    d["format"] = "quick"
+    for s in d["shots"]:
+        s["scene"] = 1
+    (run.path / "film.json").write_text(json.dumps(d))
+    prev = run.path / "clips" / "take_scene1_preview.mp4"
+    prev.write_bytes(b"x")
+    later = time.time() + 5
+    os.utime(prev, (later, later))
+    got = [s["preview"] for s in storyboard.summary(run)["scenes"]]
+    assert got[0] == "clips/take_scene1_preview.mp4" and got[1:] == [None] * 3
+    clip = run.scene_file("clips", 0, "mp4")
+    os.utime(clip, (later + 5, later + 5))  # the take is done: its clip is newer than the preview
+    assert storyboard.summary(run)["scenes"][0]["preview"] is None
+
+
+def test_a_saved_preview_is_never_the_result(tmp_path, monkeypatch):
+    from shorts.comfy.client import ComfyClient
+
+    c = ComfyClient("http://box")
+    monkeypatch.setattr(c, "queue", lambda w: "p1")
+    monkeypatch.setattr(c, "wait", lambda pid, tick=None: {"outputs": {"15": {"images": [
+        {"filename": "film_00001_.mp4"}]}, "35": {"images": [{"filename": "preview_ab_00001_.mp4"}]}}})
+    monkeypatch.setattr(c, "download", lambda f, dest: dest.with_name(f["filename"]))
+    assert c.run({}, tmp_path / "x.mp4", kind="video").name == "film_00001_.mp4"

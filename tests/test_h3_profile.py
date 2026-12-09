@@ -9,7 +9,8 @@ from shorts.context import Context
 
 ROOT = Path(__file__).resolve().parents[1]
 # what FilmLTX.animate fills for an action/speech shot (values it offers; a workflow may use any subset)
-FILLED = {"image", "seed", "width", "height", "fps", "seconds", "negative", "filename_prefix", "enhance", "prompt"}
+FILLED = {"image", "seed", "width", "height", "fps", "seconds", "negative", "filename_prefix", "enhance", "prompt",
+          "preview_prefix"}
 
 
 def test_h3_workflow_placeholders_are_filled_by_the_film_provider():

@@ -86,9 +86,26 @@ class ComfyClient:
             raise ComfyError(f"ComfyUI rejected the workflow ({r.status_code}): {_error_text(r)}")
         return r.json()["prompt_id"]
 
-    def wait(self, prompt_id: str) -> dict[str, Any]:
+    def interrupt(self) -> None:
+        """Stop the job ComfyUI is running now (the storyboard's Stop render)."""
+        self._http.post("/interrupt").raise_for_status()
+
+    def fetch(self, filename: str, subfolder: str, dest: Path) -> bool:
+        """Download an output file if it exists yet (a preview saved while the job still runs)."""
+        r = self._http.get("/view", params={"filename": filename, "subfolder": subfolder, "type": "output"},
+                           timeout=120)
+        if r.status_code != 200:
+            return False
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(r.content)
+        return True
+
+    def wait(self, prompt_id: str, tick=None) -> dict[str, Any]:
+        """Poll until the job is done; `tick()` is called on every poll (e.g. to pick up a preview)."""
         deadline = time.monotonic() + self.timeout
         while time.monotonic() < deadline:
+            if tick is not None:
+                tick()
             r = self._http.get(f"/history/{prompt_id}")
             r.raise_for_status()
             entry = r.json().get(prompt_id)
@@ -120,13 +137,15 @@ class ComfyClient:
                     f.write(chunk)
         return dest
 
-    def run(self, workflow: dict[str, Any], dest: Path, kind: str = "image") -> Path:
-        """Queue, wait, and download the (last) output of the requested kind to `dest`."""
+    def run(self, workflow: dict[str, Any], dest: Path, kind: str = "image", tick=None) -> Path:
+        """Queue, wait, and download the (last) output of the requested kind to `dest`; a preview saved on the way
+        (a file named *preview*) is never the result."""
         prompt_id = self.queue(workflow)
         log.debug("queued %s", prompt_id)
-        entry = self.wait(prompt_id)
+        entry = self.wait(prompt_id, tick)
         exts = _EXTS[kind]
         files = [f for f in self.output_files(entry) if Path(f["filename"]).suffix.lower() in exts]
+        files = [f for f in files if "preview" not in f["filename"]] or files
         if not files:
             raise ComfyError(f"workflow produced no {kind} output. Does it end with a Save{kind.title()} node?")
         chosen = files[-1]

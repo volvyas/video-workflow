@@ -620,6 +620,12 @@ The workflow uses ComfyUI's "comfy kitchen attention" (INT8): 2.2x faster, no vi
   territory (the US, EU, UK and South Korea are excluded). YouTube and TikTok show videos worldwide: decide before
   publishing an H3 film.
 
+**Early preview** (2026-12-09): the H3 workflow splits its 20 steps after step 6, saves the model's guess of the
+finished take as `clips/<take>_preview.mp4` (about a third of the way through the render) and finishes the remaining
+steps from the same point; the final matched an unsplit render (SSIM 0.988, `scratch/film/h3preview/`). The storyboard
+shows the preview on the take's first card with **Stop render** (stops the AI box's running job), so a bad take
+costs ~8 minutes instead of 25. The split step is node 30 (`SplitSigmas`, step 6) in `workflows/film_action_h3.json`.
+
 ## 7d. Movies: 3-5 minute 16:9 films (`shorts movie`)
 
 ```bash

@@ -135,6 +135,14 @@ def test_web_api(tmp_path, monkeypatch):
         assert c.post(f"/api/run/{run.id}/scene/9/reroll", json={}).status_code == 400
         # a video render must be confirmed (an old page's click meant for Re-roll started H3 takes, 2026-12-09)
         assert c.post(f"/api/run/{run.id}/scene/1/clip", json={}).status_code == 409
+        from shorts.comfy.client import ComfyClient
+
+        stopped = []
+        ComfyClient.interrupt, orig = (lambda self: stopped.append(1)), ComfyClient.interrupt
+        try:  # Stop render on a take whose early preview looks wrong
+            assert c.post(f"/api/run/{run.id}/stop_render", json={}).json() == {"ok": True} and stopped
+        finally:
+            ComfyClient.interrupt = orig
         assert c.post(f"/api/run/{run.id}/approve", json={"render": False}).json() == {"ok": True}
         r = Run.open(run.path)
         assert r.is_done("approve") and r.stage("approve").notes["motion"] == {"2": "still"}

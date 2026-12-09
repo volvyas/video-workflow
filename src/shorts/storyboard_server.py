@@ -194,6 +194,11 @@ class Storyboard:
             return 405, {"error": "use POST"}
         ctx = self.ctx_for(run)
         submit = self.jobs.submit
+        if rest == ["stop_render"]:  # the AI box's running job (a take whose preview looks wrong)
+            from shorts.comfy.client import ComfyClient
+
+            ComfyClient(ctx.app.comfy_url).interrupt()
+            return 200, {"ok": True}
         if rest[:1] == ["scene"] and len(rest) == 3:
             i = int(rest[1]) - 1
             if not 0 <= i < len(run.script().scenes):
