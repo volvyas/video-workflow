@@ -20,6 +20,10 @@ Updated 2026-12-09.
   knows; private test only. `scratch/film/h3test/h3_test.py` renders LTX's own take prompts and keyframes with H3
   (cart, alien two-shot, tea take 1 + take 2 glued from H3's last frame); `compare.py` makes the side-by-sides in
   `scratch/film/h3test/out/`.
+  Results (notes.md): H3 wins on motion/physics (cart: the user "way better"; tea puddle real); glue by last frame is
+  seamless; quirks: an unasked cut at 0.8 s (alien), "More tea?" said twice; take cost grows ~quadratically (8 s 23
+  min, 13.7 s 57 min). torch.compile needs triton-windows (not on the box). Sage3/kitchen variants rendering.
+  Side-by-side: `scratch/film/h3test/out/compare_all.mp4`.
 
 ## Waiting for the user
 
