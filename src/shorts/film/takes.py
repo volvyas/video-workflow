@@ -427,7 +427,7 @@ def _animate_clean(ctx: Context, run: Run, p, i: int, out: Path, keep_start: boo
                 p.settings.lead_in = lead
         n, m = 0, 0.0
         if ctx.app.film_text_retries >= 0 and getattr(p, "speaks", False):
-            n = text_frames(take)
+            n = text_frames(take) if ctx.app.film_text_check else 0
             if n:
                 log.warning("[%s] shot %d take %d has burned-in text (%d frames)", run.id, i + 1, attempt + 1, n)
             if fades_out(take):
@@ -496,8 +496,13 @@ def deblink(ctx: Context, run: Run, i: int, clip: Path) -> int:
 
 
 def hard_cut(clip: Path) -> list[float] | None:
-    """Where a single-shot clip cuts to another picture by itself (LTX does it near the end too), or None."""
-    return find_cuts(clip, 2, min_gap=0.3) or None
+    """Where a single-shot clip cuts to another picture by itself (LTX does it near the end too), or None. Most of
+    the picture must change (`look.cut_times`): the strongest frame change alone took Betty's dash to the window
+    in GRAVITY for a cut, twice, and would have trimmed the take there (2026-12-09)."""
+    from shorts.media.look import cut_times
+
+    end = ffmpeg.duration(clip) - 0.3
+    return [t for t in cut_times(clip) if 0.3 <= t <= end][:1] or None
 
 
 def end_cut(clip: Path) -> list[float] | None:

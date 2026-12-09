@@ -543,7 +543,9 @@ negative, enhancer) and `MOTION_FILM_ACTION_WORKFLOW=workflows/film_action_ltx25
 *mentions* subtitles or text ("no subtitles" made it worse), so prompts never name them. Each LTX clip is also
 checked (`shorts.media.textcheck`: a row of letter-sized bright blobs low in the frame for at least half a second)
 and re-rendered with another seed up to `FILM_TEXT_RETRIES` times; the cleanest take is kept and its count is in
-the motion notes (`text`).
+the motion notes (`text`). `FILM_TEXT_CHECK=false` skips the text check (the `h3` style profile does: MiniMax H3
+never wrote text, and the check took a white tape measure for letters); the fade, cut and stillness checks stay. A
+"cut" counts only when most of the picture changes, so a fast move or a light coming on is not one.
 
 **Characters who never blink**: LTX blinks in every take whatever the prompt says. When a character's look or a
 shot's action/picture says "never blinks" / "unblinking", the talking prompt asks for wide, staring eyes, and with

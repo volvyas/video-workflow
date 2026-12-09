@@ -25,7 +25,7 @@ def test_h3_workflow_placeholders_are_filled_by_the_film_provider():
 
 def test_h3_profile_switches_only_the_film_motion(tmp_path, monkeypatch):
     for k in list(__import__("os").environ):
-        if k.startswith(("MOTION_FILM_", "STYLE_PROFILE", "COMFY_TIMEOUT", "STYLES_DIR")):
+        if k.startswith(("MOTION_FILM_", "STYLE_PROFILE", "COMFY_TIMEOUT", "STYLES_DIR", "FILM_TEXT_CHECK")):
             monkeypatch.delenv(k, raising=False)
     env = tmp_path / "test.env"
     env.write_text(f"STYLES_DIR={ROOT / 'styles'}\nSTYLE_PROFILE=comic\n")
@@ -38,4 +38,5 @@ def test_h3_profile_switches_only_the_film_motion(tmp_path, monkeypatch):
     assert (p1.width, p1.height, p1.fps, p1.max_seconds, p1.lead_in) == (768, 1344, 24, 15, 0.0)
     assert not (ROOT / p1.lipsync_workflow).exists()  # H3 speaks the line itself, no lip-sync pass
     assert h3.app.comfy_timeout > plain.app.comfy_timeout
+    assert plain.app.film_text_check and not h3.app.film_text_check  # H3 never wrote text; LTX does
     assert h3.app.caption_font == plain.app.caption_font  # everything else as the comic profile

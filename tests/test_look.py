@@ -49,3 +49,17 @@ def test_contact_sheet(tmp_path):
 
     with Image.open(sheet) as im:
         assert im.width == 200 * 3 and im.height > 300
+
+
+def test_take_cut_check_needs_most_of_the_picture_to_change(tmp_path):
+    """The take check (FILM_TEXT_RETRIES) uses the same cut finder: a moving picture is no cut (Betty's dash in
+    GRAVITY was taken for one twice, 2026-12-09), a change of picture mid-take is."""
+    from shorts.film.takes import hard_cut
+
+    a = _clip(tmp_path / "a.mp4", "testsrc2", 2)
+    b = _clip(tmp_path / "b.mp4", "smptebars", 2)
+    assert hard_cut(a) is None
+    joined = tmp_path / "ab.mp4"
+    ffmpeg.run(["-y", "-i", a, "-i", b, "-filter_complex", "[0:v][1:v]concat=n=2:v=1[v]", "-map", "[v]", joined])
+    (t,) = hard_cut(joined)
+    assert isinstance(t, float) and abs(t - 2.0) < 0.1

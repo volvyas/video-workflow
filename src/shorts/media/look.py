@@ -74,7 +74,7 @@ def cut_times(video: Path, ratio: float = CUT_RATIO, min_gap: float = CUT_MIN_GA
         tiles = np.abs(f[k].reshape(14, 8, 8, 8).mean(axis=(1, 3)) - f[k + 1].reshape(14, 8, 8, 8).mean(axis=(1, 3)))
         if float((tiles > CUT_TILE_LEVELS).mean()) < CUT_TILES:
             continue  # only part of the picture changed: fast motion or a light coming on (the welder's arc)
-        t = round((k + 1) / CUT_FPS, 2)
+        t = round(float(k + 1) / CUT_FPS, 2)
         if out and t - out[-1] < min_gap:
             continue
         out.append(t)

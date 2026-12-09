@@ -130,6 +130,10 @@ class AppSettings(BaseModel):
     # dB of its loudest), not by its loudest moment: bwong-1 stays loud ~4 s, its peak is mid-way, so it started at
     # full volume 1.5 s before its shot (a "second scary sound" in the Mothman's shot 5, 2026-11-22). 0 = the peak
     film_text_retries: int = 2  # re-render a shot with burned-in subtitles this often (-1 = don't check)
+    # look for burned-in text in each take: LTX prints lines as subtitles; MiniMax H3 never did in our tests, and the
+    # check took GRAVITY's white tape measure for letters and threw away two good 25-minute takes (2026-12-09).
+    # Off in styles/h3.env; the fade, cut and stillness checks stay
+    film_text_check: bool = True
     # legends: render a scene's continuous take again (another seed) when a character speaks so early that the
     # narrator's piece of the take is shorter than its line (it would be slowed down to fit, 2026-11-24)
     film_take_retries: int = 2
