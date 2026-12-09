@@ -620,6 +620,9 @@ The workflow uses ComfyUI's "comfy kitchen attention" (INT8): 2.2x faster, no vi
   territory (the US, EU, UK and South Korea are excluded). YouTube and TikTok show videos worldwide: decide before
   publishing an H3 film.
 
+The `h3` profile also sets `FILM_MIN_MOTION=0.4`: wide H3 takes with small people scored 0.79-0.87 while
+clearly moving and were thrown away at the LTX limit 0.9.
+
 **Early preview** (2026-12-09): the H3 workflow splits its 20 steps after step 6, saves the model's guess of the
 finished take as `clips/<take>_preview.mp4` (about a third of the way through the render) and finishes the remaining
 steps from the same point; the final matched an unsplit render (SSIM 0.988, `scratch/film/h3preview/`). The storyboard

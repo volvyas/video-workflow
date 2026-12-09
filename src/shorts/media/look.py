@@ -81,8 +81,14 @@ def cut_times(video: Path, ratio: float = CUT_RATIO, min_gap: float = CUT_MIN_GA
     return out
 
 
+_SAME = {"alright": "all right", "okay": "ok", "o.k.": "ok"}  # one word, two spellings (whisper wrote "all right")
+
+
 def _words(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9']+", re.sub(r"\[[^\]]*\]", " ", text.lower()))
+    text = re.sub(r"\[[^\]]*\]", " ", text.lower())
+    for a, b in _SAME.items():
+        text = re.sub(rf"\b{re.escape(a)}\b", b, text)
+    return re.findall(r"[a-z0-9']+", text)
 
 
 def heard_problems(heard: str, lines: list[str]) -> list[str]:

@@ -20,6 +20,7 @@ def test_lines_said_twice_missing_or_ad_libbed():
     p = look.heard_problems("It's done. Let's fix that leakage.", ["Let's fix that leakage."])  # the welder
     assert p == ["words in no line (ad-libs or garbled): it's done"]
     assert look.heard_problems("[pause 1.2] Fools!", ["[pause 1.2] [loud] Fools!"]) == []  # marks aren't words
+    assert look.heard_problems("I'm all right.", ["I'm alright!"]) == []  # one word, two spellings
 
 
 def test_hard_cuts_found_motion_ignored(tmp_path):
