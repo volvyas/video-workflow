@@ -18,7 +18,8 @@ import numpy as np
 
 SR = 48000
 # How loud each sound sits under the composer's score (1.0); the user hears the room, not a sound effects reel.
-GAIN = {"typewriter": 0.75, "pencil": 0.55, "projector": 0.35, "scissors": 0.75, "mumble": 0.22, "booth": 0.5}
+GAIN = {"typewriter": 0.75, "pencil": 0.55, "projector": 0.35, "scissors": 0.75, "mumble": 0.22, "booth": 0.5,
+        "speech": 0.6}  # the director's megaphone speech: louder and clearer than the room's talk (2026-12-09)
 LOOPED = {"typewriter", "pencil", "projector", "scissors"}  # played for as long as the desk works
 
 
@@ -135,8 +136,9 @@ def decode(path: Path, ffmpeg: str, seconds: float | None = None) -> np.ndarray:
     return np.frombuffer(r.stdout, np.float32).astype(np.float64) if r.returncode == 0 else np.zeros(0)
 
 
-def murmur(lines: list[np.ndarray], seconds: float, rng: np.random.Generator) -> np.ndarray:
-    """Speech heard through a wall: pieces of recorded lines, muffled so no word comes through."""
+def murmur(lines: list[np.ndarray], seconds: float, rng: np.random.Generator, top: float = 650) -> np.ndarray:
+    """Speech heard through a wall: pieces of recorded lines, muffled (nothing above `top` Hz) so no word comes
+    through; the pieces play backwards for a higher `top`, so the louder director still says nothing readable."""
     n = int(SR * seconds)
     buf = np.zeros(n)
     usable = [x for x in lines if len(x) > SR // 2]
@@ -147,9 +149,11 @@ def murmur(lines: list[np.ndarray], seconds: float, rng: np.random.Generator) ->
         x = usable[rng.integers(len(usable))]
         a = int(rng.integers(0, max(1, len(x) - SR // 2)))
         piece = x[a:a + int(rng.uniform(0.8, 2.0) * SR)]
+        if top > 900:
+            piece = piece[::-1]
         _put(buf, piece * np.hanning(len(piece)), pos)
         pos += max(1, len(piece) - SR // 5)
-    return _norm(_band(buf, 90, 650))
+    return _norm(_band(buf, 90, top))
 
 
 def booth(voice: np.ndarray, seconds: float = 5.0, speed: float = 2.2) -> np.ndarray:
@@ -169,7 +173,18 @@ def voice_lines(runs_dir: Path, ffmpeg: str, limit: int = 12) -> list[np.ndarray
     """Recorded lines of the newest runs, the material for the mumbling."""
     files = sorted(Path(runs_dir).glob("*/audio/scene_*.wav"), key=lambda p: p.stat().st_mtime, reverse=True)
     files = [f for f in files if not f.stem.endswith("_lvl")][:limit]
-    return [decode(f, ffmpeg, 6) for f in files]
+    return [_voiced(decode(f, ffmpeg, 6)) for f in files]
+
+
+def _voiced(x: np.ndarray, frame: int = SR // 50) -> np.ndarray:
+    """Only the voiced parts of a line: its silent start, end and pauses would leave holes in the murmur."""
+    n = len(x) // frame
+    if not n:
+        return x
+    f = x[: n * frame].reshape(n, frame)
+    rms = np.sqrt(np.mean(f ** 2, axis=1))
+    keep = rms > 0.1 * float(rms.max()) if rms.max() > 0 else rms > 0
+    return f[keep].reshape(-1)
 
 
 def track(cues: list[dict[str, Any]], runs_dir: Path, length: float, ffmpeg: str, out: Path, seed: int = 7) -> Path | None:
@@ -190,10 +205,10 @@ def track(cues: list[dict[str, Any]], runs_dir: Path, length: float, ffmpeg: str
             loop = loops.setdefault(kind, made[kind](12.0, rng))  # one 12 s take per sound, started at a random point
             start = int(rng.integers(0, len(loop)))
             x = np.resize(np.roll(loop, -start), int(dur * SR))
-        elif kind == "mumble":
+        elif kind in ("mumble", "speech"):
             if lines is None:
                 lines = voice_lines(runs_dir, ffmpeg)
-            x = murmur(lines, dur, rng)
+            x = murmur(lines, dur, rng, top=650 if kind == "mumble" else 1400)
         else:  # booth
             f = Path(runs_dir) / str(c.get("run", "")) / "audio" / "voice.wav"
             x = booth(decode(f, ffmpeg, 15)) if f.is_file() else np.zeros(0)

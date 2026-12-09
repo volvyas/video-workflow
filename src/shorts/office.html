@@ -201,7 +201,9 @@ class Person {
   goTo(p, mode) { this.route = path(this, p); this.mode = mode; }
   say(text, ms = 2600, yell = false) {
     this.bubble = {text, until: NOW() + ms, yell};
-    if (VIDEO) audioCues.push({t: vnow / 1000, sound: "mumble", seconds: Math.min(ms, 3500) / 1000});  // talk you can't make out
+    // talk you can't make out; a yell (the director's megaphone speech) is heard all through, louder
+    if (VIDEO) audioCues.push(yell ? {t: vnow / 1000, sound: "speech", seconds: ms / 1000}
+                                   : {t: vnow / 1000, sound: "mumble", seconds: Math.min(ms, 3500) / 1000});
   }
   announce(title) {  // the director walks out onto the floor and tells everybody about the new picture
     const t = cleanTitle(title);

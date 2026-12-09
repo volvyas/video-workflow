@@ -185,3 +185,18 @@ def test_a_new_film_leaves_room_for_the_speech_before_its_script():
     entries = [{"t": 0.0, "snap": _snap(desk="writer")}, {"t": 5.0, "snap": _snap("working", runs=[run], desk="writer")}]
     v = ov.video_times(entries)
     assert v[1] - v[0] >= ov.ANNOUNCE_LEAD
+
+
+def test_the_directors_speech_is_heard_all_through(tmp_path):
+    from shorts import office_sounds as snd
+    from shorts.media.ffmpeg import ffmpeg_bin
+    import wave
+    (tmp_path / "r1" / "audio").mkdir(parents=True)
+    with wave.open(str(tmp_path / "r1" / "audio" / "scene_01.wav"), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000)
+        w.writeframes((np.sin(np.arange(24000 * 3) / 7.0) * 8000).astype("<i2").tobytes())
+    out = snd.track([{"t": 1.0, "sound": "speech", "seconds": 7.0}], tmp_path, 10.0, ffmpeg_bin(), tmp_path / "s.wav")
+    with wave.open(str(out)) as w:
+        a = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(float)
+    sec = [np.sqrt(np.mean(a[i * snd.SR:(i + 1) * snd.SR] ** 2)) for i in range(10)]
+    assert sec[0] == 0 and all(x > 300 for x in sec[2:7]) and sec[9] == 0
