@@ -491,7 +491,9 @@ async function refreshJobs() {
   for (const j of jobs) {
     if (lastJobState[j.id] && lastJobState[j.id] !== j.status && (j.status === "done" || j.status === "failed")) {
       changed = changed || j.run === cur;
-      if (j.status === "failed") toast(`${j.kind} failed: ${j.error}`, 8000);
+      if (j.status === "failed") { if (j.kind === "render" || j.kind === "clip") attention(`${j.kind} failed`);
+                                   else toast(`${j.kind} failed: ${j.error}`, 8000); }
+      else if (j.kind === "render" || j.kind === "clip") attention(`${j.kind === "render" ? "Render" : "Clip"} done`);
       else if (j.run === cur) toast(`${j.kind}${j.scene ? " " + j.scene : ""} done`);
     }
     lastJobState[j.id] = j.status;
@@ -499,18 +501,52 @@ async function refreshJobs() {
   if (changed && cur) await openRun(cur); else { updateBusy(); await checkPreview(); }
 }
 
+// getting the user's attention while they're elsewhere (the user, 2026-12-09: "how do I know it's ready?"):
+// the tab title blinks until the page is looked at again, a short chime, and a desktop notification if allowed
+const baseTitle = document.title;
+let blinkTimer = null;
+function attention(msg) {
+  toast(msg, 8000);
+  try {  // two soft notes
+    const a = new (window.AudioContext || window.webkitAudioContext)();
+    [660, 880].forEach((f, k) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, a.currentTime + k * 0.25); g.gain.exponentialRampToValueAtTime(0.2, a.currentTime + k * 0.25 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + k * 0.25 + 0.4); o.connect(g).connect(a.destination);
+      o.start(a.currentTime + k * 0.25); o.stop(a.currentTime + k * 0.25 + 0.45); });
+  } catch {}
+  if ("Notification" in window && Notification.permission === "granted") {
+    try { new Notification("Storyboard", {body: msg}); } catch {}
+  }
+  if (document.hasFocus()) return;
+  clearInterval(blinkTimer);
+  let on = false;
+  blinkTimer = setInterval(() => { on = !on; document.title = on ? "\u25CF " + msg : baseTitle; }, 900);
+}
+function stopBlink() { clearInterval(blinkTimer); blinkTimer = null; document.title = baseTitle; }
+window.addEventListener("focus", stopBlink);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && document.hasFocus()) stopBlink(); });
+document.addEventListener("click", () => {  // browsers ask for notification permission only after a click
+  if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
+}, {once: true});
+
 // an H3 take saves an early preview while it renders: show it as soon as it exists (checked every 20 s while a job
 // of this run is running), so a bad take can be stopped
-let lastPreviewCheck = 0;
+let lastPreviewCheck = 0, seenPreviews = null;
 async function checkPreview() {
-  if (!cur || !data || Date.now() - lastPreviewCheck < 20000) return;
-  if (!jobs.some(j => j.run === cur && j.status === "running")) return;
+  if (Date.now() - lastPreviewCheck < 20000) return;
+  const busy = [...new Set(jobs.filter(j => j.status === "running" && (j.kind === "render" || j.kind === "clip")).map(j => j.run))];
+  if (!busy.length) return;
   lastPreviewCheck = Date.now();
-  try {
-    const fresh = await api("run/" + encodeURIComponent(cur));
-    const key = d => (d.scenes || []).map(s => s.preview || "").join("|");
-    if (key(fresh) !== key(data)) { data = fresh; render(); }
-  } catch {}
+  if (seenPreviews === null) seenPreviews = new Set();
+  for (const id of busy) {
+    try {
+      const fresh = await api("run/" + encodeURIComponent(id));
+      const added = (fresh.scenes || []).filter(s => s.preview && !seenPreviews.has(id + "/" + s.preview));
+      added.forEach(s => seenPreviews.add(id + "/" + s.preview));
+      if (id === cur && added.length) { data = fresh; render(); }
+      if (added.length) attention(`Preview ready: ${id === cur ? "shot " + added[0].n : (fresh.title || id)}`);
+    } catch {}
+  }
 }
 
 (async () => {
