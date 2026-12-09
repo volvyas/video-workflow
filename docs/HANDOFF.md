@@ -14,6 +14,13 @@ Updated 2026-12-09.
   base tag = video type, custom tags, filter bar) and **render progress** (`src/shorts/progress.py`: percent and
   minutes left; learns the speed per second of film in `runs/.render_speed.json`, default 40 s/s until then).
 
+- **MiniMax H3 test** (2026-12-09): H3 (33B, ComfyUI native nodes) downloaded on the AI box (fl2va int8_convrot,
+  qwen3vl int8 text encoder, fp16 video VAE). Licence (MiniMax H3 Community): running in Ukraine is fine, but V.4
+  forbids displaying Outputs outside the territory (US/EU/UK/KR excluded): publishing on YouTube is a risk, the user
+  knows; private test only. `scratch/film/h3test/h3_test.py` renders LTX's own take prompts and keyframes with H3
+  (cart, alien two-shot, tea take 1 + take 2 glued from H3's last frame); `compare.py` makes the side-by-sides in
+  `scratch/film/h3test/out/`.
+
 ## Waiting for the user
 
 - **Upload rules** (2026-12-09): `docs/YOUTUBE_RULES.md`, titles/descriptions/hashtags for new uploads (old videos
