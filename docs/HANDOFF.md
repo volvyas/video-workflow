@@ -36,6 +36,7 @@ Updated 2026-12-08.
   `runs/.office/journal-20261208-2012.jsonl` with the premises replaced by the titles (a run made by `shorts film`
   is shown by its premise until the script is written). The recorder keeps running.
 - Proposed: quick-gag rules (known premise, readable silent in 2 s, big visible payoff) into film_system.txt.
+- The First Wheel (uploaded 2026-12-08 evening; 2026-12-09): 105 views, 47% engagement, most in the first 2 hours, then flat; 96% Shorts feed, average view 13 s of 13.1 s: the loss is the first-second swipe.
 - More Tea? (2026-12-08): 204 views (most on the channel), 36.7% engagement (lowest of the gags; calm first 4 s, payoff at ~10 s). Average view 0:15 of 16.6 s: viewers who stay watch it all; the loss is the swipe in the first 1-2 s.
 - Rock Beats Paper: 154 views, 51.5% engagement (2026-12-07; 90 / 49% on 12-04); Fascinating (20 s) 89 views, 43%, the best film so far and still growing: quick gags are the format to push. Batch 1 (THE FIRST WHEEL, MORE TEA?, TAKE ME TO YOUR LEADER) is ready to upload.
 
