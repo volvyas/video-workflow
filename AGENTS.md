@@ -193,4 +193,5 @@ counts from 1.
 - `src/shorts/media/`: `assemble.py` (mix + render), `captions.py` (title/promo cards), `speech.py` (delivery marks),
   `textcheck.py` (burned-in text, fades, motion).
 - `workflows/`: ComfyUI API workflows with `{{placeholders}}`.
+- `docs/YOUTUBE_RULES.md`: rules for new uploads' titles, descriptions, hashtags, series (2026-12-09).
 - `assets/sfx/bwong/`: stings. `NEXT-IDEAS.md`: film ideas backlog. `scratch/`: experiments and backups (not product).

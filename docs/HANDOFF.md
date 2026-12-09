@@ -4,7 +4,7 @@ Current state only. Keep it short: when something is finished, move its lines to
 period, the diary of what was done and why). The diary up to 2026-12-04: `docs/history/handoff-2026-11-21_to_12-04.md`.
 Facts that don't change belong in `AGENTS.md`.
 
-Updated 2026-12-08.
+Updated 2026-12-09.
 
 ## In progress
 
@@ -15,6 +15,10 @@ Updated 2026-12-08.
   minutes left; learns the speed per second of film in `runs/.render_speed.json`, default 40 s/s until then).
 
 ## Waiting for the user
+
+- **Upload rules** (2026-12-09): `docs/YOUTUBE_RULES.md`, titles/descriptions/hashtags for new uploads (old videos
+  stay as they are). Waiting: the user picks the series names (proposed: Stone Age Logic, Robot Butler, The Lab,
+  Take Me To Your Leader). Proposed, not built: a 3-5 word hook caption on the first second.
 
 - **A friend's cameo** (2026-12-08; portraits look like him now: klein with both his photos and his beard described
   as it is, he faces us in every shot; Walt is `own_voice`).

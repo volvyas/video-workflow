@@ -85,7 +85,7 @@ line flows into the first and invites a replay).
   Use scheduled publishing (`publishAt`) so it doesn't depend on you being at the computer.
 - **Post the same video to TikTok, Instagram Reels and Facebook Reels.** More data per video, and other platforms
   monetize on different terms (check each one's current program requirements).
-- Titles: short, curiosity-driven, no clickbait lies (the fact-check protects the channel's credibility, and false
+- Titles: follow [YOUTUBE_RULES.md](YOUTUBE_RULES.md) (2026-12-09). Short, curiosity-driven, no clickbait lies (the fact-check protects the channel's credibility, and false
   facts bring "this is wrong" comments that kill trust).
 - Pin a comment with the source of the main fact. It builds trust and invites comments.
 
