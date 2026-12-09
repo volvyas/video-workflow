@@ -35,10 +35,10 @@ Updated 2026-12-09.
   - GRAVITY STILL WORKS rebuilt from the user's v2 script (`scratch/film/quick_batch1/backup/gravity2_v2/film.json`:
     walks backwards, falls out of the window, Betty runs to it, "Gravity still works." from below), one 12 s take,
     the doctor and Betty from Fascinating: `runs/20261209_a-scientist-walks-backwards-measuring-with-a-tap`.
-    v1 rendered (H3): he stepped in place and fell slowly, a ghost in the window (the user). v2 (2026-12-09): he
-    walks back briskly from mid-room and drops out fast, Doctor off-screen "I'm alright!", Betty "I guess gravity
-    still works!" (new shot 5), new keyframe with wooden shutters (no glass). At the approve gate. v1 in
-    `scratch/film/gravity_h3/v1/`. No stings in gags now (FILM_STING_FORMATS).
+    v2 rendered (H3, 2026-12-10): he walks back and falls out, "I'm alright!" / "I guess gravity still works!",
+    final 14.5 s (3 takes: the stillness check threw two away, fixed: FILM_MIN_MOTION 0.4 for H3). The user: the fall
+    is still too slow; option chosen: speed up the fall in the edit (4.5-5.8 s). Versions 2x/3x + preview:
+    `scratch/film/gravity_h3/v2/compare_fall.mp4`. Waiting for the user's pick.
   - The Cavemen, the user's picks: the first dog (`runs/20261209_grog-holds-a-wolf-on-a-vine-leash-ugg-throws-a-s`),
     the dentist (`runs/20261209_grog-has-a-toothache-ugg-ties-a-vine-from-grogs`), the first haircut
     (`runs/20261209_grog-sits-proudly-with-a-fur-cape-while-ugg-trim`; risk: the bald side must appear when he turns
