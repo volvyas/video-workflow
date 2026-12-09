@@ -22,8 +22,10 @@ Updated 2026-12-09.
   `scratch/film/h3test/out/`.
   Results (notes.md): H3 wins on motion/physics (cart: the user "way better"; tea puddle real); glue by last frame is
   seamless; quirks: an unasked cut at 0.8 s (alien), "More tea?" said twice; take cost grows ~quadratically (8 s 23
-  min, 13.7 s 57 min). torch.compile needs triton-windows (not on the box). Sage3/kitchen variants rendering.
-  Side-by-side: `scratch/film/h3test/out/compare_all.mp4`.
+  min, 13.7 s 57 min). torch.compile needs triton-windows (not on the box).   Side-by-side: `scratch/film/h3test/out/compare_all.mp4`.
+  Speed: comfy kitchen attention (ModelAttentionBackend, INT8) is 2.2x faster with no visible difference (the user
+  checked `out/compare_kitchen.mp4`): the default for H3 from now on. More Tea? being remade in H3 in the run itself
+  (take 1 = the H3 test take, take 2 with the sugar bag in two versions A glued / B cut: `scratch/film/moretea_h3/`).
 
 ## Waiting for the user
 
