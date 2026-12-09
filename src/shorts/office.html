@@ -261,6 +261,7 @@ class Person {
       if (rec) later(() => { if (!rec.bubble) rec.say(e.reply || "thanks!", 1600); }, 2000);
       stacks[e.to] = (stacks[e.to] || 0) + 1; later(() => stacks[e.to] = Math.max(0, (stacks[e.to] || 1) - 1), 9000);
       this.errand = null; this.goTo(this.home, "home");
+      openGate(e.to);
     }
   }
   deliver(e) {
@@ -301,7 +302,7 @@ function handoff(e) {
   log(`${NAMES[e.from]} → ${NAMES[e.to]}: ${line}${e.scene ? " (shot " + e.scene + ")" : ""}`, e.title, e.t);
   if (!who) return;
   if (held[e.from] || who.errand || who.mode === "announce" || who.mode === "speech" || who.mode === "listen" || who.mode === "gather") { queue.push(e); return; }
-  if (e.failed) { who.say(failLine(e.from), 3500); return; }
+  if (e.failed) { who.say(failLine(e.from), 3500); openGate(e.to); return; }
   const job = {to: e.to, line, reply: e.to === "director" ? pick(["Swell!", "Attaboy!", "Now we're cooking!"]) :
                                       e.from === "director" ? "Rolling!" : pick(["got it", "on it!", "thanks!"])};
   if (e.what === "assemble") {  // the last move: the editor brings the finished film to the director (the user, 2026-12-09)
@@ -310,6 +311,11 @@ function handoff(e) {
     return;
   }
   let wait = 0;
+  if (played.has(e.key)) {  // played while working: over when the playing ends
+    who.errand = {waiting: true};
+    later(() => who.deliver(job), Math.max(0, played.get(e.key) - NOW()));
+    return;
+  }
   if (e.from === "voice" && VIDEO) wait = boothPlayback(e);
   if (e.from === "casting" && e.portraits && e.portraits.length) wait = screenTest(e);
   if (e.from === "composer" && e.music) wait = playScore(e);
@@ -386,8 +392,28 @@ function playScore(e) {
 }
 // A desk's work stays on screen until its worker has sat at it, working, for at least 2 s (the user, 2026-12-09:
 // "the action mostly happens while the writer is away from his place"; short jobs flashed by before anyone sat down).
-const MIN_WORK_MS = 2000, MAX_HOLD_MS = 15000;
+const MIN_WORK_MS = 2000, MAX_HOLD_MS = 15000, MAX_GATE_MS = 25000;
+// A desk with a folder on its way starts work when the folder arrives (the user, 2026-12-09: "the camera starts to
+// shoot before the director comes and says lights-camera-action").
 const sat = {}, held = {};  // desk -> ms its worker sat there while it worked; desk -> {desk: the real state, since}
+const gate = {}, gated = {};  // desk -> since when it waits; desk -> {work: its working state, after: the state after}
+function openGate(id) {
+  delete gate[id];
+  const g = gated[id];
+  delete gated[id];
+  if (!g) return;
+  sat[id] = 0; desks[id] = g.work;
+  if (g.after) held[id] = {desk: g.after, since: NOW()};  // it finished meanwhile: still shown, at least 2 s
+}
+function applyGates() {
+  for (const id of Object.keys(gate)) {
+    if (NOW() - gate[id] > MAX_GATE_MS) { openGate(id); continue; }
+    const d = desks[id];
+    if (!d) continue;
+    if (d.state === "working") { gated[id] = {work: d, after: null}; desks[id] = {...d, state: "idle", tasks: []}; }
+    else if (gated[id]) gated[id].after = d;
+  }
+}
 function holdWork(before) {
   for (const id of Object.keys(DESKS)) {
     const was = before[id] || {}, now = desks[id] || {};
@@ -415,6 +441,22 @@ function announceAhead() {  // video: the director announces a new film before i
     for (const r of E[j].snap.runs || []) if (!knownRuns.has(r.id)) {
       knownRuns.add(r.id); vid.title = cleanTitle(r.title);
       people_by.director.announce(r.title); log(`Director: new picture!`, r.title, r.created_at);
+    }
+}
+// Video: the voice booth and the composer play their 5 s while still at work, ending when the work ends, then hand
+// over (the user, 2026-12-09: "they handed over their jobs and then decided to play").
+const PLAY_AHEAD = 5, played = new Map();  // event key -> when its playing ends
+function playAhead() {
+  const E = vid.entries, t = vnow / 1000;
+  for (let j = vid.next; j < E.length && E[j].v <= t + PLAY_AHEAD; j++)
+    for (const e of E[j].snap.events || []) {
+      if (seen.has(e.key) || played.has(e.key) || e.failed) continue;
+      const who = people_by[e.from];
+      if (!who || !((e.from === "voice") || (e.from === "composer" && e.music))) continue;
+      if (gate[e.from] || who.mode !== "seated") continue;  // not before the work came in and they sat down
+      played.set(e.key, NOW() + (e.from === "voice" ? 5300 : PLAY_MS + 300));
+      if (e.from === "voice") boothPlayback(e); else playScore(e);
+      later(() => { if (!who.bubble) who.say(remarkFor(e) || (e.from === "voice" ? "Listen to this!" : "Bravo, maestro!"), 3000); }, 300);
     }
 }
 function summonAhead() {
@@ -452,6 +494,7 @@ function applyEvents(events, animate) {
   for (const e of events) {
     if (seen.has(e.key)) continue;
     seen.add(e.key);
+    if (animate && !e.failed && e.to) gate[e.to] = NOW();  // its work waits for the folder
     if (animate) queue.push(e); else log(`${NAMES[e.from]} → ${NAMES[e.to]}: ${LINES[e.what] || e.what + " done"}`, e.title, e.t);
   }
 }
@@ -477,6 +520,7 @@ function applySnap(d, animate) {
       if (animate) { people_by.director.announce(r.title); log(`Director: new picture!`, r.title, r.created_at); }
     }
     applyEvents(d.events, animate);
+    applyGates();
 }
 async function poll() {
   if (mode !== "live" || VIDEO) return;
@@ -1409,6 +1453,7 @@ function videoStep() {
     applySnap(e.snap, true);
   }
   announceAhead();
+  playAhead();
   summonAhead();
   trackWork();
   // the real moment on the wall clock: in between two entries it runs from one to the next (fast-forward)

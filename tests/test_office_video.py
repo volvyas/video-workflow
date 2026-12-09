@@ -174,10 +174,10 @@ def test_the_shooting_takes_at_most_five_seconds_of_video():
     entries = [{"t": 0.0, "snap": cam("idle", None)}] + [{"t": 60.0 * k, "snap": cam("working", k)} for k in range(1, 30)] \
         + [{"t": 3000.0, "snap": cam("idle", None)}]
     v = ov.video_times(entries)
-    assert v[30] - v[1] <= ov.CAMERA_MAX + 1e-6
+    assert v[30] - v[2] <= ov.CAMERA_MAX + 1e-6
     entries[15]["snap"] = cam("idle", None)                       # a break between two takes: still one stretch
     v = ov.video_times(entries)
-    assert v[30] - v[1] <= ov.CAMERA_MAX + 1e-6
+    assert v[30] - v[2] <= ov.CAMERA_MAX + 1e-6
 
 
 def test_a_new_film_leaves_room_for_the_speech_before_its_script():

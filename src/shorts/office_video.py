@@ -130,6 +130,7 @@ def _same_but_progress(a: dict[str, Any], b: dict[str, Any]) -> bool:
 
 
 CAMERA_MAX = 5.0
+PLAY_AHEAD = 5.0  # office.html's PLAY_AHEAD
 ANNOUNCE_LEAD = 18.0  # office.html's ANNOUNCE_LEAD: the walk, the gathering, the speech, the way back
 CAMERA_GAP = 180.0  # real seconds of rest that end a shooting stretch
 
@@ -159,6 +160,11 @@ def video_times(entries: list[dict[str, Any]], max_seconds: float | None = None)
         seen.update(r.get("id") for r in new)
         if new:
             steps[i] = max(steps[i], ANNOUNCE_LEAD + 0.5)
+    # The voice booth and the composer play 5 s while still working (office.html playAhead): room for it
+    for i, e in enumerate(entries[1:]):
+        if any(x.get("from") == "voice" or (x.get("from") == "composer" and x.get("music"))
+               for x in e["snap"].get("events", []) if not x.get("failed")):
+            steps[i] = max(steps[i], PLAY_AHEAD + 0.5)
     # The camera crew's shooting (an hour of LTX) gets at most CAMERA_MAX s of video, whatever happens meanwhile
     # (the user, 2026-12-09: "limit camera animation to 5 seconds").
     # Takes come with short breaks between them (a moment the desk isn't "working"): one stretch from the first
@@ -171,7 +177,9 @@ def video_times(entries: list[dict[str, Any]], max_seconds: float | None = None)
         else:
             groups.append([i])
     for g in groups:
-        i, j = g[0], min(g[-1] + 1, len(steps))  # the stretch's steps, the one out of its last entry included
+        # the stretch's steps, the one out of its last entry included; the first stays whole: the director walks
+        # over with "Lights, camera... action!" before the shooting starts
+        i, j = g[0] + 1, min(g[-1] + 1, len(steps))
         span = sum(steps[i:j])
         if span > CAMERA_MAX:
             steps[i:j] = [x * CAMERA_MAX / span for x in steps[i:j]]
