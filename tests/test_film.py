@@ -1315,3 +1315,16 @@ def test_a_saved_preview_is_never_the_result(tmp_path, monkeypatch):
         {"filename": "film_00001_.mp4"}]}, "35": {"images": [{"filename": "preview_ab_00001_.mp4"}]}}})
     monkeypatch.setattr(c, "download", lambda f, dest: dest.with_name(f["filename"]))
     assert c.run({}, tmp_path / "x.mp4", kind="video").name == "film_00001_.mp4"
+
+
+def test_a_preview_still_being_written_is_not_taken(tmp_path, monkeypatch):
+    import httpx
+
+    from shorts.comfy.client import ComfyClient
+
+    c = ComfyClient("http://box")
+    body = [b"\x00\x00\x00\x18ftypisom" + b"\x00" * 36]  # the 48-byte start ComfyUI served mid-write
+    monkeypatch.setattr(c._http, "get", lambda *a, **k: httpx.Response(200, content=body[0]))
+    assert not c.fetch("preview_x_00001_.mp4", "shorts", tmp_path / "p.mp4") and not (tmp_path / "p.mp4").exists()
+    body[0] += b"\x00\x00\x00\x08moov"
+    assert c.fetch("preview_x_00001_.mp4", "shorts", tmp_path / "p.mp4")

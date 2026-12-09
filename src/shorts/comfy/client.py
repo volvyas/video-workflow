@@ -96,6 +96,8 @@ class ComfyClient:
                            timeout=120)
         if r.status_code != 200:
             return False
+        if Path(filename).suffix.lower() == ".mp4" and b"moov" not in r.content:
+            return False  # still being written: GRAVITY's first preview was its 48-byte start (2026-12-09)
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(r.content)
         return True
