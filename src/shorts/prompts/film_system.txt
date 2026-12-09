@@ -92,7 +92,8 @@ $cold_open
   2 marks per line, and only where they matter; most lines need none. Example:
   "No one believed it... [pause 1.2] [loud] Fools! You need to be prepared."
 - sting: true on the 2-4 shots where something frightening starts (the threat appears, a shock, an attack); a
-  low orchestral hit plays on their first frame. Never on the first shot or the promo.
+  low orchestral hit plays on their first frame. Never on the first shot or the promo. Never in a quick gag (sting: false on
+  every shot): the hit is a fear sound.
 - CONTINUITY: the same place, object or vehicle looks the same in every shot it appears in (a saucer that
   crashed into a crater stays in that crater; night stays night unless time passes in the story). Characters keep their costume exactly as cast in every
   shot (a helmet stays on, a hat stays on): the shots are drawn from their portraits. Repeat the

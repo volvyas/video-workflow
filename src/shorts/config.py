@@ -109,6 +109,9 @@ class AppSettings(BaseModel):
     # shot's picture stays visible (they covered the Mothman's red eyes in the middle, 2026-11-22)
     film_promo_echo: bool = False  # the trailer echo (the user disliked it) on the promo line ('...near you ... you')
     film_sting_dir: Path | None = Path("assets/sfx/bwong")  # hits on the first frame of scary shots (shot.sting)
+    # the film formats that get stings: they are fear sounds, for trailers, legends and movies; a gag's fall or
+    # punchline with a "bwong" felt wrong (the user, 2026-12-09: "for gags we dont need these scary sounds")
+    film_sting_formats: str = "trailer,legend,movie,story,dialogue"
     # films: how hard the effects (stings, the shots' own thuds and screeches) duck under the voices; the music ducks
     # at 8:1. 1 = no ducking. Ducking them as hard as the music buried them under long narration (2026-11-22)
     film_fx_duck_ratio: float = 2.5

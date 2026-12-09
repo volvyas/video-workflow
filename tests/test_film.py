@@ -303,6 +303,9 @@ def test_stings_hit_the_first_frame_of_scary_shots(tmp_path):
     f.shots[0].sting = True  # never on the first shot (the title)
     run.write_json("film.json", f)
     assert len(film.stings(ctx.app, run, timings)) == 1
+    f.format = "quick"  # gags: no fear sounds (the user, 2026-12-09)
+    run.write_json("film.json", f)
+    assert film.stings(ctx.app, run, timings) == []
 
 
 def test_burned_in_subtitles_are_detected(tmp_path):

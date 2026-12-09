@@ -557,7 +557,8 @@ the shot's characters), unless the action says they all stare.
 
 **Stings**: shots the script marks `sting` (where something frightening starts; 2-4 per film) get a low orchestral
 hit from `FILM_STING_DIR` (`assets/sfx/bwong/`, 6 hits split from one recording) with its attack (the first moment within
-`FILM_STING_ATTACK_DB` dB of its loudest; 0 = the loudest moment) on the shot's first frame and at most `FILM_STING_LEAD` s of build-up before it; each hit is used once before any repeats.
+`FILM_STING_ATTACK_DB` dB of its loudest; 0 = the loudest moment) on the shot's first frame and at most `FILM_STING_LEAD` s of build-up before it; each hit is used once before any repeats. Only the formats in `FILM_STING_FORMATS` get them (trailers, legends, movies, stories,
+dialogues): a quick gag gets none, even when a shot is marked `sting` (the user, 2026-12-09).
 
 **Pauses and emotion in narrator lines**: each sentence is recorded on its own and joined with a pause:
 `FILM_SENTENCE_PAUSE` (0.35 s) after . ! ?, `FILM_ELLIPSIS_PAUSE` (0.8 s) after "...". Marks typed into the line (in

@@ -25,6 +25,8 @@ def stings(app, run: Run, timings) -> list[tuple[Path, float]]:
 
     files = sorted(p for p in Path(d).iterdir() if p.suffix.lower() in _MUSIC_EXT)
     film = load(run)
+    if film.format not in {f.strip() for f in app.film_sting_formats.split(",")}:
+        return []  # quick gags: no fear sounds (FILM_STING_FORMATS)
     starts = [t.start for i, t in enumerate(timings)
               if 0 < i < len(film.shots) and film.shots[i].sting and not is_promo(film.shots[i])]
     if not files or not starts:
