@@ -724,6 +724,13 @@ def summary(run: Run) -> dict[str, Any]:
             takes[n] = takes.get(n, 0) + 1
             for i in g:
                 where[i] = f"scene {n} · take {takes[n]}"
+    elif f is not None and _film.one_take(f):
+        # legends and quick gags: a take's later shots start from its first keyframe until the take is rendered, so
+        # every card showed the same picture and looked broken (the user, 2026-12-09)
+        for g in _film.take_groups(f):
+            for i in g[1:]:
+                if not run.scene_file("clips", i, "mp4").exists():
+                    where[i] = f"same take as shot {g[0] + 1}: its own picture comes from the render"
     scenes = []
     for i, sc in enumerate(script.scenes if script else []):
         img = _scene_image(run, i)

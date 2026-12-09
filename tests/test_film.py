@@ -1247,3 +1247,29 @@ def test_film_subtitles_have_no_zero_length_events():
     assert text == "More tea?" and start == 4.78 and end == pytest.approx(5.95)
     assert [c[2] for c in _sub_chunks(words, shot3, "Lovely.")] == ["Lovely."]
     assert build_srt(words, [shot2, shot3], [("More tea?", False), ("Lovely.", False)]).count("Lovely.") == 1
+
+
+def test_one_take_shots_say_they_share_the_first_keyframe(tmp_path):
+    """Quick gags and legends: a take's later shots show its first keyframe until the take is rendered; their
+    storyboard cards say so (the user took the identical pictures for a bug, 2026-12-09)."""
+    import json
+
+    from shorts import storyboard
+
+    ctx = make_ctx(tmp_path, **FILM)
+    run = film.create(ctx, "a grey alien lands in a desert town", "trailer", "auto")
+    assert pipeline.execute(ctx, [run])[run.id] == "ok"
+    for i in range(4):  # back to before the render: no clips
+        run.scene_file("clips", i, "mp4").unlink(missing_ok=True)
+    d = json.loads((run.path / "film.json").read_text())
+    d["format"] = "quick"
+    for s in d["shots"]:
+        s["scene"] = 1
+    (run.path / "film.json").write_text(json.dumps(d))
+    assert film.take_groups(film.load(run)) == [[0, 1, 2, 3]]
+    where = [s["where"] for s in storyboard.summary(run)["scenes"]]
+    assert where[0] == "" and all("same take as shot 1" in w for w in where[1:])
+    clip = run.scene_file("clips", 1, "mp4")
+    clip.parent.mkdir(parents=True, exist_ok=True)
+    clip.write_bytes(b"x")  # rendered: shot 2 has its own picture now
+    assert storyboard.summary(run)["scenes"][1]["where"] == ""
