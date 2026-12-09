@@ -594,6 +594,29 @@ folder: `statics-2.wav` is used as `[statics-2]`. A tag without a file is ignore
 **YouTube**: realistic people and events made with AI need the "altered or synthetic content" label. The script
 writer is told never to depict real or famous people.
 
+### 7c.1 Films with MiniMax H3 instead of LTX (`--style h3`, 2026-12-09)
+
+H3 (33B, ComfyUI native nodes since 0.30) moved and obeyed physics far better than LTX-2.5 on our hardest shots
+(the cart push, the tea puddle; side-by-side `scratch/film/h3test/out/compare_all.mp4`). It speaks quoted lines and
+makes its own sound, like LTX.
+
+Models, from `Comfy-Org/MiniMax-H3` (the repo's folders match ComfyUI's `models/`), run in that folder:
+```
+hf download Comfy-Org/MiniMax-H3 diffusion_models/minimax_h3_fl2va_int8_convrot.safetensors text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors vae/minimax_h3_video_vae_fp16.safetensors vae/minimax_h3_audio_vae_fp32.safetensors --local-dir .
+```
+Use per film: `uv run shorts --style h3 film "..."`, or `"style_profile": "h3"` in a run's `manifest.json`
+(resume, retake and the storyboard then render that run with H3). `styles/h3.env` sets
+`MOTION_FILM_ACTION_WORKFLOW=workflows/film_action_h3.json`, 768x1344 at 24 fps, at most 15 s a take, no lead-in.
+The workflow uses ComfyUI's "comfy kitchen attention" (INT8): 2.2x faster, no visible difference.
+
+- Speed on the 5070 Ti: an 8 s take ~10 min, 15 s ~25 min; the cost grows faster than the length, so keep takes
+  short and glue them by the last frame (seamless in the test).
+- H3 animates what the first frame shows: the previous take must end with the props the next one needs.
+- It may cut to a closer framing by itself (trained on multi-shot video) and may repeat a line: check the transcript.
+- **Licence (MiniMax H3 Community):** running it in Ukraine is allowed, but it forbids displaying outputs outside its
+  territory (the US, EU, UK and South Korea are excluded). YouTube and TikTok show videos worldwide: decide before
+  publishing an H3 film.
+
 ## 7d. Movies: 3-5 minute 16:9 films (`shorts movie`)
 
 ```bash
