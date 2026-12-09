@@ -178,3 +178,10 @@ def test_the_shooting_takes_at_most_five_seconds_of_video():
     entries[15]["snap"] = cam("idle", None)                       # a break between two takes: still one stretch
     v = ov.video_times(entries)
     assert v[30] - v[1] <= ov.CAMERA_MAX + 1e-6
+
+
+def test_a_new_film_leaves_room_for_the_speech_before_its_script():
+    run = {"id": "r2", "title": "New", "created_at": 5.0}
+    entries = [{"t": 0.0, "snap": _snap(desk="writer")}, {"t": 5.0, "snap": _snap("working", runs=[run], desk="writer")}]
+    v = ov.video_times(entries)
+    assert v[1] - v[0] >= ov.ANNOUNCE_LEAD

@@ -407,6 +407,16 @@ function stepHolds(dtMs) {
   }
 }
 // Video: whoever has work coming in the next few seconds heads back to the desk now, so it is done in the chair.
+const ANNOUNCE_LEAD = 18;  // video s: office_video.ANNOUNCE_LEAD (the step before a new run is at least this long)
+function announceAhead() {  // video: the director announces a new film before its script starts, not while it does
+  const E = vid.entries, t = vnow / 1000;
+  if (t < 4.3) return;  // after the title plate
+  for (let j = vid.next; j < E.length && E[j].v <= t + ANNOUNCE_LEAD; j++)
+    for (const r of E[j].snap.runs || []) if (!knownRuns.has(r.id)) {
+      knownRuns.add(r.id); vid.title = cleanTitle(r.title);
+      people_by.director.announce(r.title); log(`Director: new picture!`, r.title, r.created_at);
+    }
+}
 function summonAhead() {
   const E = vid.entries, t = vnow / 1000;
   for (let j = vid.next; j < E.length && E[j].v <= t + 4; j++)
@@ -1398,6 +1408,7 @@ function videoStep() {
     for (const r of e.snap.runs || []) if (!knownRuns.has(r.id)) vid.title = cleanTitle(r.title);
     applySnap(e.snap, true);
   }
+  announceAhead();
   summonAhead();
   trackWork();
   // the real moment on the wall clock: in between two entries it runs from one to the next (fast-forward)

@@ -130,6 +130,7 @@ def _same_but_progress(a: dict[str, Any], b: dict[str, Any]) -> bool:
 
 
 CAMERA_MAX = 5.0
+ANNOUNCE_LEAD = 18.0  # office.html's ANNOUNCE_LEAD: the walk, the gathering, the speech, the way back
 CAMERA_GAP = 180.0  # real seconds of rest that end a shooting stretch
 
 
@@ -150,6 +151,14 @@ def video_times(entries: list[dict[str, Any]], max_seconds: float | None = None)
         if _same_but_progress(a["snap"], b["snap"]):  # only the render bar moved: don't dwell on it
             g = max(1.5, g * 0.3)
         steps.append(max(g, h[i], 1.0))
+    # A new film: the director's speech starts ANNOUNCE_LEAD s before its run shows up (the page looks ahead), so the
+    # writer is back at the desk when the script starts (the user, 2026-12-09); the step before makes room for it.
+    seen = {r.get("id") for r in entries[0]["snap"].get("runs", [])}
+    for i, e in enumerate(entries[1:]):
+        new = [r for r in e["snap"].get("runs", []) if r.get("id") not in seen]
+        seen.update(r.get("id") for r in new)
+        if new:
+            steps[i] = max(steps[i], ANNOUNCE_LEAD + 0.5)
     # The camera crew's shooting (an hour of LTX) gets at most CAMERA_MAX s of video, whatever happens meanwhile
     # (the user, 2026-12-09: "limit camera animation to 5 seconds").
     # Takes come with short breaks between them (a moment the desk isn't "working"): one stretch from the first
@@ -361,8 +370,9 @@ def render(page_url: str, journal: Path, out: Path, ffmpeg: str, firefox: str = 
             log.info("office video: voice booth at %.1f s", c["t"])
     log.info("office video: %d score cue(s) at %s s, %d room sound(s)", len(scores),
              ", ".join(f"{c['t']:.0f}" for c in scores), len(cues) - len(scores))
-    r = subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", str(silent), *snd, "-c:v", "copy",
-                        "-movflags", "+faststart", str(out)])
+    # -nostdin and no stdin: run in the background, ffmpeg otherwise waits on a terminal forever at 100% CPU
+    r = subprocess.run([ffmpeg, "-nostdin", "-loglevel", "error", "-y", "-i", str(silent), *snd, "-c:v", "copy",
+                        "-movflags", "+faststart", str(out)], stdin=subprocess.DEVNULL)
     if r.returncode != 0:
         raise RuntimeError(f"ffmpeg failed mixing the sound ({r.returncode})")
     silent.unlink()
