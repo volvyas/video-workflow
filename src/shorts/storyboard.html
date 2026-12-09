@@ -404,7 +404,15 @@ function zoom(src) { if (!src) return; const z = $("#zoom"); $("img", z).src = s
 
 async function act(fn, ok) { try { await fn(); if (ok) toast(ok); } catch (e) { toast("Error: " + e.message, 6000); } await refreshJobs(); }
 const R = () => "run/" + encodeURIComponent(cur);
-const regenClip = n => act(() => api(`${R()}/scene/${n}/clip`, {}), `Shot ${n}: new clip queued (a few minutes)`);
+// a video render is long (an H3 take ~25 min) and sits just above Re-roll: a mis-click started one instead of an
+// image (the user, 2026-12-09), so it asks first
+const regenClip = n => {
+  const s = (data && data.scenes || []).find(x => x.n === n) || {take: [n]};
+  const what = s.take && s.take.length > 1 ? `the whole take (shots ${s.take.join(", ")})` : `shot ${n}`;
+  if (!confirm(`Render the VIDEO of ${what} now?\n\nThis is a long render (with H3 about 25 minutes) and blocks the AI box. ` +
+               `Videos are normally made after you approve.\n\nTo make a new picture instead, press Cancel and use Re-roll.`)) return;
+  act(() => api(`${R()}/scene/${n}/clip`, {}), `Shot ${n}: new clip queued (a long render)`);
+};
 const reroll = n => act(() => api(`${R()}/scene/${n}/reroll`, {prompt: $("#p-" + n).value}), `Scene ${n}: new image queued`);
 const narration = n => act(() => api(`${R()}/scene/${n}/narration`, {text: $("#n-" + n).value}), `Scene ${n}: re-recording the voice`);
 const recheck = () => act(() => api(`${R()}/recheck`, {}), "Fact-check queued");
