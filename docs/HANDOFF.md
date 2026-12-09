@@ -29,6 +29,17 @@ Updated 2026-12-09.
 
 ## Waiting for the user
 
+- **H3 films on their way to the approve gate** (2026-12-09, style profile `h3`, rendered with MiniMax H3 once
+  approved). Not for publishing until the H3 licence question is decided.
+  - GRAVITY STILL WORKS rebuilt from the user's v2 script (`scratch/film/quick_batch1/backup/gravity2_v2/film.json`:
+    walks backwards, falls out of the window, Betty runs to it, "Gravity still works." from below), one 12 s take,
+    the doctor and Betty from Fascinating: `runs/20261209_a-scientist-walks-backwards-measuring-with-a-tap`.
+  - The Cavemen, the user's picks: the first dog (`runs/20261209_grog-holds-a-wolf-on-a-vine-leash-ugg-throws-a-s`),
+    the dentist (`runs/20261209_grog-has-a-toothache-ugg-ties-a-vine-from-grogs`), the first haircut
+    (`runs/20261209_grog-sits-proudly-with-a-fur-cape-while-ugg-trim`; risk: the bald side must appear when he turns
+    his head, H3 doesn't conjure what the first frame hides). Scripts: `scratch/film/cavemen3.py`. 10-11 s each,
+    ending on the punchline (the length check warns under 12 s: deliberate).
+
 - **Upload rules** (2026-12-09): `docs/YOUTUBE_RULES.md`, titles/descriptions/hashtags for new uploads (old videos
   stay as they are). Series: "The cavemen" playlist exists (the user, 2026-12-09), channel description set; other series names
   still open (proposed: Robot Butler, The Lab, Take Me To Your Leader). Proposed, not built: a 3-5 word hook caption on the first second.
