@@ -217,6 +217,9 @@ class Storyboard:
                 storyboard.set_motion(run, i, body["mode"])
                 return 200, {"ok": True}
             if action == "clip":  # films: a new video clip for this shot (legends: its whole scene take)
+                if not body.get("confirmed"):  # a long render; a page loaded before the confirm question existed
+                    # started two H3 takes by a click meant for Re-roll (the user, 2026-12-09)
+                    return 409, {"error": "reload the page (Ctrl+F5): a video render must be confirmed"}
                 def clip_job() -> None:
                     storyboard.regenerate_clip(ctx, self.run(run.id), i)
                     again = self.run(run.id)

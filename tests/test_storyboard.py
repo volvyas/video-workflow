@@ -133,6 +133,8 @@ def test_web_api(tmp_path, monkeypatch):
 
         assert c.post(f"/api/run/{run.id}/scene/2/motion", json={"mode": "still"}).json() == {"ok": True}
         assert c.post(f"/api/run/{run.id}/scene/9/reroll", json={}).status_code == 400
+        # a video render must be confirmed (an old page's click meant for Re-roll started H3 takes, 2026-12-09)
+        assert c.post(f"/api/run/{run.id}/scene/1/clip", json={}).status_code == 409
         assert c.post(f"/api/run/{run.id}/approve", json={"render": False}).json() == {"ok": True}
         r = Run.open(run.path)
         assert r.is_done("approve") and r.stage("approve").notes["motion"] == {"2": "still"}

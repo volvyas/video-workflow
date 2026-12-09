@@ -411,7 +411,7 @@ const regenClip = n => {
   const what = s.take && s.take.length > 1 ? `the whole take (shots ${s.take.join(", ")})` : `shot ${n}`;
   if (!confirm(`Render the VIDEO of ${what} now?\n\nThis is a long render (with H3 about 25 minutes) and blocks the AI box. ` +
                `Videos are normally made after you approve.\n\nTo make a new picture instead, press Cancel and use Re-roll.`)) return;
-  act(() => api(`${R()}/scene/${n}/clip`, {}), `Shot ${n}: new clip queued (a long render)`);
+  act(() => api(`${R()}/scene/${n}/clip`, {confirmed: true}), `Shot ${n}: new clip queued (a long render)`);
 };
 const reroll = n => act(() => api(`${R()}/scene/${n}/reroll`, {prompt: $("#p-" + n).value}), `Scene ${n}: new image queued`);
 const narration = n => act(() => api(`${R()}/scene/${n}/narration`, {text: $("#n-" + n).value}), `Scene ${n}: re-recording the voice`);
