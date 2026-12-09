@@ -23,6 +23,8 @@ Updated 2026-12-09.
   Results (notes.md): H3 wins on motion/physics (cart: the user "way better"; tea puddle real); glue by last frame is
   seamless; quirks: an unasked cut at 0.8 s (alien), "More tea?" said twice; take cost grows ~quadratically (8 s 23
   min, 13.7 s 57 min). torch.compile needs triton-windows (not on the box).   Side-by-side: `scratch/film/h3test/out/compare_all.mp4`.
+  Early preview (built 2026-12-09): split at step 6, preview at ~1/3 of the render on the storyboard with Stop
+  render; split final = unsplit (SSIM 0.988), `scratch/film/h3preview/compare_preview.mp4`. Not yet tried on a real film.
   Speed: comfy kitchen attention (ModelAttentionBackend, INT8) is 2.2x faster with no visible difference (the user
   checked `out/compare_kitchen.mp4`): the default for H3 from now on. More Tea? remade in H3 in its run (2026-12-09, the user chose take 2 A): take 1 = the H3 test take with its repeated "More tea?" replaced by room sound, take 2 A trimmed at H3's own cut (frame 12) so it is one clean cut to the bag; final 22.7 s. Backup of the LTX version `scratch/film/moretea_h3/backup/`, script `install.py`, side-by-side `scratch/film/moretea_h3/compare_old_new.mp4`. Waiting for the user's verdict. More Tea? is already uploaded: the H3 version is not for re-upload (memory no-duplicate-uploads).
 
