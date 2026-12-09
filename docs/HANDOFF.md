@@ -33,6 +33,10 @@ Updated 2026-12-09.
   - GRAVITY STILL WORKS rebuilt from the user's v2 script (`scratch/film/quick_batch1/backup/gravity2_v2/film.json`:
     walks backwards, falls out of the window, Betty runs to it, "Gravity still works." from below), one 12 s take,
     the doctor and Betty from Fascinating: `runs/20261209_a-scientist-walks-backwards-measuring-with-a-tap`.
+    Rendered (H3, 2026-12-09): final 13.8 s, take 3 of 3 in full. The old checks threw away takes 1-2 (the tape
+    measure read as text, Betty's dash as a cut) and trimmed take 3 at 10.4 s; fixed (FILM_TEXT_CHECK off for H3,
+    cuts need most of the frame to change) and the full take reinstalled. All three takes + side-by-side:
+    `scratch/film/gravity_h3/`. Waiting for the user's verdict.
   - The Cavemen, the user's picks: the first dog (`runs/20261209_grog-holds-a-wolf-on-a-vine-leash-ugg-throws-a-s`),
     the dentist (`runs/20261209_grog-has-a-toothache-ugg-ties-a-vine-from-grogs`), the first haircut
     (`runs/20261209_grog-sits-proudly-with-a-fur-cape-while-ugg-trim`; risk: the bald side must appear when he turns
