@@ -129,6 +129,14 @@ def _same_but_progress(a: dict[str, Any], b: dict[str, Any]) -> bool:
     return strip(a) == strip(b)
 
 
+CAMERA_MAX = 5.0
+CAMERA_GAP = 180.0  # real seconds of rest that end a shooting stretch
+
+
+def _camera_works(e: dict[str, Any]) -> bool:
+    return any(d.get("id") == "camera" and d.get("state") == "working" for d in (e.get("snap") or {}).get("desks", []))
+
+
 def video_times(entries: list[dict[str, Any]], max_seconds: float | None = None) -> list[float]:
     """When each journal entry plays in the video (seconds). The step to the next entry is the squeezed real gap,
     but never shorter than what the entry before it needs to play out. `max_seconds` scales the steps down (never
@@ -142,6 +150,22 @@ def video_times(entries: list[dict[str, Any]], max_seconds: float | None = None)
         if _same_but_progress(a["snap"], b["snap"]):  # only the render bar moved: don't dwell on it
             g = max(1.5, g * 0.3)
         steps.append(max(g, h[i], 1.0))
+    # The camera crew's shooting (an hour of LTX) gets at most CAMERA_MAX s of video, whatever happens meanwhile
+    # (the user, 2026-12-09: "limit camera animation to 5 seconds").
+    # Takes come with short breaks between them (a moment the desk isn't "working"): one stretch from the first
+    # take to the last, unless the camera rested for minutes.
+    works = [i for i, e in enumerate(entries) if _camera_works(e)]
+    groups: list[list[int]] = []
+    for i in works:
+        if groups and entries[i]["t"] - entries[groups[-1][-1]]["t"] < CAMERA_GAP:
+            groups[-1].append(i)
+        else:
+            groups.append([i])
+    for g in groups:
+        i, j = g[0], min(g[-1] + 1, len(steps))  # the stretch's steps, the one out of its last entry included
+        span = sum(steps[i:j])
+        if span > CAMERA_MAX:
+            steps[i:j] = [x * CAMERA_MAX / span for x in steps[i:j]]
     if max_seconds:
         room = max_seconds - INTRO - max(h[-1], OUTRO)
         if sum(steps) > room > 0:

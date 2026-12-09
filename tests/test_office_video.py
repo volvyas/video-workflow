@@ -7,11 +7,11 @@ import threading
 from shorts import office_video as ov
 
 
-def _snap(state="idle", pct=None, events=(), runs=()):
+def _snap(state="idle", pct=None, events=(), runs=(), desk="camera"):
     task = {"state": state, "run": "r", "stage": "motion", "since": 1.0}
     if pct is not None:
         task["progress"] = {"percent": pct, "eta_s": 99}
-    return {"desks": [{"id": "camera", "state": state, "tasks": [task] if state != "idle" else []}],
+    return {"desks": [{"id": desk, "state": state, "tasks": [task] if state != "idle" else []}],
             "events": list(events), "runs": list(runs), "box": {}}
 
 
@@ -26,11 +26,11 @@ def test_change_key_ignores_ticking_times_and_small_progress():
 
 def test_video_times_squeeze_long_waits_and_leave_time_for_handoffs():
     ev = {"key": "r:script", "from": "writer", "to": "checker"}
-    entries = [{"t": 0.0, "snap": _snap("working")},
-               {"t": 2.0, "snap": _snap("working", events=[ev])},          # 2 s gap, but a courier walks
-               {"t": 3602.0, "snap": _snap("idle", events=[ev])},          # an hour later
-               {"t": 3662.0, "snap": _snap("working", 10, events=[ev])},
-               {"t": 3722.0, "snap": _snap("working", 15, events=[ev])}]   # only the bar moved
+    entries = [{"t": 0.0, "snap": _snap("working", desk="painter")},
+               {"t": 2.0, "snap": _snap("working", events=[ev], desk="painter")},          # 2 s gap, but a courier walks
+               {"t": 3602.0, "snap": _snap("idle", events=[ev], desk="painter")},          # an hour later
+               {"t": 3662.0, "snap": _snap("working", 10, events=[ev], desk="painter")},
+               {"t": 3722.0, "snap": _snap("working", 15, events=[ev], desk="painter")}]   # only the bar moved
     v = ov.video_times(entries)
     assert v[0] == ov.INTRO
     steps = [b - a for a, b in zip(v, v[1:])]
@@ -167,3 +167,14 @@ def test_a_finished_film_at_the_end_leaves_time_for_the_editors_walk():
     assert ov.duration(e, [0.0, 10.0]) >= 10.0 + ov.FINALE
     e[1]["snap"]["events"] = [{"what": "music"}]
     assert ov.duration(e, [0.0, 10.0]) < 10.0 + ov.FINALE
+
+
+def test_the_shooting_takes_at_most_five_seconds_of_video():
+    cam = lambda state, p: {"desks": [{"id": "camera", "state": state, "tasks": [{"progress": p}]}], "events": [], "runs": []}  # noqa: E731
+    entries = [{"t": 0.0, "snap": cam("idle", None)}] + [{"t": 60.0 * k, "snap": cam("working", k)} for k in range(1, 30)] \
+        + [{"t": 3000.0, "snap": cam("idle", None)}]
+    v = ov.video_times(entries)
+    assert v[30] - v[1] <= ov.CAMERA_MAX + 1e-6
+    entries[15]["snap"] = cam("idle", None)                       # a break between two takes: still one stretch
+    v = ov.video_times(entries)
+    assert v[30] - v[1] <= ov.CAMERA_MAX + 1e-6

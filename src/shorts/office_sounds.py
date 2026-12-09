@@ -53,22 +53,40 @@ def _put(buf: np.ndarray, x: np.ndarray, at: int, gain: float = 1.0) -> None:
     buf[at:at + len(x)] += gain * x
 
 
+def _strike(rng: np.random.Generator, heavy: float = 1.0) -> np.ndarray:
+    """One key of a typewriter: the type bar's sharp crack on the platen (noise, a few ms), the machine's dull body
+    thump, and the key's softer tick coming back up. `heavy` > 1: the space bar or the carriage's last clunk."""
+    n = int(0.08 * SR)
+    t = np.arange(n) / SR
+    crack = _band(rng.standard_normal(n), 900, 9000) * np.exp(-t * 900 / heavy)
+    body = np.sin(2 * np.pi * rng.uniform(100, 160) / heavy * t) * np.exp(-t * 60 / heavy) * 0.35 * heavy
+    mid = _band(rng.standard_normal(n), 250, 1400) * np.exp(-t * 200 / heavy) * 0.5
+    x = crack + body + mid
+    k = int(rng.uniform(0.016, 0.028) * SR)  # the key returns
+    x[k:] += 0.25 * _band(rng.standard_normal(n - k), 1500, 7000) * np.exp(-t[: n - k] * 1400)
+    return x
+
+
 def typewriter(seconds: float, rng: np.random.Generator) -> np.ndarray:
-    """Bursts of key strikes (a word at a time), now and then the bell and the carriage return."""
+    """A typist: words of key strikes, the space bar, now and then the bell, the carriage return's ratchet and its
+    clunk (2026-12-09: the first version's tonal pings "sounded weird": a real key is a noisy mechanical crack)."""
     buf = np.zeros(int(SR * seconds))
-    t, next_return = 0.2, rng.uniform(3.0, 5.0)
+    t, next_return = 0.2, rng.uniform(3.5, 6.0)
     while t < seconds:
-        for _ in range(rng.integers(3, 9)):  # one word
-            key = _ping(rng, 35, (rng.uniform(1500, 2100), rng.uniform(3000, 3800), 180), 160, noise=0.9)
-            _put(buf, key, int(t * SR), rng.uniform(0.6, 1.0))
-            t += rng.uniform(0.07, 0.16)
-        t += rng.uniform(0.12, 0.35)  # the space bar and a breath
+        for _ in range(rng.integers(2, 8)):  # one word
+            _put(buf, _strike(rng), int(t * SR), rng.uniform(0.55, 1.0))
+            t += rng.uniform(0.09, 0.2)
+        _put(buf, _strike(rng, 1.6), int(t * SR), 0.6)  # the space bar
+        t += rng.uniform(0.15, 0.4)
         if t > next_return:
-            _put(buf, _ping(rng, 700, (2480, 4960), 6, noise=0.0), int(t * SR), 0.5)  # ding
-            for k in range(14):  # the ratchet of the carriage return
-                _put(buf, _ping(rng, 20, (900, 2400), 220), int((t + 0.25 + k * 0.025) * SR), 0.5)
-            t += 0.9
-            next_return = t + rng.uniform(3.0, 5.0)
+            bell = _ping(rng, 900, (2350, 2350 * 2.76, 2350 * 5.4), 5, noise=0.0)
+            _put(buf, bell, int(t * SR), 0.18)
+            for k in range(18):  # the ratchet as the carriage slides back
+                _put(buf, _band(rng.standard_normal(400), 1500, 6000) * np.exp(-np.arange(400) / 60),
+                     int((t + 0.3 + k * 0.022) * SR), 0.35)
+            _put(buf, _strike(rng, 2.2), int((t + 0.3 + 18 * 0.022) * SR), 0.9)  # the carriage stops
+            t += 1.1
+            next_return = t + rng.uniform(3.5, 6.0)
     return _norm(buf)
 
 

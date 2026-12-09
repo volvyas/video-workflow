@@ -365,8 +365,8 @@ function drawScreen(c, now) {
   c.fillStyle = "#7a6e5a"; c.font = "600 6px system-ui, sans-serif"; c.fillText(`take ${Math.min(k, screen.imgs.length - 1) + 1} of ${screen.imgs.length}`, tx, y + H - 26);
   c.restore();
 }
-// The composer plays 10 s of a new score (live page only: browsers play sound once the page has been clicked).
-const PLAY_MS = 10000;
+// The composer plays 5 s of a new score (live page only: browsers play sound once the page has been clicked).
+const PLAY_MS = 5000;  // 5 s of the score (10 s was too long, the user 2026-12-09)
 let playUntil = 0, audio = null;
 const audioCues = [];  // video mode: when the composer starts playing (video seconds), for office_video.py's sound
 function playScore(e) {
