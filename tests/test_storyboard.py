@@ -285,3 +285,43 @@ def test_tags_base_custom_unique_and_api(tmp_path):
     assert sb.handle("POST", ["run", run.id, "tags"], {"remove": "funny cats"})[1]["tags"] == ["batch 1"]
     assert next(r for r in sb.list_runs() if r["id"] == run.id)["tags"] == ["batch 1"]
     assert storyboard.summary(run)["tags"] == ["batch 1"]
+
+
+def test_youtube_title_and_description_by_the_rules(tmp_path):
+    """docs/YOUTUBE_RULES.md: the draft drops hashtags/quotes/trailing dots from the title, the description gets
+    3-5 hashtags (#shorts first, no #50s); the checks name what breaks a rule; edits save to youtube.json."""
+    from shorts import youtube
+    from shorts.storyboard_server import Storyboard
+
+    ctx = make_ctx(tmp_path, **FAST)
+    app = ctx.app
+    run = new_run(ctx)
+    run.manifest.kind = "film"
+    (run.path / "film.json").write_text(json.dumps({
+        "format": "quick", "title": "Fascinating. | 1950s lab", "description": "Science requires a closer look. #science #50s",
+        "tags": ["1950s", "funny", "lab accident", "science"]}))
+    assert youtube.draft_title("gag", "Fascinating. | 1950s lab") == "Fascinating"
+    assert youtube.draft_title("legend", "Urban Legends: The Stain") == "The Stain | Urban Legends"
+    d = youtube.draft(run, app)
+    assert d["title"] == "Fascinating"
+    assert d["description"].splitlines()[0] == "Science requires a closer look."
+    assert d["description"].splitlines()[-1] == "#shorts #comedy #1950s #retro #labaccident"
+    assert "Made with AI tools." in d["description"]
+
+    assert youtube.title_problems("Fascinating", "gag", 50) == []
+    bad = youtube.title_problems('"Mothman #trailer #shorts NOT REAL."', "gag", 20)
+    assert len(bad) == 5  # too long, hashtags, quotes, dot... and two CAPS words
+    assert youtube.title_problems("THEY NEVER BLINK | 1950s Sci-Fi Trailer", "trailer", 50) == []
+    probs = youtube.description_problems("Nice. #50s #shorts", app)
+    assert any("#shorts should be the first" in p for p in probs) and any("#50s" in p for p in probs)
+    assert any("question" in p for p in probs) and any("AI" in p for p in probs)
+    assert youtube.description_problems("What next?\nMade with AI tools.\n#shorts #comedy #1950s", app) == []
+
+    sb = Storyboard(env_file=__import__("pathlib").Path(_env_file(tmp_path, **FAST)))
+    assert sb.handle("GET", ["run", run.id], {})[1]["youtube"]["saved"] is False
+    code, y = sb.handle("POST", ["run", run.id, "youtube"], {"title": " Lab coat meets blue foam ", "description": "x"})
+    assert code == 200 and y["saved"] and y["title"] == "Lab coat meets blue foam" and y["title_problems"] == []
+    assert y["description_problems"]
+    assert json.loads((run.path / youtube.FILE).read_text())["title"] == "Lab coat meets blue foam"
+    y = sb.handle("POST", ["run", run.id, "youtube"], {"reset": True})[1]
+    assert not y["saved"] and y["title"] == "Fascinating" and not (run.path / youtube.FILE).exists()

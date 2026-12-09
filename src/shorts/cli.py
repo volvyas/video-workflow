@@ -329,7 +329,10 @@ def upload(
     default_privacy = getattr(c.uploader().settings, "privacy", "private")
     if publish_at:
         publish_at = datetime.fromisoformat(publish_at).isoformat()
-    meta = VideoMeta(title=s.title, description=s.description, tags=s.tags,
+    from shorts import youtube
+
+    yt = youtube.get(r, c.app)  # the storyboard's YouTube panel (docs/YOUTUBE_RULES.md), else its draft
+    meta = VideoMeta(title=yt["title"] or s.title, description=yt["description"] or s.description, tags=s.tags,
                      privacy=privacy or default_privacy, publish_at=publish_at)
     r.start("upload", c.app.uploader)
     try:

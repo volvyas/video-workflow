@@ -19,6 +19,9 @@ Updated 2026-12-09.
 - **Upload rules** (2026-12-09): `docs/YOUTUBE_RULES.md`, titles/descriptions/hashtags for new uploads (old videos
   stay as they are). Waiting: the user picks the series names (proposed: Stone Age Logic, Robot Butler, The Lab,
   Take Me To Your Leader). Proposed, not built: a 3-5 word hook caption on the first second.
+  Storyboard **YouTube panel** (2026-12-09, server restarted): title + description drafted from the script by the
+  rules, checked on save, copy buttons; edits in `runs/<run>/youtube.json`; `shorts upload` uses them. Waiting for
+  the user to try it on the next upload.
 
 - **A friend's cameo** (2026-12-08; portraits look like him now: klein with both his photos and his beard described
   as it is, he faces us in every shot; Walt is `own_voice`).

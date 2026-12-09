@@ -1,7 +1,8 @@
 # Rules for new uploads: titles, descriptions, hashtags
 
 Agreed with the user on 2026-12-09, after an audit of the first 15 uploads. They apply to **new videos only**:
-the published ones stay as they are. The `youtube-promoter` agent follows this file.
+the published ones stay as they are. The `youtube-promoter` agent follows this file, and the storyboard's
+**YouTube** panel drafts and checks each run's title and description by it (`src/shorts/youtube.py`).
 
 Why it matters only a little: 86-96% of views come from the Shorts feed, where nobody reads the title first. The
 first second decides (see "Opening" below). The title still counts for search, for the line under the video, for the

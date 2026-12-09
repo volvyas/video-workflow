@@ -737,8 +737,12 @@ need a Google audit first (see 9.2).
 ### 9.1 Manual upload (current)
 For each approved, finished run:
 1. **Get the video:** storyboard page → *Download* (or *Show in folder*): `runs/<run>/final.mp4`.
-2. **Get the text:** `runs/<run>/script.json` has `title`, `description` and `tags` (written by the script LLM).
-   Quick view: `python3 -c "import json;s=json.load(open('runs/<run>/script.json'));print(s['title']);print();print(s['description']);print();print(', '.join(s['tags']))"`
+2. **Get the text:** the storyboard's **YouTube** panel (2026-12-09) drafts the title and the description from the
+   script by [YOUTUBE_RULES.md](YOUTUBE_RULES.md): hashtags `#shorts`, the genre, `#1950s #retro`, the subject, and
+   the AI note (`YOUTUBE_AI_NOTE`). Edit them, *Save & check* lists what breaks a rule (title over
+   `YOUTUBE_TITLE_MAX_CHARS`, hashtags or quotes in it, no question for the comments, `#50s`...), then *Copy title* /
+   *Copy description*. Edits are kept in `runs/<run>/youtube.json`; *Back to draft* drops them. The YouTube tags
+   field: `tags` in `runs/<run>/script.json`.
 3. **YouTube Studio → Create → Upload videos**, pick `final.mp4`:
    - **Title** and **Description**: paste. Keep the hashtags at the end of the description (e.g. `#shorts`).
    - **Audience: "No, it's not made for kids".** That matters for comments and ads.

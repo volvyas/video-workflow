@@ -175,6 +175,10 @@ class AppSettings(BaseModel):
     ideas_fact_check: bool = False  # check each idea's central claim (web search + LLM) before scripting
     ideas_false_premise: str = "correct"  # correct (script from the corrected premise) | skip (never script it)
     storyboard_approval: bool = False  # stop before motion until approved on the storyboard page
+    # the storyboard's YouTube title/description, checked by docs/YOUTUBE_RULES.md (2026-12-09): titles over this are
+    # cut on phones; the note is the honest AI line the drafted description carries (empty: no line, no check)
+    youtube_title_max_chars: int = 50
+    youtube_ai_note: str = "Made with AI tools."
     # The office page (/office) asks ComfyUI and llama-swap what they are doing, every 5 s at most; off when the
     # box should not be polled (it only reads /queue, /system_stats and /running).
     office_box_probe: bool = True

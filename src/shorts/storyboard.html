@@ -289,6 +289,7 @@ function render() {
           </div>
         </div>
         <div class="panel"><h3>Script</h3><div class="small">${esc(d.description)}</div><div style="margin-top:6px">${esc(d.narration)}</div></div>
+        ${ytPanel(d.youtube)}
       </div>
     </div>
     ${(d.cast || []).length ? `<h3 style="margin:28px 0 8px; font-size:22px">Cast</h3>
@@ -410,6 +411,37 @@ const recheck = () => act(() => api(`${R()}/recheck`, {}), "Fact-check queued");
 const pick = (n, c) => act(async () => { await api(`${R()}/scene/${n}/pick`, {candidate: c}); await openRun(cur); }, `Scene ${n}: candidate selected`);
 const motionPrompt = n => act(async () => { await api(`${R()}/scene/${n}/motion_prompt`, {text: $("#m-" + n).value}); await openRun(cur); }, `Scene ${n}: motion saved, the clip is made again at render`);
 const motion = (n, mode) => act(async () => { await api(`${R()}/scene/${n}/motion`, {mode}); await openRun(cur); });
+// YouTube title and description (src/shorts/youtube.py), checked by docs/YOUTUBE_RULES.md when saved
+const ytProblems = list => (list || []).map(x => `<div class="small" style="color:var(--warn)">⚠ ${esc(x)}</div>`).join("");
+function ytPanel(y) {
+  if (!y) return "";
+  return `<div class="panel"><h3>YouTube</h3>
+    <div class="small">${y.saved ? "Saved." : "Draft from the script: edit it and save."} The rules: docs/YOUTUBE_RULES.md.</div>
+    <div class="row" style="margin-top:8px"><input id="yt-title" value="${esc(y.title)}" placeholder="title: what happens + a question left open"
+      oninput="$('#yt-count').textContent = this.value.length + ' chars'" style="flex:1">
+      <span id="yt-count" class="small">${y.title.length} chars</span></div>
+    ${ytProblems(y.title_problems)}
+    <textarea id="yt-desc" rows="7" style="margin-top:8px">${esc(y.description)}</textarea>
+    ${ytProblems(y.description_problems)}
+    <div class="row" style="margin-top:8px">
+      <button onclick="ytSave()">Save &amp; check</button>
+      <button onclick="ytCopy('#yt-title')" title="copy the title for YouTube Studio">Copy title</button>
+      <button onclick="ytCopy('#yt-desc')" title="copy the description for YouTube Studio">Copy description</button>
+      <button onclick="ytReset()" title="drop your edits: the draft from the script again">Back to draft</button>
+    </div></div>`;
+}
+async function ytSend(body, ok) {
+  try { data.youtube = await api(`${R()}/youtube`, body); for (const id of ["yt-title", "yt-desc"]) { const el = $("#" + id); if (el) el.dataset.orig = el.value; }
+        render(); toast(ok); }
+  catch (e) { toast("Error: " + e.message, 6000); }
+}
+const ytSave = () => ytSend({title: $("#yt-title").value, description: $("#yt-desc").value}, "Saved");
+const ytReset = () => { if (confirm("Drop your edits and go back to the draft?")) { $("#yt-title").value = $("#yt-title").dataset.orig; $("#yt-desc").value = $("#yt-desc").dataset.orig; ytSend({reset: true}, "Back to the draft"); } };
+async function ytCopy(sel) {
+  const el = $(sel);
+  try { await navigator.clipboard.writeText(el.value); } catch { el.select(); document.execCommand("copy"); }
+  toast("Copied");
+}
 const music = () => act(() => api(`${R()}/music`, {tags: $("#mtags").value, bpm: +$("#mbpm").value, key: $("#mkey").value}), "Music queued");
 const reveal = rel => act(() => api(`${R()}/reveal`, {file: rel}), "Opening the folder…");
 async function screenshot(rel) {

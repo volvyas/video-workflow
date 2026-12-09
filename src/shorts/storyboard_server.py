@@ -27,6 +27,7 @@ from urllib.parse import unquote, urlparse
 from shorts import storyboard
 from shorts import office, progress
 from shorts import tags as run_tags
+from shorts import youtube
 from shorts.config import Env
 from shorts.context import Context
 from shorts.run import Run
@@ -188,7 +189,7 @@ class Storyboard:
         run = self.run(parts[1])
         rest = parts[2:]
         if method == "GET" and not rest:
-            return 200, storyboard.summary(run)
+            return 200, {**storyboard.summary(run), "youtube": youtube.get(run, self.ctx_for(run).app)}
         if method != "POST":
             return 405, {"error": "use POST"}
         ctx = self.ctx_for(run)
@@ -260,6 +261,11 @@ class Storyboard:
             except ValueError as e:
                 return 400, {"error": str(e)}
             return 400, {"error": "give add or remove"}
+        if action == "youtube":  # {"title", "description"} saves; {"reset": true} goes back to the draft
+            app = ctx.app
+            if body.get("reset"):
+                return 200, youtube.reset(run, app)
+            return 200, youtube.save(run, app, str(body.get("title") or ""), str(body.get("description") or ""))
         if action == "music":
             tags, bpm, key = body.get("tags"), body.get("bpm"), body.get("key")
             return 202, submit("gpu", run.id, "music",
