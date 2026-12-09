@@ -44,3 +44,9 @@ Ideas for `shorts film` trailers (1950s-60s photorealistic sci-fi thrillers, pra
 - **Sitcom** genre with `shorts movie` (16:9, any genre): a 1950s-60s TV sitcom look (living-room set, studio
   lighting, laugh track?). Not started.
 - **Apocalypse** genre with `shorts movie`: end-of-the-world story. Not started.
+
+## The Cavemen (series; the user, 2026-12-09)
+
+- **The wheel, part 2** (the user's idea, later): Ugg has built a stone-age car, unfinished, one wheel missing.
+  Grog: "Does it drive?" Ugg: "Yes, it drives me crazy." Design our own vehicle (logs, stone wheels, hides), never
+  the Flintstones car. Render risk: a vehicle on three wheels must stay still (LTX flipped carts; H3 untested on it).
