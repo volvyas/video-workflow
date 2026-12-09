@@ -36,8 +36,10 @@ Updated 2026-12-09.
     walks backwards, falls out of the window, Betty runs to it, "Gravity still works." from below), one 12 s take,
     the doctor and Betty from Fascinating: `runs/20261209_a-scientist-walks-backwards-measuring-with-a-tap`.
     v2 rendered (H3, 2026-12-10): he walks back and falls out, "I'm alright!" / "I guess gravity still works!".
-    The user picked the fall at 3x (4.5-5.8 s sped up in the final); "I'm alright!" re-voiced into the doctor's real
-    voice (his "Fascinating." from that film's take, Chatterbox VC). Final 13.7 s in the run (made by hand: a
+    The user picked the fall at 3x (4.5-5.8 s sped up in the final); "I'm alright!" in the doctor's voice: VC and IndexTTS
+    clones from his one word "Fascinating." didn't sound like him; LTX shouting the line from Fascinating's doctor
+    keyframe did (the user picked seed 222, "from far below": thinner, -9 dB, light echo;
+    `scratch/film/gravity_h3/v2/voice/ltx/`, backup `v2/backup_before_shout/`). Final 13.7 s in the run (made by hand: a
     re-assemble undoes the 3x; the steps and files are in `scratch/film/gravity_h3/v2/`). Waiting for the verdict.
   - The Cavemen, the user's picks: the first dog (`runs/20261209_grog-holds-a-wolf-on-a-vine-leash-ugg-throws-a-s`),
     the dentist (`runs/20261209_grog-has-a-toothache-ugg-ties-a-vine-from-grogs`), the first haircut
