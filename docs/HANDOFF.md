@@ -51,7 +51,8 @@ Updated 2026-12-09.
   - The Cavemen, the user's picks: the first dog (`runs/20261209_grog-holds-a-wolf-on-a-vine-leash-ugg-throws-a-s`),
     the dentist (`runs/20261209_grog-has-a-toothache-ugg-ties-a-vine-from-grogs`), the first haircut
     (`runs/20261209_grog-sits-proudly-with-a-fur-cape-while-ugg-trim`; risk: the bald side must appear when he turns
-    his head, H3 doesn't conjure what the first frame hides). Scripts: `scratch/film/cavemen3.py`. 10-11 s each,
+    his head, H3 doesn't conjure what the first frame hides). The haircut was approved and rendering in H3 on
+    2026-12-10; the laptop restarted mid-render, resumed 19:34 (`scratch/haircut_resume.log`). Scripts: `scratch/film/cavemen3.py`. 10-11 s each,
     ending on the punchline (the length check warns under 12 s: deliberate).
 
 - **Upload rules** (2026-12-09): `docs/YOUTUBE_RULES.md`, titles/descriptions/hashtags for new uploads (old videos
