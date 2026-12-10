@@ -1377,3 +1377,5 @@ def test_voice_refs_need_a_film_voice_and_a_provider_that_takes_them(tmp_path):
     assert film.voice_refs(run, f, [0, 1], object()) == []  # LTX: no references
     with pytest.raises(ValueError):
         film.make_film_voice(run, "nobody", [src])
+    with pytest.raises(ValueError):  # not rendered yet: its lines are TTS, not the film voice
+        film.make_film_voice(run, "doctor")

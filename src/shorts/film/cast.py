@@ -218,8 +218,10 @@ def make_film_voice(run: Run, cid: str, extra: list[Path] = (), rate: int = 2400
     film = load(run)
     if cid not in {c.id for c in film.cast}:
         raise ValueError(f"{cid!r} is not in the cast of {run.id}")
+    # before the takes exist the lines are TTS from the stock sample, not the voice viewers hear
+    rendered = run.stage("motion").status == "done"
     sources = [run.scene_file("audio", i, "wav") for i, s in enumerate(film.shots)
-               if s.kind == "dialogue" and s.speaker == cid]
+               if rendered and s.kind == "dialogue" and s.speaker == cid]
     sources = [p for p in sources if p.exists()] + [Path(p) for p in extra]
     gap = np.zeros(int(0.35 * rate), np.float32)
     parts = [x for p in sources if len(v := _voiced(p, rate)) for x in (v, gap)]
