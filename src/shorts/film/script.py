@@ -47,6 +47,10 @@ def create_from(ctx: Context, script: FilmScript, premise: str = "") -> Run:
     run.write_json("film.json", script)
     run.write_json("script.json", to_script(script))
     run.finish("script", format=script.format, look=script.look, shots=len(script.shots), hand_written=True)
+    if ctx.app.film_rename_to_title:
+        from shorts import rename
+
+        rename.rename(ctx.app, run)
     return run
 
 

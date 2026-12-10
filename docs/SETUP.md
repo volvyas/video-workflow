@@ -479,6 +479,10 @@ switched off so our prompt goes in as written). ~55 s per 4 s dialogue shot.
   (`FILM_TITLE_SECONDS`), the tagline over the last shot, and plain white serif subtitles (`FILM_SUB_FONT`),
   narrator in italics, no karaoke highlighting. The promo line's flying title cards sit in the lower third
   (`FILM_PROMO_Y`, the card's centre as a share of the height) so the last shot stays visible.
+- **Run folders named by title** (`FILM_RENAME_TO_TITLE=true`, 2026-12-10): a film run starts as
+  `runs/<date>_<premise>` and is renamed to `runs/<date>_<title>` once the script is written (the title card, else
+  the YouTube title before ` | `). Rename by hand with `uv run shorts rename runs/<run> ["Title"]`. Old names are
+  kept in `runs/.renamed.json`: a path with an old name still opens, and `history/scripts.json` follows.
 - **Cold open** (`FILM_COLD_OPEN=true`, short films): shot 1 is a character in a medium close-up saying a short,
   tense line from the first second; the script LLM is told so and `problems()` flags other openings. The title card
   then lands after that line (`FILM_TITLE_AT=after_line`, may run into shot 2; `start` = over the opening shot from

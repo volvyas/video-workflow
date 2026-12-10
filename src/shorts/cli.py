@@ -287,6 +287,23 @@ def look_cmd(
     typer.echo(rep.text())
 
 
+@app.command("rename")
+def rename_cmd(
+    runs: Annotated[list[Path], typer.Argument(help="Run folders")],
+    title: Annotated[Optional[str], typer.Option("--title", "-t", help="The name to use (default: the film's title)")] = None,
+):
+    """Rename run folders to <date>_<title> (the film's title card, else its YouTube title before ' | '). Old paths
+    keep working (runs/.renamed.json)."""
+    from shorts import rename
+    from shorts.run import Run
+
+    for r in runs:
+        run = Run.open(r)
+        old = run.id
+        rename.rename(ctx().app, run, title)
+        typer.echo(f"{old} -> {run.id}" if run.id != old else f"{old}: unchanged")
+
+
 @app.command("voiceprint")
 def voiceprint_cmd(
     run_dir: Annotated[Path, typer.Argument(help="A film run whose lines the character speaks")],

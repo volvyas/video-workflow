@@ -52,6 +52,15 @@ def slugify(text: str, max_len: int = 48) -> str:
     return s[:max_len].rstrip("-") or "untitled"
 
 
+RENAMED = ".renamed.json"  # in the runs folder: {old folder name: current name}, written by shorts.rename
+
+
+def renamed(runs_dir: Path) -> dict[str, str]:
+    """Old run folder names -> their current names (renamed runs: the premise name became the title)."""
+    p = Path(runs_dir) / RENAMED
+    return json.loads(p.read_text()) if p.exists() else {}
+
+
 class StageRecord(BaseModel):
     status: str = "pending"  # pending | running | done | failed | waiting (storyboard approval)
     provider: str | None = None
@@ -98,6 +107,9 @@ class Run:
 
     @classmethod
     def open(cls, path: Path) -> "Run":
+        path = Path(path)
+        if not path.exists():  # a run renamed to its title (shorts.rename): old paths in scripts still open
+            path = path.with_name(renamed(path.parent).get(path.name, path.name))
         run = cls(path)
         if not run.manifest_path.exists():
             raise FileNotFoundError(f"not a run folder (no manifest.json): {path}")

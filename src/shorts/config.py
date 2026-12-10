@@ -101,6 +101,9 @@ class AppSettings(BaseModel):
     # short films open cold: shot 1 is a character on camera saying a short, tense line (the Mothman trailer's
     # "It's an owl, for sure." kept 64 % of viewers past the first second; Row Thirteen's still wide shot 50 %)
     film_cold_open: bool = True
+    # a film run's folder is renamed to its title once the script is written (the premise name said nothing about
+    # which film it is, the user 2026-12-10): 20261209_the-cavemen-the-first-haircut (shorts.rename)
+    film_rename_to_title: bool = True
     film_sub_font: str = "Libre Baskerville"  # period subtitles; narrator in italics
     film_sub_margin: int = 300
     film_line_lufs: float | None = -18.0  # every line (narrator, characters) at the same loudness; off = as made

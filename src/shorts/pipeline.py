@@ -6,7 +6,7 @@ import logging
 import traceback
 from collections.abc import Callable
 
-from shorts import film, history, storyboard
+from shorts import film, history, rename, storyboard
 from shorts.context import Context
 from shorts.media.assemble import assemble
 from shorts.models import StoredIdea
@@ -32,6 +32,8 @@ def _provider_name(ctx: Context, stage: str) -> str:
 def _script(ctx: Context, run: Run) -> None:
     if film.is_film(run):
         film.write_script(ctx, run)
+        if ctx.app.film_rename_to_title:
+            rename.rename(ctx.app, run)  # the folder carries the title from now on, not the premise
         return
     history.check_idea(ctx, run)  # before spending LLM time on the script
     script.write_script(ctx, run)
@@ -84,9 +86,10 @@ def execute(ctx: Context, runs: list[Run], stages: list[str] | None = None, *, f
     for s in sorted(force, key=STAGES.index):
         for r in runs:
             r.invalidate(s)
-    status: dict[str, str] = {r.id: "ok" for r in runs}
+    # by the run object: a film run is renamed to its title during the script stage (shorts.rename)
+    status: dict[int, str] = {id(r): "ok" for r in runs}
     for stage in stages:
-        active = [r for r in runs if status[r.id] == "ok" and (not r.is_done(stage) or only_scenes)]
+        active = [r for r in runs if status[id(r)] == "ok" and (not r.is_done(stage) or only_scenes)]
         if not active:
             continue
         log.info("=== stage %s (%d run%s)", stage, len(active), "s" if len(active) > 1 else "")
@@ -104,7 +107,7 @@ def execute(ctx: Context, runs: list[Run], stages: list[str] | None = None, *, f
                 if r.id in errs:
                     log.error("[%s] stage %s failed: %s", r.id, stage, errs[r.id])
                     r.fail(stage, errs[r.id])
-                    status[r.id] = f"{stage}: {errs[r.id]}"
+                    status[id(r)] = f"{stage}: {errs[r.id]}"
                 else:
                     r.finish(stage)
             for kind in (_UNLOAD_AFTER.get(stage), _UNLOAD_ALSO.get(stage)):
@@ -124,14 +127,14 @@ def execute(ctx: Context, runs: list[Run], stages: list[str] | None = None, *, f
                 rec.status, rec.error = storyboard.WAITING, None
                 r.save()
                 log.info("[%s] %s", r.id, e)
-                status[r.id] = f"waiting: {e}"
+                status[id(r)] = f"waiting: {e}"
             except Exception as e:  # noqa: BLE001 - one bad run must not stop the batch
                 log.error("[%s] stage %s failed: %s", r.id, stage, e)
                 log.debug(traceback.format_exc())
                 r.fail(stage, f"{type(e).__name__}: {e}")
                 if not film.is_film(r):
                     history.record_failure(ctx, r, stage, e)
-                status[r.id] = f"{stage}: {e}"
+                status[id(r)] = f"{stage}: {e}"
         if stage in _UNLOAD_AFTER:
             ctx.unload(_UNLOAD_AFTER[stage])
-    return status
+    return {r.id: status[id(r)] for r in runs}
