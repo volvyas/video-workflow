@@ -28,6 +28,13 @@ Updated 2026-12-09.
   Speed: comfy kitchen attention (ModelAttentionBackend, INT8) is 2.2x faster with no visible difference (the user
   checked `out/compare_kitchen.mp4`): the default for H3 from now on. More Tea? remade in H3 in its run (2026-12-09, the user chose take 2 A): take 1 = the H3 test take with its repeated "More tea?" replaced by room sound, take 2 A trimmed at H3's own cut (frame 12) so it is one clean cut to the bag; final 22.7 s. Backup of the LTX version `scratch/film/moretea_h3/backup/`, script `install.py`, side-by-side `scratch/film/moretea_h3/compare_old_new.mp4`. Waiting for the user's verdict. More Tea? is already uploaded: the H3 version is not for re-upload (memory no-duplicate-uploads).
 
+- **Film voices for H3** (2026-12-10, committed fa01e48, storyboard restarted): H3 speaks a character's lines in
+  their stored film voice (`cast/<id>_filmvoice.wav`, `shorts voiceprint`, SETUP "Film voices"). Test
+  `scratch/film/h3voice/` (the user: "very close"). The doctor's voice is in the GRAVITY and Fascinating casts.
+  Open: Grog, Ugg and Betty have only one or two short lines per film and may sound different across films; the
+  user is to pick (`scratch/film/voiceprints/listen_who_is_who.wav`), then make 7 s+ samples (LTX/H3 lines from
+  their keyframe, as for the doctor) before the three Cavemen runs are approved.
+
 ## Waiting for the user
 
 - **H3 films on their way to the approve gate** (2026-12-09, style profile `h3`, rendered with MiniMax H3 once
