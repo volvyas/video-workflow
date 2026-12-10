@@ -102,14 +102,18 @@ from shorts.film.cast import (  # noqa: F401
     _kokoro_sample,
     _voice_map,
     apply_voice_effect,
+    MAX_VOICE_REFS,
     cast_dir,
+    film_voice,
     make_cast,
+    make_film_voice,
     make_portrait,
     make_prop,
     portrait,
     promo_voice,
     prop_words,
     voice_for,
+    voice_refs,
     voice_sample,
 )
 from shorts.film.prompts import (  # noqa: F401

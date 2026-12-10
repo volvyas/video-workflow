@@ -181,6 +181,14 @@ VOICE_DESC = {
 }
 
 
+def _voice(film: FilmScript, cid: str, refs: tuple[str, ...] | list[str] = ()) -> str:
+    """How a speaker's voice is described: their reference recording as H3 tags it (<Audio 1> = the first in refs,
+    the speakers that have a film voice), else the cast voice's words."""
+    if cid in refs:
+        return f"in the voice of <Audio {list(refs).index(cid) + 1}>"
+    return VOICE_DESC.get(next((c.voice for c in film.cast if c.id == cid), ""), "")
+
+
 def _who(film: FilmScript, cid: str, shot=None) -> str:
     """'the man' / 'the woman' / ...; in a shot with two people of the same kind, 'the man on the left' / 'on the
     right' by their order in the shot's characters (left to right), so LTX can tell the speaker from the listener
@@ -216,7 +224,7 @@ def _noun(c) -> str:
     return {"woman": "the woman", "woman_british": "the woman", "child": "the child"}.get(c.voice, "the man")
 
 
-def talk_prompt(film: FilmScript, index: int) -> str:
+def talk_prompt(film: FilmScript, index: int, refs: tuple[str, ...] | list[str] = ()) -> str:
     """Dialogue shots: LTX acts and speaks the line itself (natural face and body), from the first frame.
     The voice is converted to the character's cast voice afterwards, keeping the timing."""
     s = film.shots[index]
@@ -228,7 +236,7 @@ def talk_prompt(film: FilmScript, index: int) -> str:
         scene = re.sub(rf"\b(?:the )?{re.escape(c.id.upper())}\b", _who(film, c.id, s), scene)
     scene = prop_words(film, scene)
     speaker = _who(film, s.speaker, s)
-    voice = VOICE_DESC.get(next((c.voice for c in film.cast if c.id == s.speaker), ""), "")
+    voice = _voice(film, s.speaker, refs)
     line = plain(s.line).replace('"', "'")
     from shorts.media.speech import TONES, pieces
 
@@ -295,7 +303,7 @@ def _plain(film: FilmScript, text: str) -> str:
     return prop_words(film, text).strip().rstrip(".")
 
 
-def scene_prompt(film: FilmScript, shots: list[int]) -> str:
+def scene_prompt(film: FilmScript, shots: list[int], refs: tuple[str, ...] | list[str] = ()) -> str:
     """LTX-2.5 multishot: the whole scene as ONE chronological paragraph with named hard cuts; each cut re-states
     the framing; spoken lines are quoted; narrator lines are not (the narration is added later)."""
     first = shots[0]
@@ -306,7 +314,7 @@ def scene_prompt(film: FilmScript, shots: list[int]) -> str:
         body = _plain(film, s.action) if s.kind != "dialogue" else ""
         if s.kind == "dialogue":
             who = _who(film, s.speaker)
-            voice = VOICE_DESC.get(next((c.voice for c in film.cast if c.id == s.speaker), ""), "")
+            voice = _voice(film, s.speaker, refs)
             other = next((_who(film, c, s) for c in s.characters if c != s.speaker), "")
             face = (f"turns to {other}, looks at {other} and says {voice}" if other else
                     f"faces the camera with the head up and says {voice}")  # people talking face each other
@@ -323,7 +331,7 @@ def scene_prompt(film: FilmScript, shots: list[int]) -> str:
     return " ".join(p.replace("..", ".") for p in parts)
 
 
-def _beat(film: FilmScript, i: int) -> str:
+def _beat(film: FilmScript, i: int, refs: tuple[str, ...] | list[str] = ()) -> str:
     """One shot of a continuous take as a beat: its action, or the character saying the line (quoted) and then
     the action."""
     s = film.shots[i]
@@ -335,7 +343,7 @@ def _beat(film: FilmScript, i: int) -> str:
     if s.kind != "dialogue":
         return action
     who = _who(film, s.speaker, s)
-    voice = VOICE_DESC.get(next((c.voice for c in film.cast if c.id == s.speaker), ""), "")
+    voice = _voice(film, s.speaker, refs)
     others = [w for c in s.characters if c != s.speaker and (w := _who(film, c, s)) != who]
     # people talking look at each other, not into the lens: LTX turned Tommy to the camera for his line though
     # the keyframe had him looking up at his mother (The January Truck, 2026-12-03)
@@ -355,7 +363,8 @@ def _beat(film: FilmScript, i: int) -> str:
 _LEAVES = re.compile(r"\bout of (the )?frame\b|\bleaves the frame\b|\bexits? the frame\b", re.I)
 
 
-def take_prompt(film: FilmScript, shots: list[int], plan: list[float] | None = None) -> str:
+def take_prompt(film: FilmScript, shots: list[int], plan: list[float] | None = None,
+                refs: tuple[str, ...] | list[str] = ()) -> str:
     """A scene as ONE continuous LTX take: the start image, the setting, then the shots' beats in order. Timed
     beats kept two characters in sync in the long-take test (Walter speaks, then the mannequins turn behind him,
     2026-11-24). `plan`: seconds per shot; the beats then get times, so a character doesn't speak over the
@@ -388,7 +397,7 @@ def take_prompt(film: FilmScript, shots: list[int], plan: list[float] | None = N
     # behind him, 2 of 3 takes, 2026-11-24)
     at = 0.0
     for k, i in enumerate(shots):
-        beat = _beat(film, i).rstrip(". ")
+        beat = _beat(film, i, refs).rstrip(". ")
         end = at + (plan[k] if plan else 0.0)
         if beat:
             beat = beat[0].upper() + beat[1:]

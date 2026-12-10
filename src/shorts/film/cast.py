@@ -161,3 +161,76 @@ def apply_voice_effect(path: Path, effect: str) -> float:
     ffmpeg.run(["-i", path, "-af", chain, "-ac", "1", "-c:a", "pcm_s16le", tmp])
     tmp.replace(path)
     return ffmpeg.duration(path)
+
+
+# ------------------------------------------------------------ film voices (H3 voice reference)
+MAX_VOICE_REFS = 3  # MiniMaxH3ReferenceToVideo takes up to 3 reference audios
+
+
+def film_voice(run: Run, cid: str) -> Path:
+    """A character's voice as viewers heard it in a film (the video model's own voice, which cast/<id>_voice.wav
+    is not), 5-15 s; H3 speaks their lines in it when the voice workflow is set. Copied along with the portrait
+    when a character comes back (the doctor of Fascinating in GRAVITY, 2026-12-10)."""
+    return run.path / "cast" / f"{cid}_filmvoice.wav"
+
+
+def voice_refs(run: Run, film: FilmScript, shots: list[int], provider) -> list[tuple[str, Path]]:
+    """The speakers of these shots that have a film voice, in the order they first speak (at most 3), when the
+    provider can take voice references; [] otherwise."""
+    if not getattr(provider, "voice_refs", False):
+        return []
+    out: dict[str, Path] = {}
+    for i in shots:
+        s = film.shots[i]
+        if s.kind == "dialogue" and s.speaker not in ("", "narrator") and s.speaker not in out:
+            if (f := film_voice(run, s.speaker)).exists():
+                out[s.speaker] = f
+    return list(out.items())[:MAX_VOICE_REFS]
+
+
+def _voiced(path: Path, rate: int = 24000, top_db: float = 25.0, margin: float = 0.1):
+    """The samples of a recording from its first to its last loud moment (within top_db of the loudest), with a
+    small margin; peak-normalized to 0.7."""
+    import subprocess
+
+    import numpy as np
+
+    raw = subprocess.run([ffmpeg.ffmpeg_bin(), "-v", "error", "-i", str(path), "-ac", "1", "-ar", str(rate), "-f",
+                          "s16le", "-"], capture_output=True, check=True).stdout
+    a = np.frombuffer(raw, np.int16).astype(np.float32) / 32768
+    win = rate // 50
+    if len(a) < win:
+        return a[:0]
+    db = 20 * np.log10(np.sqrt((a[: len(a) // win * win].reshape(-1, win) ** 2).mean(axis=1)) + 1e-9)
+    loud = np.flatnonzero(db > db.max() - top_db)
+    pad = int(margin * rate)
+    a = a[max(0, loud[0] * win - pad): min(len(a), (loud[-1] + 1) * win + pad)]
+    return a / (np.abs(a).max() + 1e-9) * 0.7
+
+
+def make_film_voice(run: Run, cid: str, extra: list[Path] = (), rate: int = 24000) -> tuple[Path, float]:
+    """The character's film voice from their lines in this run (audio/scene_NN.wav of their dialogue shots: the
+    video model's voice taken from the take) plus any extra recordings, trimmed to the speech, 0.35 s apart.
+    Returns the file and its length. A single short word was too little for cloning (the doctor's
+    "Fascinating.", 2026-12-10); H3 caught his voice from 7 s."""
+    import numpy as np
+
+    film = load(run)
+    if cid not in {c.id for c in film.cast}:
+        raise ValueError(f"{cid!r} is not in the cast of {run.id}")
+    sources = [run.scene_file("audio", i, "wav") for i, s in enumerate(film.shots)
+               if s.kind == "dialogue" and s.speaker == cid]
+    sources = [p for p in sources if p.exists()] + [Path(p) for p in extra]
+    gap = np.zeros(int(0.35 * rate), np.float32)
+    parts = [x for p in sources if len(v := _voiced(p, rate)) for x in (v, gap)]
+    if not parts:
+        raise ValueError(f"no recorded lines of {cid!r} in {run.id}; give recordings with extra")
+    out = film_voice(run, cid)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    raw = out.with_suffix(".s16")
+    (np.concatenate(parts[:-1]) * 32767).astype(np.int16).tofile(raw)
+    try:
+        ffmpeg.run(["-f", "s16le", "-ar", str(rate), "-ac", "1", "-i", raw, out])
+    finally:
+        raw.unlink(missing_ok=True)
+    return out, ffmpeg.duration(out)

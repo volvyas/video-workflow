@@ -629,6 +629,21 @@ steps from the same point; the final matched an unsplit render (SSIM 0.988, `scr
 shows the preview on the take's first card with **Stop render** (stops the AI box's running job), so a bad take
 costs ~8 minutes instead of 25. The split step is node 30 (`SplitSigmas`, step 6) in `workflows/film_action_h3.json`.
 
+**Film voices** (2026-12-10): in our films the video model makes the voices, so `cast/<id>_voice.wav` (the TTS
+sample) is not what viewers heard. `cast/<id>_filmvoice.wav` is: 5-15 s of the character's voice from a finished
+film. With `MOTION_FILM_VOICE_WORKFLOW` set (the `h3` profile sets `workflows/film_action_h3_voice.json`), every
+speaking take whose speakers have one uses `MiniMaxH3ReferenceToVideo` with those voices (up to 3, `<Audio 1>`.. in
+the prompt instead of "in a deep, calm voice") and pins the keyframe as frame 0 with `MiniMaxH3AddGuide`. Test: the
+doctor from 7 s of his voice, "very close" (the user), the first frame the keyframe, no extra render time
+(`scratch/film/h3voice/`). Make one from a character's lines in a finished run (plus any recordings):
+
+```bash
+uv run shorts voiceprint runs/<run> doctor [--from extra.wav ...]
+```
+
+When a character comes back in a new run, copy the file into its `cast/` with the portrait. One word is too little:
+cloning tools failed on the doctor's single "Fascinating."; aim for 5 s or more.
+
 ## 7d. Movies: 3-5 minute 16:9 films (`shorts movie`)
 
 ```bash

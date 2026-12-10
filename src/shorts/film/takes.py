@@ -15,7 +15,7 @@ from shorts.run import Run
 from shorts.film.core import (
     TAKE_SECONDS, is_movie, line_seconds, load, log, one_take, scene_groups, silent, styled_motion, take_groups,
 )
-from shorts.film.cast import apply_voice_effect, voice_for
+from shorts.film.cast import apply_voice_effect, voice_for, voice_refs
 from shorts.film.prompts import _NO_BLINK, default_motion, motion_prompt, scene_prompt, take_prompt, talk_prompt
 
 
@@ -176,6 +176,8 @@ def _render_take(ctx: Context, run: Run, film: FilmScript, shots: list[int], tim
              [i + 1 for i in shots])
     plan = [x * length / sum(need) for x in need]
     seed = run.manifest.seed
+    refs = voice_refs(run, film, shots, primary)  # H3: the speakers in their own film voices
+    voiced = dict(voices=tuple(f for _, f in refs)) if refs else {}
     best: tuple[float, Path, tuple[float, list[float]]] | None = None
     try:
         for attempt in range(1 + max(0, ctx.app.film_take_retries)):
@@ -184,8 +186,8 @@ def _render_take(ctx: Context, run: Run, film: FilmScript, shots: list[int], tim
                 progress.retry(run)
             take = raw if attempt == 0 else raw.with_name(f"{raw.stem}_try{attempt}{raw.suffix}")
             _animate_clean(ctx, run, primary, shots[0], take, camera=film.shots[shots[0]].camera,
-                           prompt=take_prompt(film, shots, plan), duration=length,
-                           speech=any(film.shots[i].kind == "dialogue" for i in shots))
+                           prompt=take_prompt(film, shots, plan, refs=[c for c, _ in refs]), duration=length,
+                           speech=any(film.shots[i].kind == "dialogue" for i in shots), **voiced)
             total = ffmpeg.duration(take)
             spans = _line_spans(ctx, take, film, shots)
             start, cuts = _cut_plan(film, shots, need, total, spans, ctx.app.film_line_lead)
@@ -616,11 +618,16 @@ def generate_motion(ctx: Context, run: Run, only: set[int] | None = None, strict
                 talking = shot.kind == "dialogue" and getattr(p, "speaks", False)
                 if talking:  # LTX acts and speaks the line; long enough for the words plus a breath
                     need = max(t.slot, len(plain(shot.line).split()) / 2.4 + 1.8)
-                    kw = dict(prompt=talk_prompt(film, i), duration=need, speech=True)
+                    kw = dict(duration=need, speech=True)
                 else:
                     kw = dict(prompt=motion_prompt(film, i), duration=t.slot,
                               accents=scene_accents(run, scene, t.start, t.duration))
-                with styled_motion(p, film, ctx.app):
+                with styled_motion(p, film, ctx.app):  # the film's profile decides if voices can be referenced
+                    if talking:
+                        refs = voice_refs(run, film, [i], p)
+                        kw["prompt"] = talk_prompt(film, i, refs=[c for c, _ in refs])
+                        if refs:
+                            kw["voices"] = tuple(f for _, f in refs)
                     text[str(i + 1)] = _animate_clean(ctx, run, p, i, out, camera=scene.camera,
                                                       keep_start=shot.continues, **kw)
                 if talking:

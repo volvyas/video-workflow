@@ -287,6 +287,21 @@ def look_cmd(
     typer.echo(rep.text())
 
 
+@app.command("voiceprint")
+def voiceprint_cmd(
+    run_dir: Annotated[Path, typer.Argument(help="A film run whose lines the character speaks")],
+    character: Annotated[str, typer.Argument(help="The cast id, e.g. doctor")],
+    extra: Annotated[Optional[list[Path]], typer.Option("--from", help="More recordings of the voice")] = None,
+):
+    """Store a character's film voice (cast/<id>_filmvoice.wav) from their lines in a run: H3 then speaks their
+    lines in it. Copy the file with the portrait when the character comes back."""
+    from shorts import film
+    from shorts.run import Run
+
+    out, dur = film.make_film_voice(Run.open(run_dir), character, list(extra or []))
+    typer.echo(f"{out} ({dur:.1f} s){'  -- short: 5 s or more works better' if dur < 5 else ''}")
+
+
 @app.command("compare")
 def compare_cmd(
     videos: Annotated[list[Path], typer.Argument(help="Two or more videos, left to right")],

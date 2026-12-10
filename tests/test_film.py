@@ -1328,3 +1328,52 @@ def test_a_preview_still_being_written_is_not_taken(tmp_path, monkeypatch):
     assert not c.fetch("preview_x_00001_.mp4", "shorts", tmp_path / "p.mp4") and not (tmp_path / "p.mp4").exists()
     body[0] += b"\x00\x00\x00\x08moov"
     assert c.fetch("preview_x_00001_.mp4", "shorts", tmp_path / "p.mp4")
+
+
+def _two_speakers() -> FilmScript:
+    return FilmScript.model_validate({
+        "title": "t", "description": "d", "tags": [], "format": "quick", "look": "black_and_white",
+        "film_title": "", "tagline": "",
+        "cast": [{"id": "doctor", "name": "D", "look": "a scientist", "voice": "man_deep", "voice_effect": "none"},
+                 {"id": "betty", "name": "B", "look": "an assistant", "voice": "woman", "voice_effect": "none"}],
+        "scenes": [{"scene": 1, "setting": "a lab"}],
+        "shots": [{"scene": 1, "speaker": "betty", "line": "Careful!", "characters": ["doctor", "betty"],
+                   "kind": "dialogue", "image_prompt": "DOCTOR and BETTY", "action": "she points", "sound": "hum",
+                   "camera": "zoom_in", "accent": ""},
+                  {"scene": 1, "speaker": "doctor", "line": "Fascinating.", "characters": ["doctor", "betty"],
+                   "kind": "dialogue", "image_prompt": "same", "action": "he nods", "sound": "hum",
+                   "camera": "zoom_in", "accent": ""}],
+        "music": {"tags": "fun", "bpm": 90, "key": "C major"}})
+
+
+def test_speakers_with_a_film_voice_are_told_by_their_reference_tag():
+    f = _two_speakers()
+    plain = film.take_prompt(f, [0, 1])
+    assert "in a deep, calm voice" in plain and "<Audio" not in plain
+    p = film.take_prompt(f, [0, 1], refs=["doctor"])
+    assert "says in the voice of <Audio 1>" in p and "in a deep, calm voice" not in p
+    assert "in a clear woman's voice" in p  # betty has no film voice: described as before
+    both = film.take_prompt(f, [0, 1], refs=["betty", "doctor"])
+    assert both.index("<Audio 1>") < both.index("<Audio 2>")
+    assert "in the voice of <Audio 2>" in film.talk_prompt(f, 1, refs=["betty", "doctor"])
+
+
+def test_voice_refs_need_a_film_voice_and_a_provider_that_takes_them(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    run = film.create(ctx, "a grey alien lands in a desert town", "quick", "auto")
+    run.write_json("film.json", _two_speakers().model_dump())
+    f = film.load(run)
+
+    class H3:
+        voice_refs = True
+
+    assert film.voice_refs(run, f, [0, 1], H3()) == []  # no film voices yet
+    film.cast_dir(run).mkdir(exist_ok=True)
+    src = tmp_path / "line.wav"  # half a second of quiet, a second of tone, quiet again
+    ffmpeg.run(["-f", "lavfi", "-i", "sine=f=220:d=1", "-af", "adelay=500,apad=pad_dur=0.5", "-ar", "24000", src])
+    out, dur = film.make_film_voice(run, "doctor", [src, src])
+    assert out == film.film_voice(run, "doctor") and 2.2 < dur < 2.8  # trimmed to the sound, 0.35 s apart
+    assert film.voice_refs(run, f, [0, 1], H3()) == [("doctor", out)]
+    assert film.voice_refs(run, f, [0, 1], object()) == []  # LTX: no references
+    with pytest.raises(ValueError):
+        film.make_film_voice(run, "nobody", [src])

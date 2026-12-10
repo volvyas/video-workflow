@@ -25,6 +25,9 @@ from shorts.providers.base import MotionProvider, ProviderSettings
 class FilmLTXSettings(ProviderSettings):
     action_workflow: Path = Path("workflows/film_action_ltx23.json")
     lipsync_workflow: Path = Path("workflows/film_lipsync_ltx23.json")
+    # a speaking take with the speakers' film voices as references (MiniMax H3's ReferenceToVideo: H3 caught the
+    # doctor's voice from 7 s of it, "very close", 2026-12-10); a missing file = no voice references (LTX has none)
+    voice_workflow: Path = Path("workflows/none_voice.json")
     width: int = 576  # rendered at half this, then 2x latent upscale; 576x1024 keeps 10 s clips fast (~70 s) and
     height: int = 1024  # coherent on 16 GB; 720x1280 took 3.5x longer for 10 s and the character drifted
     fps: int = 25
@@ -70,8 +73,15 @@ class FilmLTX(MotionProvider):
     def lipsync_available(self) -> bool:
         return self.settings.lipsync_workflow.exists()
 
+    @property
+    def voice_refs(self) -> bool:
+        """Takes can speak in the characters' own recorded voices (cast/<id>_filmvoice.wav)."""
+        return self.settings.voice_workflow.exists()
+
     def animate(self, *, image: Path, prompt: str, camera: str, duration: float, seed: int, out_path: Path,
-                accents: tuple[float, ...] = (), audio: Path | None = None, speech: bool = False) -> Path:
+                accents: tuple[float, ...] = (), audio: Path | None = None, speech: bool = False,
+                voices: tuple[Path, ...] | list[Path] = ()) -> Path:
+        """`voices`: the speakers' film voices, <Audio 1>.. in the prompt (with the voice workflow only)."""
         s = self.settings
         want = duration + s.lead_in
         cap = s.max_scene_seconds if "A hard cut transitions" in prompt else s.max_seconds
@@ -87,6 +97,11 @@ class FilmLTX(MotionProvider):
             padded.unlink(missing_ok=True)
             values["seconds"] = round(min(want, s.max_seconds), 2)  # exact shot length (a float input)
             values["prompt"] = f"{s.style}. {prompt} The person speaks the words, lip sync, natural facial expression."
+        elif speech and voices and self.voice_refs:  # H3 speaks the lines in the voices of the references
+            wf = template.load(s.voice_workflow)
+            values["prompt"] = f"{s.style}. {prompt}"
+            values["voice_1"] = self._client.upload_image(Path(voices[0]))
+            add_voices(wf, [self._client.upload_image(Path(v)) for v in voices[1:]])
         elif speech:  # the prompt quotes the line: LTX acts and speaks it
             wf = template.load(s.action_workflow)
             values["prompt"] = f"{s.style}. {prompt}"
@@ -137,6 +152,19 @@ class FilmLTX(MotionProvider):
 
     def unload(self) -> None:
         self._client.free()
+
+
+VOICE_NODE = "50"  # the voice workflow's LoadAudio for <Audio 1>; its reference node is wired by "ref_audio_1"
+
+
+def add_voices(wf: dict, names: list[str]) -> None:
+    """More reference voices for the voice workflow (<Audio 2>, <Audio 3>): a LoadAudio each, wired into the node
+    that takes ref_audios.ref_audio_1."""
+    ref = next(k for k, n in wf.items() if "ref_audios.ref_audio_1" in n.get("inputs", {}))
+    for k, name in enumerate(names, start=2):
+        node = str(int(VOICE_NODE) + k - 1)
+        wf[node] = {"class_type": "LoadAudio", "inputs": {"audio": name}}
+        wf[ref]["inputs"][f"ref_audios.ref_audio_{k}"] = [node, 0]
 
 
 def preview_path(clip: Path) -> Path:
