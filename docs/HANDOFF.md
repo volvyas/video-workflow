@@ -54,9 +54,11 @@ Updated 2026-12-09.
     his head, H3 doesn't conjure what the first frame hides). The haircut was approved and rendering in H3 on
     2026-12-10; the laptop restarted mid-render, resumed 19:34 (`scratch/haircut_resume.log`). Haircut and first dog rendered, but Ugg had no film voice
     (H3 invented one): the user picked H3 take 22, `cast/ugg_filmvoice.wav` (10.2 s, his First Wheel line + 
-    `scratch/film/voiceprints/ugg_h3_22.wav`) now in all three Cavemen runs; both retakes cancelled 21:40 (AI box off),
-    resumed 23:53 with Ugg's voice (`scratch/cavemen_uggvoice2.log`; old clips and finals in
-    `scratch/film/cavemen_uggvoice/backup/`). The dentist was approved and rendered 20:56 (only Grog speaks: fine). Scripts: `scratch/film/cavemen3.py`. 10-11 s each,
+    `scratch/film/voiceprints/ugg_h3_22.wav`) now in all three Cavemen runs; re-rendered 2026-12-11 with Ugg's voice
+    (`scratch/cavemen_uggvoice2.log`; old clips and finals in `scratch/film/cavemen_uggvoice/backup/`): haircut 10.2 s
+    ("Very modern.", the bald top shows), first dog 13.8 s ("Fetch!" / "Good boy.", Grog brings the stick in his mouth),
+    both checked by `shorts look`, no cuts. Waiting for the user's verdict. The dentist rendered 20:56 (only Grog
+    speaks: fine). Scripts: `scratch/film/cavemen3.py`. 10-11 s each,
     ending on the punchline (the length check warns under 12 s: deliberate).
 
 - **Upload rules** (2026-12-09): `docs/YOUTUBE_RULES.md`, titles/descriptions/hashtags for new uploads (old videos
