@@ -54,8 +54,10 @@ Updated 2026-12-09.
     his head, H3 doesn't conjure what the first frame hides). The haircut was approved and rendering in H3 on
     2026-12-10; the laptop restarted mid-render, resumed 19:34 (`scratch/haircut_resume.log`). Haircut and first dog rendered, but Ugg had no film voice
     (H3 invented one): the user picked H3 take 22, `cast/ugg_filmvoice.wav` (10.2 s, his First Wheel line + 
-    `scratch/film/voiceprints/ugg_h3_22.wav`) now in all three Cavemen runs; both films retaken 20:44
-    (`scratch/cavemen_uggvoice.log`, old finals in `scratch/film/cavemen_uggvoice/backup/`). Scripts: `scratch/film/cavemen3.py`. 10-11 s each,
+    `scratch/film/voiceprints/ugg_h3_22.wav`) now in all three Cavemen runs; both retakes cancelled 21:40 (the
+    haircut's H3 takes cut mid-shot twice; the user turned the AI box off). Both runs: approve done, motion and
+    assemble pending, clips moved to `scratch/film/cavemen_uggvoice/backup/` (old finals there too; `final.mp4` in
+    the runs is still the old, wrong-voice one). Next: `shorts resume` each run with the AI box on. Scripts: `scratch/film/cavemen3.py`. 10-11 s each,
     ending on the punchline (the length check warns under 12 s: deliberate).
 
 - **Upload rules** (2026-12-09): `docs/YOUTUBE_RULES.md`, titles/descriptions/hashtags for new uploads (old videos
