@@ -76,6 +76,11 @@ Updated 2026-12-09.
   old paths still open; history backup `scratch/rename/scripts.json.bak`). New films are renamed after the script.
 - **Walt's son**: the user mentioned a film idea about Walt's son; it was never written down. Ask for it and add it
   to NEXT-IDEAS.md.
+- **The Cavemen: the first car** (2026-12-11, the user's idea "The wheel, part 2"): `runs/20261211_the-cavemen-the-first-car`,
+  script `scratch/film/cavemen_car.py` (one ~10 s H3 take, Grog: "Does it drive?" Ugg: "Yes. It drives me crazy.",
+  hook "Stone age car", the car never moves, cast `who`, film voices copied). Keyframe: klein drew 4 wheels for "NO
+  wheel"; reworded positively (a rock in place of the wheel), picked the candidate with the bare corner on the rock.
+  At the approve gate: waiting for the user.
 - **Upload rules** (2026-12-09): `docs/YOUTUBE_RULES.md`, titles/descriptions/hashtags for new uploads (old videos
   stay as they are). Series: "The cavemen" playlist exists (the user, 2026-12-09), channel description set; other series names
   still open (proposed: Robot Butler, The Lab, Take Me To Your Leader).
