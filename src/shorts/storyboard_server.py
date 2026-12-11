@@ -27,7 +27,7 @@ from urllib.parse import unquote, urlparse
 from shorts import storyboard
 from shorts import office, progress
 from shorts import tags as run_tags
-from shorts import youtube
+from shorts import published, youtube
 from shorts.config import Env
 from shorts.context import Context
 from shorts.run import Run
@@ -143,6 +143,7 @@ class Storyboard:
                             "state": storyboard.state(r), "created_at": r.manifest.created_at,
                             "thumb": "images/scene_01.png" if thumb.exists() else None,
                             "archived": (r.path / "archive.zip").exists(), "tags": run_tags.get(r),
+                            "published": published.get(r),
                             "progress": progress.estimate(r),  # a render under way, also one started from the CLI
                             "rendering": any(j["run"] == r.id and j["kind"] == "render" and
                                              j["status"] in ("queued", "running") for j in self.jobs.active())})
@@ -269,6 +270,11 @@ class Storyboard:
             except ValueError as e:
                 return 400, {"error": str(e)}
             return 400, {"error": "give add or remove"}
+        if action == "published":  # {"platform": "youtube" | "tiktok", "on": true}: the user's own checkbox
+            try:
+                return 200, {"published": published.set_(run, str(body.get("platform")), bool(body.get("on")))}
+            except ValueError as e:
+                return 400, {"error": str(e)}
         if action == "youtube":  # {"title", "description"} saves; {"reset": true} goes back to the draft
             app = ctx.app
             if body.get("reset"):

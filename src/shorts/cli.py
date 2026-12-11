@@ -404,6 +404,10 @@ def upload(
     from shorts import history
 
     history.record(c, r, "upload")
+    if c.app.uploader.startswith("youtube"):
+        from shorts import published
+
+        published.set_(r, "youtube", True)  # the storyboard's "Deployed to YT"
     typer.secho(f"uploaded: {url}", fg="green")
 
 

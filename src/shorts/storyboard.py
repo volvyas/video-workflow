@@ -19,6 +19,7 @@ from typing import Any
 from shorts.context import Context
 from shorts.run import Run
 from shorts import tags as run_tags
+from shorts import published
 
 log = logging.getLogger("shorts.storyboard")
 
@@ -778,7 +779,7 @@ def summary(run: Run) -> dict[str, Any]:
     return {
         "id": run.id, "topic": m.topic, "style": m.style_profile, "created_at": m.created_at,
         "stages": {k: {"status": v.status, "error": v.error} for k, v in m.stages.items()},
-        "state": state(run), "tags": run_tags.get(run),
+        "state": state(run), "tags": run_tags.get(run), "published": published.get(run),
         "title": script.title if script else "", "description": script.description if script else "",
         "narration": script.narration if script else "", "visual_style": script.visual_style if script else "",
         "music": {"file": _rel(run, music) if music else None, "mtime": music.stat().st_mtime if music else 0,
