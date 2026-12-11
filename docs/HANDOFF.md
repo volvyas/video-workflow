@@ -86,7 +86,12 @@ Updated 2026-12-09.
   view at a slight angle: keyframe `key_6363` (Ugg beside the mast, Grog by the front wheel, the sail flaps). Car 88
   without the sail and the other sails in `cast/candidates/`, keyframes `images/candidates/scene_01_v2..v4_*`.
   3 references (grog, ugg, cart; klein's limit 2, raised by env for this only): a storyboard reroll of shot 1 fails
-  unless `IMAGE_KLEIN_MAX_REFS=3`. At the approve gate: waiting for the user.
+  unless `IMAGE_KLEIN_MAX_REFS=3`. At the approve gate, but the user rejects all keyframes: **wheels**. In angled
+  views klein draws the far front wheel at 90 degrees to the near one (each wheel a disc facing the camera); the sail
+  prop `sail_61` already has it, car 88 (pure profile) is right. "Happens very often": find the right way to set up
+  wheels on movables. Test ready, not run (the AI box went off): `uv run python scratch/film/car_v2.py wheels A`
+  (keyframe in pure profile) and `wheels B` (angled, the two axles described), on car 88 without touching the run.
+  If both fail: lock the geometry with a blockout as klein's starting image (img2img; the graph needs an init latent).
 - **Upload rules** (2026-12-09): `docs/YOUTUBE_RULES.md`, titles/descriptions/hashtags for new uploads (old videos
   stay as they are). Series: "The cavemen" playlist exists (the user, 2026-12-09), channel description set; other series names
   still open (proposed: Robot Butler, The Lab, Take Me To Your Leader).
