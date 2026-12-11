@@ -89,9 +89,11 @@ Updated 2026-12-09.
   unless `IMAGE_KLEIN_MAX_REFS=3`. At the approve gate, but the user rejects all keyframes: **wheels**. In angled
   views klein draws the far front wheel at 90 degrees to the near one (each wheel a disc facing the camera); the sail
   prop `sail_61` already has it, car 88 (pure profile) is right. "Happens very often": find the right way to set up
-  wheels on movables. Test ready, not run (the AI box went off): `uv run python scratch/film/car_v2.py wheels A`
-  (keyframe in pure profile) and `wheels B` (angled, the two axles described), on car 88 without touching the run.
-  If both fail: lock the geometry with a blockout as klein's starting image (img2img; the graph needs an init latent).
+  wheels on movables. Side views only is NOT an option (the user: fine for some scenes, "nonono" for most): angled
+  views must work. Tests to run when the box is on, angled views only: B = the two axles described
+  (`uv run python scratch/film/car_v2.py wheels B`); D = a prop picture made at the shot's own angle, picked by eye
+  for parallel wheels, so klein copies right geometry; C = a blockout (box on four wheels at the shot's angle,
+  Blender) as klein's starting image (img2img, the graph needs an init latent): the general fix if B and D fail.
 - **Upload rules** (2026-12-09): `docs/YOUTUBE_RULES.md`, titles/descriptions/hashtags for new uploads (old videos
   stay as they are). Series: "The cavemen" playlist exists (the user, 2026-12-09), channel description set; other series names
   still open (proposed: Robot Butler, The Lab, Take Me To Your Leader).
