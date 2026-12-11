@@ -38,6 +38,7 @@ A 1950s caveman discovers the wheel... sort of.          <- what happens, with t
 New retro gag every day. Series: The cavemen          <- the series / playlist
 What should he invent next?                               <- a question for the comments
 Made with AI tools.                                       <- honest note
+Video powered by MiniMax H3.                              <- H3 films only: required by the licence exemption
 #shorts #comedy #1950s #retro #caveman
 ```
 
@@ -70,7 +71,9 @@ comment in the first days.
 ## Upload checklist
 
 - Title, description and hashtags by the rules above; Shorts (vertical, under 60 s); not made for kids.
-- "Altered or synthetic content" ticked (realistic AI people).
+- "Altered or synthetic content" ticked (realistic AI people). TikTok: the "AI-generated content" label on.
+- H3 films (style profile h3): the description says "Video powered by MiniMax H3." (the H3 licence exemption,
+  2026-12-11: marked as AI content and powered by MiniMax H3, they may be shown in the US/EU/UK/KR too).
 - Added to its series playlist.
 - Posted about an hour before the audience peak (Studio -> Audience -> "When your viewers are on YouTube").
 - Behind-the-scenes / pipeline videos (agents, the office) don't go on this channel: its viewers want gags.

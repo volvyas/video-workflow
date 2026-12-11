@@ -197,6 +197,9 @@ class AppSettings(BaseModel):
     # cut on phones; the note is the honest AI line the drafted description carries (empty: no line, no check)
     youtube_title_max_chars: int = 50
     youtube_ai_note: str = "Made with AI tools."
+    # MiniMax H3 films may be shown outside its licence territory (US/EU/UK/KR) only marked as AI content and as
+    # powered by MiniMax H3 (the user's exemption, 2026-12-11): H3 runs' drafts carry this line and are checked for it
+    youtube_h3_note: str = "Video powered by MiniMax H3."
     # The office page (/office) asks ComfyUI and llama-swap what they are doing, every 5 s at most; off when the
     # box should not be polled (it only reads /queue, /system_stats and /running).
     office_box_probe: bool = True

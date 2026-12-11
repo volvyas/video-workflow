@@ -73,10 +73,16 @@ def hashtags(kind: str, film_tags: list[str]) -> list[str]:
     return out[:MAX_HASHTAGS]
 
 
+def is_h3(run: Run) -> bool:
+    """Rendered with MiniMax H3 (style profile h3): its licence exemption wants the film marked as powered by it."""
+    return (run.manifest.style_profile or "") == "h3"
+
+
 def draft(run: Run, app: AppSettings) -> dict:
     kind = run_tags.base_tag(run)
     title, desc, film_tags = _source(run)
-    lines = [_strip_tags(desc), SERIES_LINE.get(kind, ""), app.youtube_ai_note, " ".join(hashtags(kind, film_tags))]
+    lines = [_strip_tags(desc), SERIES_LINE.get(kind, ""), app.youtube_ai_note,
+             app.youtube_h3_note if is_h3(run) else "", " ".join(hashtags(kind, film_tags))]
     return {"title": draft_title(kind, title),
             "description": "\n".join(x for x in lines if x)}
 
@@ -101,7 +107,7 @@ def title_problems(title: str, kind: str, max_chars: int) -> list[str]:
     return out
 
 
-def description_problems(text: str, app: AppSettings) -> list[str]:
+def description_problems(text: str, app: AppSettings, h3: bool = False) -> list[str]:
     found = [h.lower() for h in re.findall(r"#\w+", text)]
     out = []
     if not found:
@@ -121,6 +127,8 @@ def description_problems(text: str, app: AppSettings) -> list[str]:
         out.append("add a question for the comments (\"What should he invent next?\")")
     if app.youtube_ai_note and "ai" not in re.findall(r"[a-z]+", words.lower()):
         out.append(f'say it was made with AI ("{app.youtube_ai_note}")')
+    if h3 and app.youtube_h3_note and "minimax h3" not in words.lower():
+        out.append(f'an H3 film must say it is powered by MiniMax H3 ("{app.youtube_h3_note}"; its licence)')
     return out
 
 
@@ -138,7 +146,7 @@ def get(run: Run, app: AppSettings) -> dict:
     kind = run_tags.base_tag(run)
     return {"title": title, "description": desc, "saved": saved is not None,
             "title_problems": title_problems(title, kind, app.youtube_title_max_chars),
-            "description_problems": description_problems(desc, app)}
+            "description_problems": description_problems(desc, app, h3=is_h3(run))}
 
 
 def save(run: Run, app: AppSettings, title: str, description: str) -> dict:

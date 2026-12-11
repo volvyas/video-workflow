@@ -626,9 +626,11 @@ The workflow uses ComfyUI's "comfy kitchen attention" (INT8): 2.2x faster, no vi
   short and glue them by the last frame (seamless in the test).
 - H3 animates what the first frame shows: the previous take must end with the props the next one needs.
 - It may cut to a closer framing by itself (trained on multi-shot video) and may repeat a line: check the transcript.
-- **Licence (MiniMax H3 Community):** running it in Ukraine is allowed, but it forbids displaying outputs outside its
-  territory (the US, EU, UK and South Korea are excluded). YouTube and TikTok show videos worldwide: decide before
-  publishing an H3 film.
+- **Licence (MiniMax H3 Community):** running it in Ukraine is allowed; the licence forbids displaying outputs outside
+  its territory (the US, EU, UK and South Korea are excluded), but the user got an exemption (2026-12-11): H3 films
+  may be published there when marked as AI content and as powered by MiniMax H3. The storyboard's YouTube draft of
+  an H3 run adds `YOUTUBE_H3_NOTE` ("Video powered by MiniMax H3.") and its check flags a description without it;
+  tick YouTube's "Altered or synthetic content" and TikTok's "AI-generated content" label on upload.
 
 The `h3` profile also sets `FILM_MIN_MOTION=0.4`: wide H3 takes with small people scored 0.79-0.87 while
 clearly moving and were thrown away at the LTX limit 0.9.
@@ -799,7 +801,7 @@ For each approved, finished run:
 1. **Get the video:** storyboard page → *Download* (or *Show in folder*): `runs/<run>/final.mp4`.
 2. **Get the text:** the storyboard's **YouTube** panel (2026-12-09) drafts the title and the description from the
    script by [YOUTUBE_RULES.md](YOUTUBE_RULES.md): hashtags `#shorts`, the genre, `#1950s #retro`, the subject, and
-   the AI note (`YOUTUBE_AI_NOTE`). Edit them, *Save & check* lists what breaks a rule (title over
+   the AI note (`YOUTUBE_AI_NOTE`; H3 runs also `YOUTUBE_H3_NOTE`). Edit them, *Save & check* lists what breaks a rule (title over
    `YOUTUBE_TITLE_MAX_CHARS`, hashtags or quotes in it, no question for the comments, `#50s`...), then *Copy title* /
    *Copy description*. Edits are kept in `runs/<run>/youtube.json`; *Back to draft* drops them. The YouTube tags
    field: `tags` in `runs/<run>/script.json`.

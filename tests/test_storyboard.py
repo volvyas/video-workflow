@@ -316,7 +316,13 @@ def test_youtube_title_and_description_by_the_rules(tmp_path):
     assert d["title"] == "Fascinating"
     assert d["description"].splitlines()[0] == "Science requires a closer look."
     assert d["description"].splitlines()[-1] == "#shorts #comedy #1950s #retro #labaccident"
-    assert "Made with AI tools." in d["description"]
+    assert "Made with AI tools." in d["description"] and "MiniMax H3" not in d["description"]
+    run.manifest.style_profile = "h3"  # H3's licence exemption (2026-12-11): marked as powered by MiniMax H3
+    assert "Video powered by MiniMax H3." in youtube.draft(run, app)["description"]
+    ok = "What next?\nMade with AI tools.\n#shorts #comedy #1950s"
+    assert any("MiniMax H3" in p for p in youtube.description_problems(ok, app, h3=True))
+    assert youtube.description_problems(ok + "\nVideo powered by MiniMax H3.", app, h3=True) == []
+    run.manifest.style_profile = None
 
     assert youtube.title_problems("Fascinating", "gag", 50) == []
     bad = youtube.title_problems('"Mothman #trailer #shorts NOT REAL."', "gag", 20)
