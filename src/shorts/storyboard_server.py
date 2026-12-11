@@ -274,6 +274,8 @@ class Storyboard:
             if body.get("reset"):
                 return 200, youtube.reset(run, app)
             return 200, youtube.save(run, app, str(body.get("title") or ""), str(body.get("description") or ""))
+        if action == "hook":  # films: {"text": "CAVEMAN BARBER"}, the caption over the first second
+            return 200, {"hook": storyboard.edit_hook(run, str(body.get("text") or ""))}
         if action == "music":
             tags, bpm, key = body.get("tags"), body.get("bpm"), body.get("key")
             return 202, submit("gpu", run.id, "music",

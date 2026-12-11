@@ -138,6 +138,24 @@ def test_film_captions_title_and_subtitles(tmp_path):
     assert "\\c&H" not in ass.split("[Events]")[1].split("Title")[0]  # no karaoke word highlighting
 
 
+def test_hook_caption_over_the_first_second(tmp_path):
+    ctx = make_ctx(tmp_path, **FILM)
+    run = film.create(ctx, "a robot visits a diner")
+    pipeline.execute(ctx, [run])
+    assert ",Hook,," not in (run.path / "captions.ass").read_text()  # the mock script has no hook
+    assert storyboard.edit_hook(run, "  caveman   barber ") == "caveman barber"
+    assert storyboard.summary(run)["hook"] == "caveman barber"
+    pipeline.execute(ctx, [run], ["assemble"], force={"assemble"})
+    events = (run.path / "captions.ass").read_text().split("[Events]")[1]
+    hook = next(x for x in events.splitlines() if ",Hook,," in x)
+    assert hook.startswith("Dialogue: 4,0:00:00.00,") and "CAVEMAN" in hook and "BARBER" in hook
+    title_start = next(x for x in events.splitlines() if ",Title,," in x).split(",")[1]
+    assert hook.split(",")[2] <= title_start  # gone before the title card
+    off = make_ctx(tmp_path, film_hook="false", **FILM)
+    pipeline.execute(off, [run], ["assemble"], force={"assemble"})
+    assert ",Hook,," not in (run.path / "captions.ass").read_text()
+
+
 def test_reset_after_approval_keeps_clip_records(tmp_path):
     ctx = make_ctx(tmp_path, storyboard_approval="true", **FILM)
     run = film.create(ctx, "a robot visits a diner")
@@ -390,7 +408,8 @@ def test_promo_line_gets_flying_title_cards():
     from shorts.media.captions import build_film_ass
     from shorts.models import SceneTiming, WordTiming
 
-    app = SimpleNamespace(video_width=1080, video_height=1920, film_title_size=132, film_promo_y=0.76, film_sub_font="Serif",
+    app = SimpleNamespace(video_width=1080, video_height=1920, film_title_size=132, film_promo_y=0.76, film_sub_font="Serif", film_hook=True, film_hook_font="Serif", film_hook_color="#FFD400",
+                          film_hook_seconds=2.0, film_hook_y=0.14,
                           film_title_font="Ultra", film_sub_margin=300, film_title_seconds=2.8,
                           caption_fonts_dir=None)
     t = [SceneTiming(index=0, start=0, duration=2, slot=3), SceneTiming(index=1, start=3, duration=3.5, slot=4.5)]

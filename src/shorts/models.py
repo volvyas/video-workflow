@@ -133,6 +133,8 @@ class FilmScript(BaseModel):
                             "'THEY CAME FROM BEYOND!'")
     tagline: str = Field(description="Teaser line on the closing card, e.g. 'IT CRAWLS FROM THE DEEP' (max 8 words); "
                          "never about theaters, seasons or 'coming soon' (the narrator's promo says that)")
+    hook: str = Field(default="", description="3-5 word hook shown big over the first second, e.g. 'CAVEMAN "
+                      "BARBER' or 'NEVER TAKE THIS ELEVATOR': makes the viewer stay; never gives away the payoff")
     cast: list[CastMember]
     scenes: list[FilmScene] = Field(default_factory=list, description="2-3 scenes, each in one place and time")
     props: list[Prop] = Field(default_factory=list, description="Reference objects (hand-written scripts; may stay "

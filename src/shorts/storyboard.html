@@ -289,6 +289,7 @@ function render() {
           </div>
         </div>
         <div class="panel"><h3>Script</h3><div class="small">${esc(d.description)}</div><div style="margin-top:6px">${esc(d.narration)}</div></div>
+        ${hookPanel(d)}
         ${ytPanel(d.youtube)}
       </div>
     </div>
@@ -423,6 +424,18 @@ const recheck = () => act(() => api(`${R()}/recheck`, {}), "Fact-check queued");
 const pick = (n, c) => act(async () => { await api(`${R()}/scene/${n}/pick`, {candidate: c}); await openRun(cur); }, `Scene ${n}: candidate selected`);
 const motionPrompt = n => act(async () => { await api(`${R()}/scene/${n}/motion_prompt`, {text: $("#m-" + n).value}); await openRun(cur); }, `Scene ${n}: motion saved, the clip is made again at render`);
 const motion = (n, mode) => act(async () => { await api(`${R()}/scene/${n}/motion`, {mode}); await openRun(cur); });
+// films: the hook caption, 3-5 words big over the first second (film.json hook, FILM_HOOK)
+function hookPanel(d) {
+  if (d.hook === null || d.hook === undefined) return "";
+  return `<div class="panel"><h3>Hook caption</h3>
+    <div class="small">3-5 words shown big over the first second (also the cover). Never the punchline. Used in the next preview and render.</div>
+    <div class="row" style="margin-top:8px"><input id="hook-text" value="${esc(d.hook)}" placeholder="e.g. CAVEMAN BARBER" style="flex:1">
+      <button onclick="hookSave()">Save</button></div></div>`;
+}
+async function hookSave() {
+  try { const r = await api(`${R()}/hook`, {text: $("#hook-text").value}); data.hook = r.hook; render(); toast(r.hook ? "Hook saved" : "Hook removed"); }
+  catch (e) { toast("Error: " + e.message, 6000); }
+}
 // YouTube title and description (src/shorts/youtube.py), checked by docs/YOUTUBE_RULES.md when saved
 const ytProblems = list => (list || []).map(x => `<div class="small" style="color:var(--warn)">⚠ ${esc(x)}</div>`).join("");
 function ytPanel(y) {

@@ -479,6 +479,12 @@ switched off so our prompt goes in as written). ~55 s per 4 s dialogue shot.
   (`FILM_TITLE_SECONDS`), the tagline over the last shot, and plain white serif subtitles (`FILM_SUB_FONT`),
   narrator in italics, no karaoke highlighting. The promo line's flying title cards sit in the lower third
   (`FILM_PROMO_Y`, the card's centre as a share of the height) so the last shot stays visible.
+- **Hook caption** (`FILM_HOOK=true`, 2026-12-11): the script's `hook` (3-5 words, written by the LLM, edited in
+  the storyboard's *Hook caption* panel) is shown big over the first second, yellow (`FILM_HOOK_COLOR`) in Luckiest
+  Guy (`FILM_HOOK_FONT`) with a thick black outline, popping in at the top (`FILM_HOOK_Y`), gone after
+  `FILM_HOOK_SECONDS` or when the title card comes. Why: 96 % of our views come from the Shorts feed, which shows no
+  thumbnail, and viewers swipe in the first 1-2 s; the first frame is also the cover. It must never give away the
+  payoff. A film without a hook has none. Trial: `scratch/film/hook/` (the Cavemen films, `compare_haircut.mp4`).
 - **Run folders named by title** (`FILM_RENAME_TO_TITLE=true`, 2026-12-10): a film run starts as
   `runs/<date>_<premise>` and is renamed to `runs/<date>_<title>` once the script is written (the title card, else
   the YouTube title before ` | `). Rename by hand with `uv run shorts rename runs/<run> ["Title"]`. Old names are

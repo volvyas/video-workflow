@@ -109,6 +109,9 @@ LOOK
   black_and_white).
 - film_title: the fictional film's title in the era's style; tagline: a teaser line for the closing card (e.g.
   'IT CRAWLS FROM THE DEEP'), never about theaters, seasons or 'coming soon' (the promo line says that).
+- hook: 3-5 words shown big over the first second, what makes a scrolling viewer stop: the situation or a
+  question ('CAVEMAN BARBER', 'STONE AGE DENTIST', 'NEVER TAKE THIS ELEVATOR'). It never gives away the payoff
+  or the punchline, and it is not the film title.
 - music: a FEAR score in the era's style, as in 1950s horror and creature features: tense and menacing, a deep
   bass drone or low double basses pulsing like a slow heartbeat, tremolo strings or high violin harmonics,
   string clusters rising in pitch, loud low brass blasts or ominous muted brass swells, glassy dissonant

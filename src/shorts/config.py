@@ -105,6 +105,14 @@ class AppSettings(BaseModel):
     # which film it is, the user 2026-12-10): 20261209_the-cavemen-the-first-haircut (shorts.rename)
     film_rename_to_title: bool = True
     film_sub_font: str = "Libre Baskerville"  # period subtitles; narrator in italics
+    # hook caption: the script's 3-5 word hook (film.json `hook`) big and colourful over the first second, the way
+    # other Shorts open; viewers swipe in the first 1-2 s (More Tea?, The First Wheel: 96 % from the feed, which
+    # shows no thumbnail) and the first frame is also the cover (the user, 2026-12-11)
+    film_hook: bool = True
+    film_hook_seconds: float = 2.0  # how long it stays (it ends before the title card)
+    film_hook_font: str = "Luckiest Guy"  # assets/fonts/LuckiestGuy-Regular.ttf (Apache-2.0)
+    film_hook_color: str = "#FFD400"  # bright yellow with a thick black outline
+    film_hook_y: float = 0.14  # its centre, share of the height: above the heads (0.2 covered Ugg's, the haircut)
     film_sub_margin: int = 300
     film_line_lufs: float | None = -18.0  # every line (narrator, characters) at the same loudness; off = as made
     film_promo_pause: float = 1.0  # silence after 'This winter...' in the promo line (seconds)

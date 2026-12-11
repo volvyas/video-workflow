@@ -230,7 +230,8 @@ def build_srt(words: list[WordTiming], timings: list[SceneTiming], lines: list[t
 
 
 def build_film_ass(app: AppSettings, words: list[WordTiming], timings: list[SceneTiming], lines: list[tuple[str, bool]],
-                   title: str, tagline: str, look: str, promo_index: int | None = None, subtitles: bool = True) -> str:
+                   title: str, tagline: str, look: str, promo_index: int | None = None, subtitles: bool = True,
+                   hook: str = "") -> str:
     """Film captions in the period style: a big white title card over the opening shot, the white tagline over the
     last shot, and plain white subtitles (narrator in italics) instead of the karaoke captions.
 
@@ -257,6 +258,7 @@ Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour,
 Style: Sub,{app.film_sub_font},{sub_size},{white},{white},{black},&H64000000,0,0,0,0,100,100,0,0,1,{round(3 * k)},{round(2 * k)},2,{round(90 * k)},{round(90 * k)},{round(app.film_sub_margin * k)},1
 Style: Title,{app.film_title_font},{title_size},{title_fill},{title_fill},{title_edge},{shadow},0,0,0,0,100,100,{round(2 * k)},0,1,{round(9 * k)},{round(10 * k)},5,{round(60 * k)},{round(60 * k)},0,1
 Style: Promo,{app.film_title_font},{title_size},{title_fill},{title_fill},{title_edge},{shadow},0,0,0,0,100,100,{round(2 * k)},0,1,{round(8 * k)},{round(10 * k)},5,{round(50 * k)},{round(50 * k)},0,1
+Style: Hook,{app.film_hook_font},{round(150 * k)},{ass_color(app.film_hook_color)},{white},{black},&H80000000,0,0,0,0,100,100,{round(2 * k)},0,1,{round(11 * k)},{round(6 * k)},5,{round(50 * k)},{round(50 * k)},0,1
 Style: Tagline,{app.film_title_font},{tag_size},{title_fill},{title_fill},{title_edge},{shadow},0,0,0,0,100,100,{round(2 * k)},0,1,{round(6 * k)},{round(7 * k)},8,{round(70 * k)},{round(70 * k)},{round(330 * k)},1
 
 [Events]
@@ -303,6 +305,20 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             fx = (r"{\an5\pos(" + f"{x:.1f},{y:.1f}" + r")\frz" + f"{rot:.2f}" + r"\fs" + str(size) +
                   r"\fad(250,400)\fscx94\fscy94\t(0," + str(round((end - begin) * 1000)) + r",\fscx102\fscy102)}")
             events.append(f"Dialogue: 2,{ass_time(begin)},{ass_time(end)},Title,,0,0,0,,{fx}{piece}")
+    if timings and hook.strip() and app.film_hook:
+        # the hook over the first second, the way other Shorts open: it pops in with the first frame (also the
+        # cover) and is gone before the title card
+        end = min(app.film_hook_seconds, timings[0].start + timings[0].slot)
+        if title.strip():
+            end = min(end, begin)
+        if end > 0.5:
+            card, size = fit_card(_clean(hook.strip().upper()), round(150 * k), W,
+                                  _font_file(app.caption_fonts_dir, app.film_hook_font), max_width=0.86)
+            ms = round(end * 1000)
+            fx = (r"{\an5\pos(" + f"{W / 2:.0f},{H * app.film_hook_y:.0f}" + r")\fs" + str(size) +
+                  r"\frz-3\fscx85\fscy85\t(0,140,\fscx112\fscy112)\t(140,260,\fscx100\fscy100)"
+                  r"\t(260," + str(ms) + r",\fscx106\fscy106)\fad(0,160)}")
+            events.append(f"Dialogue: 4,{ass_time(0)},{ass_time(end)},Hook,,0,0,0,,{fx}" + "\\N".join(card))
     if timings and tagline.strip():
         tl = timings[-1]
         # movies: the closing card ("THE END") big in the middle of the frame, like the title

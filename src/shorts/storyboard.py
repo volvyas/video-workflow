@@ -380,6 +380,17 @@ def set_motion(run: Run, i: int, mode: str) -> None:
     run.save()
 
 
+def edit_hook(run: Run, text: str) -> str:
+    """Films: the hook caption over the first second (film.json `hook`, FILM_HOOK). Only that field changes; it shows
+    in the next preview and render (a finished film keeps its final.mp4 until it is assembled again)."""
+    from shorts import film
+
+    f = film.load(run)
+    f.hook = " ".join(text.split())
+    run.write_json("film.json", f)
+    return f.hook
+
+
 def edit_motion_prompt(run: Run, i: int, text: str) -> None:
     """Change what happens in scene i's video (films: the shot's action). Its clip is dropped and made again."""
     from shorts import film
@@ -773,6 +784,7 @@ def summary(run: Run) -> dict[str, Any]:
         "music": {"file": _rel(run, music) if music else None, "mtime": music.stat().st_mtime if music else 0,
                   **(script.music.model_dump() if script else {})},
         "review": review, "scenes": scenes, "cast": _cast_summary(run),
+        "hook": f.hook if f is not None else None,  # films: the caption over the first second
         "wide": bool(f is not None and _film.landscape(f)),  # movies: 16:9 pictures and video
         "preview": _rel(run, preview_path(run)) if preview_path(run).exists() else None,
         "preview_mtime": preview_path(run).stat().st_mtime if preview_path(run).exists() else 0,

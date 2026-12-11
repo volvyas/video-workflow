@@ -193,7 +193,7 @@ def assemble(app: AppSettings, run: Run, clips: list[Path], *, out: Path | None 
             lines = [(plain(s.line), s.speaker == "narrator") for s in f.shots]
             text = build_film_ass(app, run.words(), timings, lines, f.film_title, f.tagline, f.look,
                                   promo_index=len(f.shots) - 1 if f.shots and film.is_promo(f.shots[-1]) else None,
-                                  subtitles=not film.is_movie(f))
+                                  subtitles=not film.is_movie(f), hook=f.hook)
             if film.is_movie(f):  # movies: the subtitles go to YouTube as a captions file (the user, 2026-11-29)
                 from shorts.media.captions import build_srt
 
