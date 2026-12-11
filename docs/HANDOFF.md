@@ -54,11 +54,11 @@ Updated 2026-12-09.
     his head, H3 doesn't conjure what the first frame hides). The haircut was approved and rendering in H3 on
     2026-12-10; the laptop restarted mid-render, resumed 19:34 (`scratch/haircut_resume.log`). Haircut and first dog rendered, but Ugg had no film voice
     (H3 invented one): the user picked H3 take 22, `cast/ugg_filmvoice.wav` (10.2 s, his First Wheel line + 
-    `scratch/film/voiceprints/ugg_h3_22.wav`) now in all three Cavemen runs; re-rendered 2026-12-11 with Ugg's voice
-    (`scratch/cavemen_uggvoice2.log`; old clips and finals in `scratch/film/cavemen_uggvoice/backup/`): haircut 10.2 s
-    ("Very modern.", the bald top shows), first dog 13.8 s ("Fetch!" / "Good boy.", Grog brings the stick in his mouth),
-    both checked by `shorts look`, no cuts. Waiting for the user's verdict. The dentist rendered 20:56 (only Grog
-    speaks: fine). Scripts: `scratch/film/cavemen3.py`. 10-11 s each,
+    `scratch/film/voiceprints/ugg_h3_22.wav`) now in all three Cavemen runs; re-rendered 2026-12-11 with Ugg's voice: the user
+    accepted the haircut and the dentist. The first dog: Grog moved his lips with Ugg's "Good boy." (both were "the
+    man on the left/right"); cast `who` added (880fbfa: "the big black-haired man" / "the small red-haired man", set
+    in all three runs), shot 4 "jaw still", retake 16:03 (`scratch/firstdog_lips.log`, backup
+    `scratch/film/firstdog_lips/`); the preview shows Grog kneeling with the stick in his teeth, Ugg patting him. Scripts: `scratch/film/cavemen3.py`. 10-11 s each,
     ending on the punchline (the length check warns under 12 s: deliberate).
 
 - **Hook caption** (2026-12-11, committed 856f6ae, storyboard restarted): the script's 3-5 word `hook` big and
@@ -66,6 +66,9 @@ Updated 2026-12-09.
   Cavemen films: hooks set in their film.json ("Caveman barber", "Stone age dog training", "Stone age dentist"),
   versions in `scratch/film/hook/` (`compare_haircut.mp4` = now vs with hook); the runs' final.mp4 are still
   without it until assembled again. Waiting for the user's verdict (colour, font, words, how long).
+- **Deployed to YouTube / TikTok** (2026-12-11, 4f77724, storyboard restarted): checkboxes on a run's page, a second
+  status in the list ("Not deployed", "Deployed to YT", "Deployed to TT"), `published.json` per run. Nothing is ticked
+  yet: the user ticks the uploaded ones.
 - **Run folders renamed to titles** (2026-12-11, f9f1ada): all runs renamed (`runs/.renamed.json` maps old names,
   old paths still open; history backup `scratch/rename/scripts.json.bak`). New films are renamed after the script.
 - **Walt's son**: the user mentioned a film idea about Walt's son; it was never written down. Ask for it and add it
