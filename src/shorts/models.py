@@ -72,6 +72,12 @@ class CastMember(BaseModel):
     # cast/<id>_voice.wav and LTX's voice is always converted to it, whatever the format keeps otherwise.
     # Set by hand in film.json; hidden from the script LLM's schema.
     own_voice: SkipJsonSchema[bool] = False
+    # two people of the same kind in a shot were "the man on the left/right": H3 then moved the listener's lips with
+    # the speaker's line (the first dog, 2026-12-11; LTX swapped lines the same way). Their most visible feature
+    # tells them apart.
+    who: str = Field(default="", description="How the video names this character when another of the same kind "
+                     "(two men, two women) is in the shot: 'the' + the most visible difference + man/woman, e.g. "
+                     "'the small red-haired man', 'the big black-bearded man'")
 
 
 class Prop(BaseModel):

@@ -197,8 +197,15 @@ def _who(film: FilmScript, cid: str, shot=None) -> str:
     if shot is not None and cid in shot.characters:
         same = [c for c in shot.characters if _base_who(film, c) == noun]
         if len(same) > 1:
+            c = next((m for m in film.cast if m.id == cid), None)
+            if c is not None and c.who.strip() and all(_has_who(film, o) for o in same):
+                return c.who.strip()  # their look tells them apart better than left and right
             return f"{noun} on the {'left' if same.index(cid) == 0 else 'right'}"
     return noun
+
+
+def _has_who(film: FilmScript, cid: str) -> bool:
+    return any(m.id == cid and m.who.strip() for m in film.cast)
 
 
 def _base_who(film: FilmScript, cid: str) -> str:

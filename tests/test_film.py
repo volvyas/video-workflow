@@ -737,6 +737,11 @@ def test_two_men_in_a_talking_shot_are_told_apart_by_side(tmp_path):
     assert "The man on the left looks at the man on the right and says" in p
     assert "The man on the right only listens, mouth closed" in p
     assert "on the left on the left" not in p
+    for c in f.cast:  # with their look set, they are named by it (the first dog: Grog mouthed Ugg's line)
+        c.who = {s.speaker: "the small red-haired man", other.id: "the big black-haired man"}.get(c.id, "")
+    p = film.talk_prompt(f, i)
+    assert "The small red-haired man looks at the big black-haired man and says" in p
+    assert "The big black-haired man only listens, mouth closed" in p and "man on the left looks" not in p
 
 
 def test_a_motionless_speaker_gets_no_gestures(tmp_path):
