@@ -50,6 +50,9 @@ source of truth for shots, cast, lines), `script.json` (per-scene view used by t
 - **Don't rewrite a run's `script.json`/`film.json` while the user is editing it** on the storyboard page
   (http://localhost:8765/). Re-read both files and change only the fields you mean to change. Never rebuild
   `script.json` wholesale with `film.to_script()` during their session.
+  The page shows each scene's prompts from `script.json` (`motion_prompt` = the shot's `action`, `image_prompt`):
+  when you change those in `film.json` by script, copy them into `script.json` too, or the user sees the old text
+  (the first car's wheel beat, 2026-12-11). `storyboard.edit_motion_prompt` does both.
 - **Look before reporting.** `shorts look <run or video>` makes the contact sheet (Read it), transcribes without a
   hint and flags cuts inside a shot, lines said twice or missing, and words in no line. For keyframes/clips, tile them (ffmpeg `xstack`/`tile`) and Read the image.
   Transcribe final audio with whisper. Measure motion/text with `shorts.media.textcheck`. The user notices continuity
