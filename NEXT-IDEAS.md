@@ -47,6 +47,6 @@ Ideas for `shorts film` trailers (1950s-60s photorealistic sci-fi thrillers, pra
 
 ## The Cavemen (series; the user, 2026-12-09)
 
-- **The wheel, part 2** (the user's idea, later): Ugg has built a stone-age car, unfinished, one wheel missing.
+- **The wheel, part 2** (the user's idea; made 2026-12-11 as `runs/20261211_the-cavemen-the-first-car`): Ugg has built a stone-age car, unfinished, one wheel missing.
   Grog: "Does it drive?" Ugg: "Yes, it drives me crazy." Design our own vehicle (logs, stone wheels, hides), never
   the Flintstones car. Render risk: a vehicle on three wheels must stay still (LTX flipped carts; H3 untested on it).
