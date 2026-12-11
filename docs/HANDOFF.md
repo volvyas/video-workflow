@@ -77,10 +77,14 @@ Updated 2026-12-09.
 - **Walt's son**: the user mentioned a film idea about Walt's son; it was never written down. Ask for it and add it
   to NEXT-IDEAS.md.
 - **The Cavemen: the first car** (2026-12-11, the user's idea "The wheel, part 2"): `runs/20261211_the-cavemen-the-first-car`,
-  script `scratch/film/cavemen_car.py` (one ~10 s H3 take, Grog: "Does it drive?" Ugg: "Yes. It drives me crazy.",
-  hook "Stone age car", the car never moves, cast `who`, film voices copied). Keyframe: klein drew 4 wheels for "NO
-  wheel"; reworded positively (a rock in place of the wheel), picked the candidate with the bare corner on the rock.
-  At the approve gate: waiting for the user.
+  v1 script `scratch/film/cavemen_car.py`; v2 by the user's notes `scratch/film/car_v2.py` (film/prop/key steps):
+  a CAR prop (`cast/car.png`, seed 55: stone discs with wooden pegs, an upright bone; "steering lever" gave modern
+  steering wheels), Ugg sits in the car at the bone lever, a sabre-toothed boar behind pushes it, after "Does it
+  drive?" the near front wheel drops off and rolls away (shot 2 seconds 4.5), then "Yes. It drives me crazy."
+  Keyframe from 3 references (grog, ugg, car; klein's limit is 2, raised by env for this test only: faces held)
+  = seed 1111; the boar stands alongside the back half rather than squarely behind. Other candidates in
+  `images/candidates/scene_01_v2_*`, other cars in `cast/candidates/`. `problems()` warns about 3 references, and a
+  storyboard reroll of shot 1 fails (max 2) unless `IMAGE_KLEIN_MAX_REFS=3`. At the approve gate: waiting for the user.
 - **Upload rules** (2026-12-09): `docs/YOUTUBE_RULES.md`, titles/descriptions/hashtags for new uploads (old videos
   stay as they are). Series: "The cavemen" playlist exists (the user, 2026-12-09), channel description set; other series names
   still open (proposed: Robot Butler, The Lab, Take Me To Your Leader).
