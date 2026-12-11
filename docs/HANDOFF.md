@@ -59,7 +59,8 @@ Updated 2026-12-09.
     man on the left/right"); cast `who` added (880fbfa: "the big black-haired man" / "the small red-haired man", set
     in all three runs), shot 4 "jaw still", retake 16:03 (`scratch/firstdog_lips.log`, backup
     `scratch/film/firstdog_lips/`); done 16:24 on the first try (12.4 s, "Fetch! Good boy.", no cuts): Grog's jaw stays clamped on the
-    stick, Ugg's mouth moves. It has the hook caption (its film.json hook). Waiting for the user's verdict. Scripts: `scratch/film/cavemen3.py`. 10-11 s each,
+    stick, Ugg's mouth moves. It has the hook caption (its film.json hook). The user confirmed it (2026-12-11): all three Cavemen
+    films accepted (haircut and dentist without the hook in their final.mp4 so far). Scripts: `scratch/film/cavemen3.py`. 10-11 s each,
     ending on the punchline (the length check warns under 12 s: deliberate).
 
 - **Hook caption** (2026-12-11, committed 856f6ae, storyboard restarted): the script's 3-5 word `hook` big and

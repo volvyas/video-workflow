@@ -113,7 +113,8 @@ LTX-2.5 (`workflows/film_action_ltx25.json`, 576×1024 then 2× latent upscale, 
 - After the line, LTX snaps back to the keyframe's expression. So dialogue keyframes have the mouth closed, and the
   shot's action follows the line in `talk_prompt`.
 - Two people in a talking shot: the listener is told "only listens, mouth closed". This only works when `_who()` nouns
-  differ ("the man" / "the woman").
+  differ ("the man" / "the woman"). Two of the same kind: give each cast member a `who` ("the small red-haired man"); "the man on
+  the left/right" made H3 move Grog's lips with Ugg's line (the first dog, 2026-12-11).
 - People face the way they move: "walks backwards toward the window" became turning round, walking to it and
   climbing out like a jump (Gravity Still Works, twice, 2026-12-05). Start the keyframe where the move ends (his back
   against the sill) and keep the action short (he leans back and topples). A pushed cart "jolting on square wheels"
