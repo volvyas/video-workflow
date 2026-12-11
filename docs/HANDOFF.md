@@ -60,14 +60,15 @@ Updated 2026-12-09.
     in all three runs), shot 4 "jaw still", retake 16:03 (`scratch/firstdog_lips.log`, backup
     `scratch/film/firstdog_lips/`); done 16:24 on the first try (12.4 s, "Fetch! Good boy.", no cuts): Grog's jaw stays clamped on the
     stick, Ugg's mouth moves. It has the hook caption (its film.json hook). The user confirmed it (2026-12-11): all three Cavemen
-    films accepted (haircut and dentist without the hook in their final.mp4 so far). Scripts: `scratch/film/cavemen3.py`. 10-11 s each,
+    films accepted All three finals now carry the hook caption (haircut and dentist re-assembled
+    2026-12-11; before-hook finals in `scratch/film/hook/backup_before_hook/`): the user tries it out on these. Scripts: `scratch/film/cavemen3.py`. 10-11 s each,
     ending on the punchline (the length check warns under 12 s: deliberate).
 
 - **Hook caption** (2026-12-11, committed 856f6ae, storyboard restarted): the script's 3-5 word `hook` big and
   yellow over the first ~2 s (`FILM_HOOK*`, SETUP "Hook caption", storyboard panel *Hook caption*). Tried on the
   Cavemen films: hooks set in their film.json ("Caveman barber", "Stone age dog training", "Stone age dentist"),
-  versions in `scratch/film/hook/` (`compare_haircut.mp4` = now vs with hook); the runs' final.mp4 are still
-  without it until assembled again. Waiting for the user's verdict (colour, font, words, how long).
+  versions in `scratch/film/hook/` (`compare_haircut.mp4` = now vs with hook); the three Cavemen finals have it.
+  The user will try it out (verdict on colour, font, words, how long, and on retention after upload).
 - **Deployed to YouTube / TikTok** (2026-12-11, 4f77724, storyboard restarted): checkboxes on a run's page, a second
   status in the list ("Not deployed", "Deployed to YT", "Deployed to TT"), `published.json` per run. Nothing is ticked
   yet: the user ticks the uploaded ones.
