@@ -61,9 +61,18 @@ Updated 2026-12-09.
     speaks: fine). Scripts: `scratch/film/cavemen3.py`. 10-11 s each,
     ending on the punchline (the length check warns under 12 s: deliberate).
 
+- **Hook caption** (2026-12-11, committed 856f6ae, storyboard restarted): the script's 3-5 word `hook` big and
+  yellow over the first ~2 s (`FILM_HOOK*`, SETUP "Hook caption", storyboard panel *Hook caption*). Tried on the
+  Cavemen films: hooks set in their film.json ("Caveman barber", "Stone age dog training", "Stone age dentist"),
+  versions in `scratch/film/hook/` (`compare_haircut.mp4` = now vs with hook); the runs' final.mp4 are still
+  without it until assembled again. Waiting for the user's verdict (colour, font, words, how long).
+- **Run folders renamed to titles** (2026-12-11, f9f1ada): all runs renamed (`runs/.renamed.json` maps old names,
+  old paths still open; history backup `scratch/rename/scripts.json.bak`). New films are renamed after the script.
+- **Walt's son**: the user mentioned a film idea about Walt's son; it was never written down. Ask for it and add it
+  to NEXT-IDEAS.md.
 - **Upload rules** (2026-12-09): `docs/YOUTUBE_RULES.md`, titles/descriptions/hashtags for new uploads (old videos
   stay as they are). Series: "The cavemen" playlist exists (the user, 2026-12-09), channel description set; other series names
-  still open (proposed: Robot Butler, The Lab, Take Me To Your Leader). Proposed, not built: a 3-5 word hook caption on the first second.
+  still open (proposed: Robot Butler, The Lab, Take Me To Your Leader).
   Storyboard **YouTube panel** (2026-12-09, server restarted): title + description drafted from the script by the
   rules, checked on save, copy buttons; edits in `runs/<run>/youtube.json`; `shorts upload` uses them. Waiting for
   the user to try it on the next upload.
