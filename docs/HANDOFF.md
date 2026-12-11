@@ -77,14 +77,15 @@ Updated 2026-12-09.
 - **Walt's son**: the user mentioned a film idea about Walt's son; it was never written down. Ask for it and add it
   to NEXT-IDEAS.md.
 - **The Cavemen: the first car** (2026-12-11, the user's idea "The wheel, part 2"): `runs/20261211_the-cavemen-the-first-car`,
-  v1 script `scratch/film/cavemen_car.py`; v2 by the user's notes `scratch/film/car_v2.py` (film/prop/key steps):
-  a CAR prop (`cast/car.png`, seed 55: stone discs with wooden pegs, an upright bone; "steering lever" gave modern
-  steering wheels), Ugg sits in the car at the bone lever, a sabre-toothed boar behind pushes it, after "Does it
-  drive?" the near front wheel drops off and rolls away (shot 2 seconds 4.5), then "Yes. It drives me crazy."
-  Keyframe from 3 references (grog, ugg, car; klein's limit is 2, raised by env for this test only: faces held)
-  = seed 1111; the boar stands alongside the back half rather than squarely behind. Other candidates in
-  `images/candidates/scene_01_v2_*`, other cars in `cast/candidates/`. `problems()` warns about 3 references, and a
-  storyboard reroll of shot 1 fails (max 2) unless `IMAGE_KLEIN_MAX_REFS=3`. At the approve gate: waiting for the user.
+  v1 script `scratch/film/cavemen_car.py`; v2 by the user's notes `scratch/film/car_v2.py` (steps film/prop/key/boar/
+  compose): a sabre-toothed boar pushes the car, after "Does it drive?" the nearest wheel drops off and rolls away
+  (shot 2 seconds 4.5), then "Yes. It drives me crazy." The user picked car prop 88; klein kept putting the boar
+  beside the car, so the boar went into the prop: `cast/car.png` = car 88 + a cut-out boar (BiRefNet) at its back
+  log (`car_boar_51.png`; car alone in `cast/candidates/car_88_without_boar.png`). Keyframe from 3 references (grog,
+  ugg, car; klein's limit 2 raised by env for this only; faces held): side views still put the boar in front, a view
+  from behind with the boar in the foreground works = `key_3232` (the boar shoves the car, which faces Grog; the
+  tusks curve up, not sabre-like). Candidates `images/candidates/scene_01_v2_*`, `_v3_*`. `problems()` warns about 3
+  references; a storyboard reroll of shot 1 fails unless `IMAGE_KLEIN_MAX_REFS=3`. At the approve gate: waiting.
 - **Upload rules** (2026-12-09): `docs/YOUTUBE_RULES.md`, titles/descriptions/hashtags for new uploads (old videos
   stay as they are). Series: "The cavemen" playlist exists (the user, 2026-12-09), channel description set; other series names
   still open (proposed: Robot Butler, The Lab, Take Me To Your Leader).
