@@ -78,14 +78,15 @@ Updated 2026-12-09.
   to NEXT-IDEAS.md.
 - **The Cavemen: the first car** (2026-12-11, the user's idea "The wheel, part 2"): `runs/20261211_the-cavemen-the-first-car`,
   v1 script `scratch/film/cavemen_car.py`; v2 by the user's notes `scratch/film/car_v2.py` (steps film/prop/key/boar/
-  compose): a sabre-toothed boar pushes the car, after "Does it drive?" the nearest wheel drops off and rolls away
-  (shot 2 seconds 4.5), then "Yes. It drives me crazy." The user picked car prop 88; klein kept putting the boar
-  beside the car, so the boar went into the prop: `cast/car.png` = car 88 + a cut-out boar (BiRefNet) at its back
-  log (`car_boar_51.png`; car alone in `cast/candidates/car_88_without_boar.png`). Keyframe from 3 references (grog,
-  ugg, car; klein's limit 2 raised by env for this only; faces held): side views still put the boar in front, a view
-  from behind with the boar in the foreground works = `key_3232` (the boar shoves the car, which faces Grog; the
-  tusks curve up, not sabre-like). Candidates `images/candidates/scene_01_v2_*`, `_v3_*`. `problems()` warns about 3
-  references; a storyboard reroll of shot 1 fails unless `IMAGE_KLEIN_MAX_REFS=3`. At the approve gate: waiting.
+  compose/sail). After "Does it drive?" the near front wheel drops off and rolls away (shot 2 seconds 4.5), then "Yes.
+  It drives me crazy." The boar pushing the car was dropped by the user ("not working": klein put it beside the car,
+  even with the boar composited into the prop; attempts in `scratch/film/car_v2/`, `film_with_boar.json`). Now
+  the user's sail idea: `cast/car.png` = car 88 with a mast and a patched hide sail (klein edit, `sail_61.png`; the
+  car underneath came out a bit smaller), the prop named "cart" (the word "car" drew grilles and headlights), side
+  view at a slight angle: keyframe `key_6363` (Ugg beside the mast, Grog by the front wheel, the sail flaps). Car 88
+  without the sail and the other sails in `cast/candidates/`, keyframes `images/candidates/scene_01_v2..v4_*`.
+  3 references (grog, ugg, cart; klein's limit 2, raised by env for this only): a storyboard reroll of shot 1 fails
+  unless `IMAGE_KLEIN_MAX_REFS=3`. At the approve gate: waiting for the user.
 - **Upload rules** (2026-12-09): `docs/YOUTUBE_RULES.md`, titles/descriptions/hashtags for new uploads (old videos
   stay as they are). Series: "The cavemen" playlist exists (the user, 2026-12-09), channel description set; other series names
   still open (proposed: Robot Butler, The Lab, Take Me To Your Leader).
