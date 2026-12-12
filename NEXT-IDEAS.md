@@ -55,10 +55,14 @@ Ideas for `shorts film` trailers (1950s-60s photorealistic sci-fi thrillers, pra
 
 Grandpa's Welder did well (232 views, 50% stayed, 0:19 of 22.8 s average view), so more Walt films.
 
-- **Walt's son** (the user's idea): Walt is welding a box in the garden. His kid, wearing a propeller beanie, comes up
-  and asks for money. Walt breathes out hard, the propeller spins and the kid flies away like a helicopter:
-  "Daaaaaad!" Walt is the friend in his own voice (memory friend-cameo: his portraits and voice stay out of git);
-  reuse the welder setup (portrait `welder_like_82`, prop WELDER). A new cast member: the kid with the propeller cap
-  (the cap goes into his portrait, not the shot prompt). Render risks: the kid lifting off (H3 is better at physics
-  than LTX; keep the take short, the keyframe before the lift-off, the propeller visible) and the welding (no sparks
-  or glow, practical effects only: a welding mask and smoke at most, or Walt has just stopped welding).
+- **Walt's son** (the user's idea, a **seamless loop**, 2026-12-12): Walt welds a box in the garden, alone. His kid
+  (about 10, propeller cap) runs in laughing: "Dad, do it again! Do it again!" Walt breathes out hard (a tired sigh,
+  not an attack), the propeller spins and the kid flies off out of the frame, laughing: "Daaaaaad!" Walt goes back to
+  welding in the same pose the film opened with. The end frame = the first frame, so the replay is seamless and the
+  kid runs in again, which "do it again" explains. Child safety (YouTube): the kid is delighted, never scared or hurt,
+  no fall shown; Walt deadpan, never pleased to see him go. Upload: "kids appear" = yes, "made for kids" = no, AI
+  label. Walt is the friend (memory friend-cameo: his portraits and voice stay out of git); reuse the welder setup
+  (portrait `welder_like_82`, prop WELDER). The kid's propeller cap goes into his portrait. Render risks: the lift-off
+  (H3, one short take); the loop seam (H3 starts from the keyframe but can't be told to end on it: trim where the
+  kid is gone and Walt is back in pose, then blend the last ~0.3 s into the first frame; sound: the welding hum
+  runs through the seam); welding without sparks or glow (mask down, a little smoke at most).
