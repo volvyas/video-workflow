@@ -85,7 +85,11 @@ Updated 2026-12-09.
   the blow doesn't; propeller 1/3 smaller and colourful. Take 2 (17:36, `scratch/dad_retake.log`): a clear O-lipped
   blow with the gust flattening the grass and flapping the sheets, propeller hand-sized with red/yellow/blue blades
   (`walts_son.py sync`). Take 1 also had a blue glow on the weld at the end (check take 2); "Daaaaaad!" started
-  before the lift-off.
+  before the lift-off. Takes 2-5 (more detail on the blow, propeller, light-brown hair) all had H3 cuts and were stopped;
+  take 6 (hand-written locked-off timed prompt, `scratch/film/walts_son_take.py`) still cuts at 1.9 s in all 3 tries
+  (wide -> medium two-shot) and at 13.1/13.4 s (back to Walt welding), but the blow (puffed cheeks) and the laughing
+  lift-off read; final 21:03 (15.4 s). Waiting for the user: keep it as an edited scene or keep take 1. Wind symbol
+  design agreed (`scratch/film/walts_son/wind.py gust`), not yet placed on a final take; loop seam not made yet.
 - **The Cavemen: the first car** (2026-12-11, the user's idea "The wheel, part 2"): `runs/20261211_the-cavemen-the-first-car`,
   v1 script `scratch/film/cavemen_car.py`; v2 by the user's notes `scratch/film/car_v2.py`. The boar was dropped
   (klein put it beside the car); the user's sail is in. After "Does it drive?" the near front wheel drops off and
