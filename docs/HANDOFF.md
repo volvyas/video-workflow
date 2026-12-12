@@ -94,11 +94,8 @@ Updated 2026-12-09.
   3 references (grog, ugg, cart; klein's limit 2): a storyboard reroll of shot 1 fails unless
   `IMAGE_KLEIN_MAX_REFS=3`. Approved by the user, rendered in H3 2026-12-12 (final 12.3 s, "Does it drive? / Yes. It
   drives me crazy.", no cuts): the user: "perfect!". Done; move to the diary when uploaded.
-- **AI box shutdown from the laptop** (2026-12-12, the user chose the ComfyUI node): `comfy_nodes/shorts_power`
-  (token-protected endpoint, refuses while ComfyUI is busy, `shutdown /s /t 60`) + `shorts box off` / `shorts box
-  cancel` (checks laptop renders and storyboard jobs first), SETUP 6.3b, `BOX_POWER_TOKEN` in .env. Waiting for the
-  install on the box: the user pastes `scratch/box/prompt_for_box_claude.md` (has the token, never commit) to the
-  box's Claude; then test `shorts box off` once.
+- **AI box shutdown from the laptop** (2026-12-12): `comfy_nodes/shorts_power` installed on the box, `shorts box off`
+  tested by the user's request: the box went off ~60 s later. `shorts box cancel` not tried yet. Done; to the diary.
 - **Upload rules** (2026-12-09): `docs/YOUTUBE_RULES.md`, titles/descriptions/hashtags for new uploads (old videos
   stay as they are). Series: "The cavemen" playlist exists (the user, 2026-12-09), channel description set; other series names
   still open (proposed: Robot Butler, The Lab, Take Me To Your Leader).
