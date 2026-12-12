@@ -87,7 +87,11 @@ Updated 2026-12-09.
   sails in `cast/candidates/` (`car_sail_61_wrong_wheels.png`), keyframes `images/candidates/scene_01_v2..v5_*`.
   3 references (grog, ugg, cart; klein's limit 2): a storyboard reroll of shot 1 fails unless
   `IMAGE_KLEIN_MAX_REFS=3`. At the approve gate: waiting for the user.
-- **AI box shutdown from the laptop**: options researched 2026-12-12 (the user asked); waiting for the user's choice.
+- **AI box shutdown from the laptop** (2026-12-12, the user chose the ComfyUI node): `comfy_nodes/shorts_power`
+  (token-protected endpoint, refuses while ComfyUI is busy, `shutdown /s /t 60`) + `shorts box off` / `shorts box
+  cancel` (checks laptop renders and storyboard jobs first), SETUP 6.3b, `BOX_POWER_TOKEN` in .env. Waiting for the
+  install on the box: the user pastes `scratch/box/prompt_for_box_claude.md` (has the token, never commit) to the
+  box's Claude; then test `shorts box off` once.
 - **Upload rules** (2026-12-09): `docs/YOUTUBE_RULES.md`, titles/descriptions/hashtags for new uploads (old videos
   stay as they are). Series: "The cavemen" playlist exists (the user, 2026-12-09), channel description set; other series names
   still open (proposed: Robot Butler, The Lab, Take Me To Your Leader).
@@ -116,6 +120,7 @@ Updated 2026-12-09.
   is shown by its premise until the script is written). The recorder keeps running.
 - Proposed: quick-gag rules (known premise, readable silent in 2 s, big visible payoff) into film_system.txt.
 - The First Wheel (uploaded 2026-12-08 evening; 2026-12-09): 105 views, 47% engagement, most in the first 2 hours, then flat; 96% Shorts feed, average view 13 s of 13.1 s: the loss is the first-second swipe.
+- Grandpa's Welder (2026-12-12): 232 views (most on the channel after The First Wheel's wave), 50% stayed, average view 0:19 of 22.8 s: the friend cameo holds viewers like the gags.
 - More Tea? (2026-12-08): 204 views (most on the channel), 36.7% engagement (lowest of the gags; calm first 4 s, payoff at ~10 s). Average view 0:15 of 16.6 s: viewers who stay watch it all; the loss is the swipe in the first 1-2 s.
 - Rock Beats Paper: 154 views, 51.5% engagement (2026-12-07; 90 / 49% on 12-04); Fascinating (20 s) 89 views, 43%, the best film so far and still growing: quick gags are the format to push. Batch 1 (THE FIRST WHEEL, MORE TEA?, TAKE ME TO YOUR LEADER) is ready to upload.
 

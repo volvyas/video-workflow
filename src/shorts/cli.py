@@ -22,6 +22,8 @@ history_app = typer.Typer(no_args_is_help=True, help="History of produced script
 app.add_typer(history_app, name="history")
 office_app = typer.Typer(no_args_is_help=True, help="The office page: record its work, make a FullHD video of it.")
 app.add_typer(office_app, name="office")
+box_app = typer.Typer(no_args_is_help=True, help="The AI box: turn it off from the laptop (shorts_power node).")
+app.add_typer(box_app, name="box")
 
 _state: dict = {}
 
@@ -583,6 +585,45 @@ def check(
         ok = False
         typer.secho(f"✘ ffmpeg  {e}", fg="red")
     raise typer.Exit(0 if ok else 1)
+
+
+@box_app.command("off")
+def box_off_cmd(
+    delay: Annotated[Optional[int], typer.Option(help="Seconds before it powers off (default BOX_SHUTDOWN_DELAY)")] = None,
+    force: Annotated[bool, typer.Option(help="Even while renders run here or ComfyUI has jobs")] = False,
+):
+    """Shut the AI box down, after checking nothing is using it (renders, storyboard jobs, ComfyUI queue)."""
+    from shorts import box
+
+    a = ctx().app
+    if not force:
+        busy = box.busy_processes() + [f"storyboard: {j.get('kind')} {j.get('run', '')}" for j in box.storyboard_jobs()]
+        if busy:
+            typer.secho("not shutting down, the AI box is in use:", fg="yellow")
+            for b in busy:
+                typer.echo(f"  {b}")
+            typer.echo("wait for it, or use --force")
+            raise typer.Exit(1)
+    try:
+        secs = box.shutdown(a.comfy_url, a.box_power_token, delay or a.box_shutdown_delay, force)
+    except box.BoxError as e:
+        typer.secho(f"✘ {e}", fg="red")
+        raise typer.Exit(1)
+    typer.secho(f"✔ the AI box shuts down in {secs} s (cancel: shorts box cancel)", fg="green")
+
+
+@box_app.command("cancel")
+def box_cancel_cmd():
+    """Cancel a shutdown asked for with `shorts box off`."""
+    from shorts import box
+
+    a = ctx().app
+    try:
+        box.cancel(a.comfy_url, a.box_power_token)
+    except box.BoxError as e:
+        typer.secho(f"✘ {e}", fg="red")
+        raise typer.Exit(1)
+    typer.secho("✔ shutdown cancelled", fg="green")
 
 
 @app.command("llm-test")

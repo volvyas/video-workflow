@@ -264,6 +264,11 @@ class AppSettings(BaseModel):
     comfy_url: str = "http://127.0.0.1:8188"
     comfy_timeout: int = 1800  # seconds per job
     comfy_poll_interval: float = 1.0
+    # Shutting the AI box down from the laptop (`shorts box off`, the user asked 2026-12-12): the secret shared with
+    # the shorts_power ComfyUI node (its token.txt on the box); empty = the command refuses. The delay leaves time
+    # to cancel (`shorts box cancel`, or `shutdown /a` on the box).
+    box_power_token: str = ""
+    box_shutdown_delay: int = 60
 
     # --- paths & behaviour --------------------------------------------------
     runs_dir: Path = Path("runs")

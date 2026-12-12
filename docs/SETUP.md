@@ -352,6 +352,19 @@ Scenes that don't get the primary provider (LTX) use it; scenes without a clear 
 - Rendering takes ~6–7 s per second of video on the laptop CPU (Ken Burns ~2.5 s).
 - Don't run BiRefNet on the laptop: the full-resolution model needs ~6.5 GB RAM on the CPU (it crashed the laptop once).
 
+### 6.3b Turning the AI box off from the laptop (`shorts box off`, 2026-12-12)
+
+The ComfyUI custom node `comfy_nodes/shorts_power` adds a shutdown endpoint to the ComfyUI that already runs (no
+extra server). Install once on the box: copy the folder to `E:\ComfyUI\ComfyUI\custom_nodes\shorts_power`
+(beside the other custom nodes), put the secret from the laptop's `BOX_POWER_TOKEN` into `token.txt` in that folder
+(one line), restart ComfyUI. Without `token.txt` the node does nothing.
+
+- `uv run shorts box off` checks that nothing is using the box (laptop renders and scripts, storyboard jobs, the
+  ComfyUI queue), then Windows shuts down after `BOX_SHUTDOWN_DELAY` seconds (default 60, 10..600).
+  `--force` skips the checks, `--delay N` overrides the delay.
+- `uv run shorts box cancel` (or `shutdown /a` on the box) stops a pending shutdown.
+- `.env`: `BOX_POWER_TOKEN` (the shared secret; empty = refused), `BOX_SHUTDOWN_DELAY`.
+
 ### 6.4 Using any ComfyUI workflow
 
 1. Build or open the workflow in ComfyUI (e.g. *Workflow → Browse Templates*) and run it once in the browser.
