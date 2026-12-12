@@ -87,7 +87,8 @@ Updated 2026-12-09.
   mast and hide sail), keyframe `key_9404`; `scratch/film/car_v2/compare_wheels.png` = before / B / D. Old cars and
   sails in `cast/candidates/` (`car_sail_61_wrong_wheels.png`), keyframes `images/candidates/scene_01_v2..v5_*`.
   3 references (grog, ugg, cart; klein's limit 2): a storyboard reroll of shot 1 fails unless
-  `IMAGE_KLEIN_MAX_REFS=3`. At the approve gate: waiting for the user.
+  `IMAGE_KLEIN_MAX_REFS=3`. Approved by the user, rendered in H3 2026-12-12 (final 12.3 s, "Does it drive? / Yes. It
+  drives me crazy.", no cuts): the user: "perfect!". Done; move to the diary when uploaded.
 - **AI box shutdown from the laptop** (2026-12-12, the user chose the ComfyUI node): `comfy_nodes/shorts_power`
   (token-protected endpoint, refuses while ComfyUI is busy, `shutdown /s /t 60`) + `shorts box off` / `shorts box
   cancel` (checks laptop renders and storyboard jobs first), SETUP 6.3b, `BOX_POWER_TOKEN` in .env. Waiting for the
