@@ -74,9 +74,14 @@ Updated 2026-12-09.
   yet: the user ticks the uploaded ones.
 - **Run folders renamed to titles** (2026-12-11, f9f1ada): all runs renamed (`runs/.renamed.json` maps old names,
   old paths still open; history backup `scratch/rename/scripts.json.bak`). New films are renamed after the script.
-- **Walt's son** (told 2026-12-12, NEXT-IDEAS.md "Walt"): a seamless loop; the kid in a propeller cap runs in
-  laughing "Dad, do it again!", Walt sighs, the kid flies off "Daaaaaad!", Walt welds on in the opening pose. Beat
-  sheet sent to the user; waiting for the go to script it.
+- **Walt's son: "Do It Again, Dad!"** (2026-12-12, the user's idea, a seamless loop): `runs/20261212_do-it-again-dad`,
+  script `scratch/film/walts_son.py` (hand-written, one H3 take of ~14.6 s, style h3). Walt in dark welding goggles
+  all film (portrait `scratch/friend/portraits/garden_like_82.png`, never in git), the kid (Bobby, propeller beanie,
+  child voice) runs in laughing "Dad, do it again! Do it again!", Walt's long sigh lifts him off, "Daaaaaad!", Walt
+  welds on in the opening pose. No hook caption (it would break the loop). Child safety: the kid laughs, never hurt
+  (upload: kids appear = yes, made for kids = no, AI label). After render: make the seam by hand (trim where Walt is
+  back in pose, blend the last ~0.3 s into the first frame, sound through the seam; check the music at the seam).
+  Pipeline running to the approve gate (`scratch/walts_son.log`).
 - **The Cavemen: the first car** (2026-12-11, the user's idea "The wheel, part 2"): `runs/20261211_the-cavemen-the-first-car`,
   v1 script `scratch/film/cavemen_car.py`; v2 by the user's notes `scratch/film/car_v2.py`. The boar was dropped
   (klein put it beside the car); the user's sail is in. After "Does it drive?" the near front wheel drops off and
