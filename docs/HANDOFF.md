@@ -74,8 +74,9 @@ Updated 2026-12-09.
   yet: the user ticks the uploaded ones.
 - **Run folders renamed to titles** (2026-12-11, f9f1ada): all runs renamed (`runs/.renamed.json` maps old names,
   old paths still open; history backup `scratch/rename/scripts.json.bak`). New films are renamed after the script.
-- **Walt's son**: the user mentioned a film idea about Walt's son; it was never written down. Ask for it and add it
-  to NEXT-IDEAS.md.
+- **Walt's son** (told 2026-12-12, NEXT-IDEAS.md "Walt"): Walt welds in the garden, his kid in a propeller cap
+  asks for money, Walt breathes out hard, the kid flies off like a helicopter: "Daaaaaad!" Not scripted yet; waiting
+  for the user's go.
 - **The Cavemen: the first car** (2026-12-11, the user's idea "The wheel, part 2"): `runs/20261211_the-cavemen-the-first-car`,
   v1 script `scratch/film/cavemen_car.py`; v2 by the user's notes `scratch/film/car_v2.py`. The boar was dropped
   (klein put it beside the car); the user's sail is in. After "Does it drive?" the near front wheel drops off and

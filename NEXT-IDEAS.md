@@ -50,3 +50,15 @@ Ideas for `shorts film` trailers (1950s-60s photorealistic sci-fi thrillers, pra
 - **The wheel, part 2** (the user's idea; made 2026-12-11 as `runs/20261211_the-cavemen-the-first-car`): Ugg has built a stone-age car, unfinished, one wheel missing.
   Grog: "Does it drive?" Ugg: "Yes, it drives me crazy." Design our own vehicle (logs, stone wheels, hides), never
   the Flintstones car. Render risk: a vehicle on three wheels must stay still (LTX flipped carts; H3 untested on it).
+
+## Walt (the friend's cameo; the user, told 2026-12-12)
+
+Grandpa's Welder did well (232 views, 50% stayed, 0:19 of 22.8 s average view), so more Walt films.
+
+- **Walt's son** (the user's idea): Walt is welding a box in the garden. His kid, wearing a propeller beanie, comes up
+  and asks for money. Walt breathes out hard, the propeller spins and the kid flies away like a helicopter:
+  "Daaaaaad!" Walt is the friend in his own voice (memory friend-cameo: his portraits and voice stay out of git);
+  reuse the welder setup (portrait `welder_like_82`, prop WELDER). A new cast member: the kid with the propeller cap
+  (the cap goes into his portrait, not the shot prompt). Render risks: the kid lifting off (H3 is better at physics
+  than LTX; keep the take short, the keyframe before the lift-off, the propeller visible) and the welding (no sparks
+  or glow, practical effects only: a welding mask and smoke at most, or Walt has just stopped welding).
