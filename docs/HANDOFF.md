@@ -77,23 +77,17 @@ Updated 2026-12-09.
 - **Walt's son**: the user mentioned a film idea about Walt's son; it was never written down. Ask for it and add it
   to NEXT-IDEAS.md.
 - **The Cavemen: the first car** (2026-12-11, the user's idea "The wheel, part 2"): `runs/20261211_the-cavemen-the-first-car`,
-  v1 script `scratch/film/cavemen_car.py`; v2 by the user's notes `scratch/film/car_v2.py` (steps film/prop/key/boar/
-  compose/sail). After "Does it drive?" the near front wheel drops off and rolls away (shot 2 seconds 4.5), then "Yes.
-  It drives me crazy." The boar pushing the car was dropped by the user ("not working": klein put it beside the car,
-  even with the boar composited into the prop; attempts in `scratch/film/car_v2/`, `film_with_boar.json`). Now
-  the user's sail idea: `cast/car.png` = car 88 with a mast and a patched hide sail (klein edit, `sail_61.png`; the
-  car underneath came out a bit smaller), the prop named "cart" (the word "car" drew grilles and headlights), side
-  view at a slight angle: keyframe `key_6363` (Ugg beside the mast, Grog by the front wheel, the sail flaps). Car 88
-  without the sail and the other sails in `cast/candidates/`, keyframes `images/candidates/scene_01_v2..v4_*`.
-  3 references (grog, ugg, cart; klein's limit 2, raised by env for this only): a storyboard reroll of shot 1 fails
-  unless `IMAGE_KLEIN_MAX_REFS=3`. At the approve gate, but the user rejects all keyframes: **wheels**. In angled
-  views klein draws the far front wheel at 90 degrees to the near one (each wheel a disc facing the camera); the sail
-  prop `sail_61` already has it, car 88 (pure profile) is right. "Happens very often": find the right way to set up
-  wheels on movables. Side views only is NOT an option (the user: fine for some scenes, "nonono" for most): angled
-  views must work. Tests to run when the box is on, angled views only: B = the two axles described
-  (`uv run python scratch/film/car_v2.py wheels B`); D = a prop picture made at the shot's own angle, picked by eye
-  for parallel wheels, so klein copies right geometry; C = a blockout (box on four wheels at the shot's angle,
-  Blender) as klein's starting image (img2img, the graph needs an init latent): the general fix if B and D fail.
+  v1 script `scratch/film/cavemen_car.py`; v2 by the user's notes `scratch/film/car_v2.py`. The boar was dropped
+  (klein put it beside the car); the user's sail is in. After "Does it drive?" the near front wheel drops off and
+  rolls away (shot 2, 4.5 s), then "Yes. It drives me crazy." **Wheels** (the user: the far front wheel at 90 degrees
+  to the near one, "happens very often"; side-only views rejected): tested 2026-12-12 in angled views. B (the axles
+  described in words) was mixed; **D works: the prop picture made at the shot's own angle** (text only, `CAR_ANGLED`,
+  picked by eye for parallel wheels), klein copies its geometry. `cast/car.png` = `anglesail_93.png` (angled cart with
+  mast and hide sail), keyframe `key_9404`; `scratch/film/car_v2/compare_wheels.png` = before / B / D. Old cars and
+  sails in `cast/candidates/` (`car_sail_61_wrong_wheels.png`), keyframes `images/candidates/scene_01_v2..v5_*`.
+  3 references (grog, ugg, cart; klein's limit 2): a storyboard reroll of shot 1 fails unless
+  `IMAGE_KLEIN_MAX_REFS=3`. At the approve gate: waiting for the user.
+- **AI box shutdown from the laptop**: options researched 2026-12-12 (the user asked); waiting for the user's choice.
 - **Upload rules** (2026-12-09): `docs/YOUTUBE_RULES.md`, titles/descriptions/hashtags for new uploads (old videos
   stay as they are). Series: "The cavemen" playlist exists (the user, 2026-12-09), channel description set; other series names
   still open (proposed: Robot Butler, The Lab, Take Me To Your Leader).
