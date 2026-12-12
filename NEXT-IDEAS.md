@@ -65,4 +65,5 @@ Grandpa's Welder did well (232 views, 50% stayed, 0:19 of 22.8 s average view), 
   (portrait `welder_like_82`, prop WELDER). The kid's propeller cap goes into his portrait. Render risks: the lift-off
   (H3, one short take); the loop seam (H3 starts from the keyframe but can't be told to end on it: trim where the
   kid is gone and Walt is back in pose, then blend the last ~0.3 s into the first frame; sound: the welding hum
-  runs through the seam); welding without sparks or glow (mask down, a little smoke at most).
+  runs through the seam); welding without sparks or glow (a little smoke at most). Walt wears dark welding goggles the whole film, never takes them off,
+  no mask (the user): the goggles go into his portrait, and no action may name them (LTX/H3 act out every object named).
