@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import os
+import socket
+import subprocess
+import time
 from pathlib import Path
 
 import httpx
@@ -80,3 +83,40 @@ def cancel(comfy_url: str, token: str) -> None:
     if not token:
         raise BoxError("BOX_POWER_TOKEN is not set in .env")
     _post(comfy_url, "/shorts/power/cancel", {"token": token})
+
+
+def magic_packet(mac: str) -> bytes:
+    """Wake-on-LAN magic packet: 6 x 0xFF, then the MAC 16 times."""
+    hexmac = "".join(c for c in mac if c.isalnum())
+    if len(hexmac) != 12:
+        raise BoxError(f"BOX_MAC is not a MAC address: {mac!r}")
+    try:
+        raw = bytes.fromhex(hexmac)
+    except ValueError as e:
+        raise BoxError(f"BOX_MAC is not a MAC address: {mac!r}") from e
+    return b"\xff" * 6 + raw * 16
+
+
+def wake(mac: str, broadcast: str = "255.255.255.255") -> None:
+    """Send the magic packet (UDP ports 9 and 7) to the broadcast address."""
+    if not mac:
+        raise BoxError("BOX_MAC is not set in .env")
+    pkt = magic_packet(mac)
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        for port in (9, 7):
+            s.sendto(pkt, (broadcast, port))
+
+
+def host(comfy_url: str) -> str:
+    return httpx.URL(comfy_url).host
+
+
+def wait_up(address: str, timeout: float = 180, step: float = 5) -> float | None:
+    """Seconds until the box answers ping, or None after `timeout`."""
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < timeout:
+        if subprocess.run(["ping", "-c", "1", "-W", "1", address], capture_output=True).returncode == 0:
+            return time.monotonic() - t0
+        time.sleep(step)
+    return None

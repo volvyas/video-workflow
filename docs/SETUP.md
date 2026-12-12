@@ -364,6 +364,9 @@ extra server). Install once on the box: copy the folder to `E:\ComfyUI\ComfyUI\c
   `--force` skips the checks, `--delay N` overrides the delay.
 - `uv run shorts box cancel` (or `shutdown /a` on the box) stops a pending shutdown.
 - `.env`: `BOX_POWER_TOKEN` (the shared secret; empty = refused), `BOX_SHUTDOWN_DELAY`.
+- `uv run shorts box on` wakes the box by Wake-on-LAN (works on it, tested 2026-12-12) and waits until it answers
+  ping (`--no-wait` to skip). ComfyUI doesn't start on boot (the box is mainly a gaming PC): start it by hand.
+  `.env`: `BOX_MAC` (the box's network card), `BOX_WOL_BROADCAST` (default 255.255.255.255).
 
 ### 6.4 Using any ComfyUI workflow
 

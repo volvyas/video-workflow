@@ -135,3 +135,34 @@ def test_node_shuts_down_with_delay_and_refuses_while_busy(node):
     assert _call(node, "POST /shorts/power/shutdown", {"token": "s3cret", "delay": 9999}).data["delay"] == node.mod.MAX_DELAY
     assert _call(node, "POST /shorts/power/cancel", {"token": "s3cret"}).status == 200
     assert node.calls[-1] == ["shutdown", "/a"]
+
+
+def test_wake_sends_the_magic_packet(monkeypatch):
+    sent = []
+
+    class Sock:
+        def __init__(self, *a):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def setsockopt(self, *a):
+            pass
+
+        def sendto(self, data, addr):
+            sent.append((data, addr))
+
+    monkeypatch.setattr(box.socket, "socket", Sock)
+    box.wake("9C:6B:00:00:00:01", "192.168.0.255")
+    assert [a for _, a in sent] == [("192.168.0.255", 9), ("192.168.0.255", 7)]
+    data = sent[0][0]
+    assert len(data) == 102 and data[:6] == b"\xff" * 6 and data[6:12] == bytes.fromhex("9c6b00000001")
+    with pytest.raises(box.BoxError, match="BOX_MAC is not set"):
+        box.wake("")
+    with pytest.raises(box.BoxError, match="not a MAC"):
+        box.magic_packet("12:34")
+    assert box.host("http://10.0.0.5:8188") == "10.0.0.5"

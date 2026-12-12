@@ -269,6 +269,10 @@ class AppSettings(BaseModel):
     # to cancel (`shorts box cancel`, or `shutdown /a` on the box).
     box_power_token: str = ""
     box_shutdown_delay: int = 60
+    # Waking it (`shorts box on`): Wake-on-LAN works on the box (tested 2026-12-12); its MAC lives only in .env.
+    # ComfyUI doesn't start on boot (a gaming PC, the user): start it by hand after waking
+    box_mac: str = ""
+    box_wol_broadcast: str = "255.255.255.255"
 
     # --- paths & behaviour --------------------------------------------------
     runs_dir: Path = Path("runs")

@@ -612,6 +612,29 @@ def box_off_cmd(
     typer.secho(f"✔ the AI box shuts down in {secs} s (cancel: shorts box cancel)", fg="green")
 
 
+@box_app.command("on")
+def box_on_cmd(
+    wait: Annotated[bool, typer.Option(help="Wait until the box answers on the network (up to 3 min)")] = True,
+):
+    """Wake the AI box (Wake-on-LAN). ComfyUI doesn't start by itself: start it on the box."""
+    from shorts import box
+
+    a = ctx().app
+    try:
+        box.wake(a.box_mac, a.box_wol_broadcast)
+    except (box.BoxError, OSError) as e:
+        typer.secho(f"✘ {e}", fg="red")
+        raise typer.Exit(1)
+    typer.secho("✔ wake-up packet sent", fg="green")
+    if not wait:
+        return
+    secs = box.wait_up(box.host(a.comfy_url))
+    if secs is None:
+        typer.secho("✘ no answer after 3 min (is Wake-on-LAN on, and the box on the network?)", fg="red")
+        raise typer.Exit(1)
+    typer.secho(f"✔ the box is up after ~{secs:.0f} s; start ComfyUI on it", fg="green")
+
+
 @box_app.command("cancel")
 def box_cancel_cmd():
     """Cancel a shutdown asked for with `shorts box off`."""
