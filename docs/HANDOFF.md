@@ -81,7 +81,7 @@ Updated 2026-12-09.
   welds on in the opening pose. No hook caption (it would break the loop). Child safety: the kid laughs, never hurt
   (upload: kids appear = yes, made for kids = no, AI label). After render: make the seam by hand (trim where Walt is
   back in pose, blend the last ~0.3 s into the first frame, sound through the seam; check the music at the seam).
-  Pipeline running to the approve gate (`scratch/walts_son.log`).
+  At the approve gate: keyframe = seed 202 (`images/candidates/scene_01_v2_*`, `python scratch/film/walts_son.py keys`).
 - **The Cavemen: the first car** (2026-12-11, the user's idea "The wheel, part 2"): `runs/20261211_the-cavemen-the-first-car`,
   v1 script `scratch/film/cavemen_car.py`; v2 by the user's notes `scratch/film/car_v2.py`. The boar was dropped
   (klein put it beside the car); the user's sail is in. After "Does it drive?" the near front wheel drops off and
