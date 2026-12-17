@@ -96,7 +96,9 @@ Updated 2026-12-09.
   Script `scratch/film/cavemen4.py` (hand-written, one H3 take of 9-12 s each, hook caption each, Grog/Ugg cast with
   film voices from the Dentist). Runs `runs/20261217_the-cavemen-the-first-{tax,selfie,alarm-clock,mirror,kitten}` at
   stage script. Next, with the box on: `scratch/film/cavemen4_go.sh` brings all five to the approve gate; the user
-  approves; check each keyframe (the selfie painting, the puddle reflection). Risk: the mirror's splash.
+  approves. All five at the approve gate (2026-12-17 16:00); keyframes checked; the tax and the mirror re-made
+  (`scratch/film/cavemen4_keys_fix1.py`, seed 313: two fish in Grog's hands; Grog on all fours over the puddle with
+  his face reflected). Risk: the mirror's splash. Waiting for the user to approve.
 - **The Cavemen: the first car** (2026-12-11, the user's idea "The wheel, part 2"): `runs/20261211_the-cavemen-the-first-car`,
   v1 script `scratch/film/cavemen_car.py`; v2 by the user's notes `scratch/film/car_v2.py`. The boar was dropped
   (klein put it beside the car); the user's sail is in. After "Does it drive?" the near front wheel drops off and
