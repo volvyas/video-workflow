@@ -90,6 +90,12 @@ Updated 2026-12-09.
   (wide -> medium two-shot) and at 13.1/13.4 s (back to Walt welding), but the blow (puffed cheeks) and the laughing
   lift-off read; final 21:03 (15.4 s). The user (2026-12-12): end and start don't match, the loop is broken; parked, no more time on it. Files kept as they are. Uploaded anyway: 9 views after one day (2026-12-13), 80% engagement, 66% from notifications; no new views by 12-15 (buried). Lesson: no kids on screen. Wind symbol
   design agreed (`scratch/film/walts_son/wind.py gust`), not yet placed on a final take; loop seam not made yet.
+- **Cavemen batch 2** (2026-12-17, for upload 12-18; the user picked from 10 pitches): the first tax ("Roads."),
+  the first selfie ("Delete."), the first alarm clock ("Five more winters."), the first mirror ("He started it.").
+  Script `scratch/film/cavemen4.py` (hand-written, one H3 take of 9-12 s each, hook caption each, Grog/Ugg cast with
+  film voices from the Dentist). Runs `runs/20261217_the-cavemen-the-first-{tax,selfie,alarm-clock,mirror}` at
+  stage script. Next, with the box on: `scratch/film/cavemen4_go.sh` brings all four to the approve gate; the user
+  approves; check each keyframe (the selfie painting, the puddle reflection). Risk: the mirror's splash.
 - **The Cavemen: the first car** (2026-12-11, the user's idea "The wheel, part 2"): `runs/20261211_the-cavemen-the-first-car`,
   v1 script `scratch/film/cavemen_car.py`; v2 by the user's notes `scratch/film/car_v2.py`. The boar was dropped
   (klein put it beside the car); the user's sail is in. After "Does it drive?" the near front wheel drops off and
