@@ -101,8 +101,9 @@ Updated 2026-12-09.
   his face reflected). Risk: the mirror's splash. The user approved all five (12-17); rendered: selfie 11.1 s (the user: "good"; heard
   "Ah, it's you. Delete."), alarm clock 11.8 s, mirror 9.7 s (small splash, he isn't soaked), kitten 14.7 s (cut at
   7.5 s between its two takes, as planned; the user: fine, then asked for a loud purr and Ugg wetting himself in
-  fear: take 2 re-made 17:59, then again (the user: pee started with the hiss and was far too strong): now a thin trickle
-  ~0.7 s after the hiss starts, a small puddle (v1 in `scratch/film/kitten_pee/take_v1/`); `scratch/film/kitten_purr/mix.sh` re-assembles + purr, purr made in code `scratch/film/kitten_purr/purr.py`, mixed in by
+  fear: take 2 re-made 17:59, then again (the user: pee started with the hiss and was far too strong): v2 thin trickle came from the cat's mouth (the user), v3 from Ugg but red like blood
+  (kept in `scratch/film/kitten_pee/take_v3_red/`, never use), v4 (19:00, water wording): from his tunic ~0.5 s after the
+  hiss, a short gush, a medium muddy-water puddle; waiting for the user (v1 in `scratch/film/kitten_pee/take_v1/`); `scratch/film/kitten_purr/mix.sh` re-assembles + purr, purr made in code `scratch/film/kitten_purr/purr.py`, mixed in by
   hand (`final_purr.mp4` = the run's final; a re-assemble or re-approve drops the purr; old final in
   `scratch/film/kitten_pee/backup/`; the run shows approve 'waiting' after the prompt edit)); no cuts inside takes. The tax: stopped by the user during its render
   (motion failed, preview kept); waiting for what to change.
