@@ -47,8 +47,9 @@ Updated 2026-12-09.
   ai-box-remote-control). Test `scratch/film/h3speakers/test.py`: A = fl2va + current prompt, B = fl2va + official
   I2VA format, C = ref2va + official Ref2VA format, seeds 501/502, on the tax keyframe; A and B start when the fact
   renders end, C when the model is in. Then: a `film_h3` provider that writes the winning format (LTX keeps its own).
-  The tax retake (16:13, `scratch/film/tax_fix2/take_retake.mp4`) seems to give "For what?" to Grog: the user to
-  confirm with `scratch/film/tax_fix2/retake_faces_zoom.mp4`; trim after the first "Roads." if kept.
+  The tax retake (16:13, `scratch/film/tax_fix2/take_retake.mp4`, now the run's final) failed the same way (the
+  user): Ugg says "For what?", then "Roads" twice (once in Grog's voice) and a mumble. Don't upload the tax; redo it
+  with the format that wins the test.
 
 - **Storyboard** (2026-12-18, a50797f, server restarted): a take's early preview plays in the main player at the
   top (with Stop render while a storyboard render runs) until a newer final replaces it; the image prompt and
