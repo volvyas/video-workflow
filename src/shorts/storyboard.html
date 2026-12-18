@@ -83,6 +83,28 @@
   .clip { display: flex; flex-direction: column; gap: 6px; }
   .clip video { width: 100%; max-height: 360px; background: #000; border-radius: 8px; }
   .qa-ok { color: var(--ok); } .qa-bad { color: var(--bad); }
+  /* dialogs (replace the browser's confirm/prompt, the user 2026-12-18): centered, the page dimmed and blurred */
+  .modal-back { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px;
+    background: rgba(8, 10, 14, .55); backdrop-filter: blur(6px) grayscale(.6); -webkit-backdrop-filter: blur(6px) grayscale(.6);
+    animation: modal-fade .16s ease-out; }
+  .modal { width: min(520px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 24px 64px rgba(0, 0, 0, .55);
+    padding: 22px 24px 18px; animation: modal-pop .18s cubic-bezier(.2, .9, .3, 1.2); }
+  .modal h2 { margin: 0 0 10px; font-size: 20px; line-height: 1.3; }
+  .modal .mbody { color: var(--muted); font-size: 16px; }
+  .modal .mbody p { margin: 0 0 10px; }
+  .modal .mbody b { color: var(--text); }
+  .modal .mbody ul { margin: 0 0 10px; padding-left: 20px; }
+  .modal textarea { margin-top: 4px; min-height: 90px; }
+  .modal .mhint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .modal .mbtns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+  .modal .mbtns button { min-width: 110px; }
+  .modal button.danger-fill { background: var(--bad); border-color: var(--bad); color: #fff; font-weight: 600; }
+  .modal button:focus-visible, .modal textarea:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+  body.modal-open { overflow: hidden; }
+  @keyframes modal-fade { from { opacity: 0; } }
+  @keyframes modal-pop { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+  @media (prefers-reduced-motion: reduce) { .modal-back, .modal { animation: none; } }
   #toast { position: fixed; bottom: 16px; right: 16px; background: var(--panel2); border: 1px solid var(--line); padding: 10px 14px; border-radius: 10px; display: none; max-width: 420px; z-index: 10; }
   #jobs { color: var(--muted); font-size: 15px; margin-top: 6px; min-height: 18px; }
   #zoom { position: fixed; inset: 0; background: #000e; display: none; align-items: center; justify-content: center; z-index: 20; cursor: zoom-out; }
@@ -136,6 +158,51 @@ let runs = [], cur = null, data = null, jobs = [], lastJobState = {};
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const file = (rel, v) => rel ? `/files/${encodeURIComponent(cur)}/${rel.split("/").map(encodeURIComponent).join("/")}${v ? "?v=" + v : ""}` : "";
+
+// ask({title, body (html), ok, cancel, danger, input}) -> Promise: true/false, or the text (null on cancel) with
+// input: {placeholder, hint}. Esc / a click outside = cancel; Enter = OK (Ctrl+Enter in the text box); Tab stays
+// inside; the focus returns where it was. Danger dialogs start on Cancel, the others on OK.
+function ask({title, body = "", ok = "OK", cancel = "Cancel", danger = false, input = null}) {
+  return new Promise(resolve => {
+    const before = document.activeElement;
+    const back = document.createElement("div");
+    back.className = "modal-back";
+    const id = "m" + Math.random().toString(36).slice(2, 8);
+    back.innerHTML = `<div class="modal" role="${danger ? "alertdialog" : "dialog"}" aria-modal="true" aria-labelledby="${id}-t" aria-describedby="${id}-b">
+      <h2 id="${id}-t">${esc(title)}</h2>
+      <div class="mbody" id="${id}-b">${body}</div>
+      ${input ? `<textarea id="${id}-in" rows="3" placeholder="${esc(input.placeholder || "")}"></textarea>
+        <div class="mhint">${esc(input.hint || "Ctrl+Enter to confirm")}</div>` : ""}
+      <div class="mbtns"><button data-r="0">${esc(cancel)}</button>
+        <button data-r="1" class="${danger ? "danger-fill" : "primary"}">${esc(ok)}</button></div></div>`;
+    const box = back.querySelector(".modal"), text = back.querySelector("textarea");
+    const done = yes => {
+      document.removeEventListener("keydown", key, true);
+      back.remove();
+      if (!document.querySelector(".modal-back")) document.body.classList.remove("modal-open");
+      if (before && before.focus) before.focus();
+      resolve(input ? (yes ? text.value.trim() : null) : yes);
+    };
+    const key = e => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(false); }
+      else if (e.key === "Enter" && (e.target !== text || e.ctrlKey || e.metaKey)) {
+        if (e.target.tagName === "BUTTON" && e.target.dataset.r === "0") return;  // Enter on Cancel cancels
+        e.preventDefault(); done(true);
+      } else if (e.key === "Tab") {  // keep the focus inside the dialog
+        const f = [...box.querySelectorAll("button, textarea")];
+        const i = f.indexOf(document.activeElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+      }
+    };
+    back.addEventListener("mousedown", e => { if (e.target === back) done(false); });
+    box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => done(b.dataset.r === "1")));
+    document.addEventListener("keydown", key, true);
+    document.body.appendChild(back);
+    document.body.classList.add("modal-open");
+    (text || box.querySelector(danger ? '[data-r="0"]' : '[data-r="1"]')).focus();
+  });
+}
 
 function toast(msg, ms = 3500) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", ms); }
 
@@ -220,12 +287,13 @@ async function cleanupArchive(id, lead = "") {
   try {
     const s = await api(`run/${enc}/archive`, {dry: true}), c = s.counts, mb = s.mb;
     const vids = s.videos.length ? s.videos.join(", ") : "NONE (no video will be left!)";
-    const msg = lead + `Cleanup and archive ${id}?\n\n` +
-      `Delete ${c.delete} files (${mb.delete} MB): sounds, clips, takes, music, unchosen images.\n` +
-      `Move into archive.zip ${c.zip} files (${mb.zip} MB): json, scene images, portraits, voice samples, logs…\n\n` +
-      `Left in the folder: ${vids} + archive.zip.\nThe run leaves this list (unzip archive.zip to bring it back).\n\n` +
-      `Deleting can't be undone.`;
-    if (!confirm(msg)) return;
+    const yes = await ask({title: "Clean up and archive?", danger: true, ok: "Clean up & archive", body:
+      (lead ? `<p><b>${esc(lead.trim())}</b></p>` : "") + `<p>${esc(id)}</p><ul>
+        <li><b>Delete</b> ${c.delete} files (${mb.delete} MB): sounds, clips, takes, music, unchosen images.</li>
+        <li><b>Move into archive.zip</b> ${c.zip} files (${mb.zip} MB): json, scene images, portraits, voice samples, logs.</li>
+        <li><b>Left in the folder:</b> ${esc(vids)} + archive.zip.</li></ul>
+        <p>The run leaves this list (unzip archive.zip to bring it back). Deleting can't be undone.</p>`});
+    if (!yes) return;
     await api(`run/${enc}/archive`, {});
     toast("Cleaned up and archived");
     if (cur === id) { cur = null; history.replaceState(null, "", "#"); }
@@ -433,14 +501,15 @@ async function act(fn, ok) { try { await fn(); if (ok) toast(ok); } catch (e) { 
 const R = () => "run/" + encodeURIComponent(cur);
 // a video render is long (an H3 take ~25 min) and sits just above Re-roll: a mis-click started one instead of an
 // image (the user, 2026-12-09), so it asks first
-const regenClip = n => {
+const regenClip = async n => {
   const s = (data && data.scenes || []).find(x => x.n === n) || {take: [n]};
   const what = s.take && s.take.length > 1 ? `the whole take (shots ${s.take.join(", ")})` : `shot ${n}`;
-  if (!confirm(`Render the VIDEO of ${what} now?\n\nThis is a long render (with H3 about 25 minutes) and blocks the AI box. ` +
-               `Videos are normally made after you approve.\n\nTo make a new picture instead, press Cancel and use Re-roll.`)) return;
+  if (!await ask({title: `Render the video of ${what}?`, ok: "Render video", danger: true, body:
+      `<p>A long render (with H3 about 25 minutes) that blocks the AI box. Videos are normally made after you approve.</p>
+       <p>To make a new <b>picture</b> instead, press Cancel and use Re-roll.</p>`})) return;
   act(() => api(`${R()}/scene/${n}/clip`, {confirmed: true}), `Shot ${n}: new clip queued (a long render)`);
 };
-const stopRender = () => { if (confirm("Stop the render running on the AI box now?")) act(() => api(`${R()}/stop_render`, {}), "Render stopped"); };
+const stopRender = async () => { if (await ask({title: "Stop the render?", body: "<p>The take running on the AI box is stopped now; what it made so far is lost.</p>", ok: "Stop render", danger: true})) act(() => api(`${R()}/stop_render`, {}), "Render stopped"); };
 const reroll = n => act(() => api(`${R()}/scene/${n}/reroll`, {prompt: $("#p-" + n).value}), `Scene ${n}: new image queued`);
 const narration = n => act(() => api(`${R()}/scene/${n}/narration`, {text: $("#n-" + n).value}), `Scene ${n}: re-recording the voice`);
 const recheck = () => act(() => api(`${R()}/recheck`, {}), "Fact-check queued");
@@ -484,7 +553,7 @@ async function ytSend(body, ok) {
   catch (e) { toast("Error: " + e.message, 6000); }
 }
 const ytSave = () => ytSend({title: $("#yt-title").value, description: $("#yt-desc").value}, "Saved");
-const ytReset = () => { if (confirm("Drop your edits and go back to the draft?")) { $("#yt-title").value = $("#yt-title").dataset.orig; $("#yt-desc").value = $("#yt-desc").dataset.orig; ytSend({reset: true}, "Back to the draft"); } };
+const ytReset = async () => { if (await ask({title: "Back to the draft?", body: "<p>Your edits to the title and description are dropped.</p>", ok: "Drop my edits", danger: true})) { $("#yt-title").value = $("#yt-title").dataset.orig; $("#yt-desc").value = $("#yt-desc").dataset.orig; ytSend({reset: true}, "Back to the draft"); } };
 async function ytCopy(sel) {
   const el = $(sel);
   try { await navigator.clipboard.writeText(el.value); } catch { el.select(); document.execCommand("copy"); }
@@ -500,12 +569,12 @@ async function screenshot(rel) {
   catch (e) { toast("Error: " + e.message, 6000); }
 }
 const preview = () => act(() => api(`${R()}/preview`, {}), "Preview queued");
-function approve() {
-  if (!confirm("Approve this storyboard and render the final video (AI motion runs on the GPU box)?")) return;
+async function approve() {
+  if (!await ask({title: "Approve and render?", body: "<p>The storyboard is approved and the final video is rendered; the AI motion runs on the GPU box.</p>", ok: "Approve & render"})) return;
   act(() => api(`${R()}/approve`, {render: true}), "Approved, render queued");
 }
-function reject() {
-  const note = prompt("Why reject it? (kept in the history and shown to the ideas writer)", "");
+async function reject() {
+  const note = await ask({title: "Reject this run?", body: "<p>Why? The note is kept in the history and shown to the ideas writer.</p>", ok: "Reject", danger: true, input: {placeholder: "What was wrong (optional)"}});
   if (note === null) return;
   act(async () => { await api(`${R()}/reject`, {note}); await openRun(cur); }, "Rejected");
 }
