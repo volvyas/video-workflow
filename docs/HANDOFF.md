@@ -37,6 +37,10 @@ Updated 2026-12-09.
 
 ## Waiting for the user
 
+- **Storyboard** (2026-12-18, a50797f, server restarted): a take's early preview plays in the main player at the
+  top (with Stop render while a storyboard render runs) until a newer final replaces it; the image prompt and
+  Re-roll come right under the picture in each shot card. The user to try it.
+
 - **Fact shorts again** (2026-12-18): the user says fact videos reach ~1.2k views more often than the films.
   `scratch/facts_go.sh` makes one per topic (the human body, cats, space, the deep ocean; style comic, next unused
   idea in `ideas/`) to the approve gate; log `scratch/facts_go.log`. First fact runs since 2026-11-18.
@@ -115,7 +119,12 @@ Updated 2026-12-09.
   user; their notes (12-18): Grog held both arms up all film, and two fish didn't read as a tax (Ugg seemed to have
   his own fish). Remade by `scratch/film/cavemen4_tax_fix2.py`: one big roasted fish in Grog's lap, Ugg breaks it in
   two and keeps the tail half, Grog's arms go up only at "For what?"; keyframe seed 412 copied to all shots; old
-  preview `scratch/film/tax_fix2/old_preview_two_fish.mp4`. At the approve gate, waiting for the user.
+  preview `scratch/film/tax_fix2/old_preview_two_fish.mp4`. The user approved it; rendered 13:00-13:40 (3 H3
+  takes): take 1 flagged for "burned-in text" (none seen: false alarm), take 2 cut at 3.0 s and was kept, take 3
+  flagged again. I installed take 1 instead (`scratch/film/tax_fix2/install_take1.py`, trimmed at 11.3 s: after
+  "Roads!" it mumbled "Slack to lidars..."): final 11.5 s, no cuts, "What? Tax. For what? Aargh! Roads.". Ugg takes
+  the whole fish (not half), Grog sits with the empty stick; arms low, one rage throw. Take 2's final in
+  `scratch/film/tax_fix2/final_take2.mp4`. Waiting for the user's verdict.
 - **The Cavemen: the first car** (2026-12-11, the user's idea "The wheel, part 2"): `runs/20261211_the-cavemen-the-first-car`,
   v1 script `scratch/film/cavemen_car.py`; v2 by the user's notes `scratch/film/car_v2.py`. The boar was dropped
   (klein put it beside the car); the user's sail is in. After "Does it drive?" the near front wheel drops off and
