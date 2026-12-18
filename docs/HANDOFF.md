@@ -45,8 +45,8 @@ Updated 2026-12-09.
   picture. Mock-ups: `scratch/book/` (`variants/` = 24 fonts/blends, `round2.py`). "May change later" (the user).
   Channel: **Night Library** (new, 2026-12-18), unverified (the user's phone already verified two channels this
   year): uploads max 15 min, so the book goes out in parts (the user: "lets split"). `scratch/book/wotw/split.py`
-  (text: Gutenberg #36 in `wotw/src/`) -> `parts.json`: 42 parts of 5.7-13.7 min at 145 wpm, whole chapters joined
-  while they fit, long ones cut at paragraph breaks, never across Book One/Two; re-run with the real wpm once the
+  (text: Gutenberg #36 in `wotw/src/`) -> `parts.json`: one chapter = one video (the user), a chapter over the limit cut
+  at paragraph breaks into even parts: 42 videos at 145 wpm, 40 at 160 (chapter I fits whole from ~165 wpm); re-run with the real wpm once the
   narrator voice is chosen (the Shorts narrator reads 185-210 wpm). Channel art: `scratch/book/channel/`
   (`logo.png` 800x800, `banner.png` 2560x1440, `channel_art.py`). Later, when verified: one full-book video from
   the parts. Next: a short moving demo (voice, words filling in, page swap), then part 1 when the box is on.
