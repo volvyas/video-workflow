@@ -37,6 +37,15 @@ Updated 2026-12-09.
 
 ## Waiting for the user
 
+- **Narrated classic book, long-form** (2026-12-18, the user's idea after seeing hour-long AI channels): The War of
+  the Worlds (Wells 1898, public domain in UA/EU/US), 16:9, picture + readable text, picture swaps side at every new
+  picture (fade between pages). Layout decided: picture full page, the text in a dimmed soft pool
+  (`scratch/book/round2/pool_dark_left.png`), font DM Serif Display (no italics), ~14 words on screen, the phrase
+  being read bright + gold underline, upcoming words dimmer; contrast measured (>= 7:1 / 4.5:1), the dimming adapts per
+  picture. Mock-ups: `scratch/book/` (`variants/` = 24 fonts/blends, `round2.py`). "May change later" (the user).
+  Next: a short moving demo (voice, words filling in, page swap), then chapter 1 (~10 min) when the box is on, on a
+  separate channel.
+
 - **Wrong speaker in H3 takes** (2026-12-18; the first dog, the tax take 1: Ugg said Grog's "For what?"). The user
   wants a reliable fix in how we command the model (not detection) and a separate provider per model (no universal
   class with every model's rules). Research: H3 is trained on structured prompts (MiniMax runs a hosted rewriter,
