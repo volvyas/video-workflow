@@ -37,6 +37,19 @@ Updated 2026-12-09.
 
 ## Waiting for the user
 
+- **Wrong speaker in H3 takes** (2026-12-18; the first dog, the tax take 1: Ugg said Grog's "For what?"). The user
+  wants a reliable fix in how we command the model (not detection) and a separate provider per model (no universal
+  class with every model's rules). Research: H3 is trained on structured prompts (MiniMax runs a hosted rewriter,
+  H3-Context-IR, first); its guide binds voices to people: `<Audio 1> is the voice-timbre reference for
+  <Subject 1> (S1)`, lines as `<Subject 1> (S1) says: <d>[English] ...</d>`. We send LTX-style prose, and only the
+  Ref2VA model takes reference audio while we feed voices to fl2va. Done: skill `.claude/skills/h3-prompts`
+  (07c5f2d); the Ref2VA model (34 GB) being downloaded on the box by its Claude session over Remote Control (memory
+  ai-box-remote-control). Test `scratch/film/h3speakers/test.py`: A = fl2va + current prompt, B = fl2va + official
+  I2VA format, C = ref2va + official Ref2VA format, seeds 501/502, on the tax keyframe; A and B start when the fact
+  renders end, C when the model is in. Then: a `film_h3` provider that writes the winning format (LTX keeps its own).
+  The tax retake (16:13, `scratch/film/tax_fix2/take_retake.mp4`) seems to give "For what?" to Grog: the user to
+  confirm with `scratch/film/tax_fix2/retake_faces_zoom.mp4`; trim after the first "Roads." if kept.
+
 - **Storyboard** (2026-12-18, a50797f, server restarted): a take's early preview plays in the main player at the
   top (with Stop render while a storyboard render runs) until a newer final replaces it; the image prompt and
   Re-roll come right under the picture in each shot card. The user to try it.
