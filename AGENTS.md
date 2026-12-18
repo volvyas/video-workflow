@@ -32,6 +32,11 @@ source of truth for shots, cast, lines), `script.json` (per-scene view used by t
 - **Never put the AI box IP, the user's email or personal details in the repo** or in any external request.
 - **No paid / separately billed APIs.** Local models only (Claude provider exists but isn't the default).
 - **No Docker or extra servers on the AI box.** Solve things in project code or as ComfyUI custom nodes.
+- **A new or switched model never works like the old ones** (the user, 2026-12-18, after H3 got LTX-style prompts
+  and put lines in the wrong mouth). Before using a model: read its official documentation (model card, prompt
+  guide, ComfyUI notes), and download its official skill if the makers publish one, else write one in
+  `.claude/skills/<model>-prompts/` (example: `h3-prompts`). Each model gets its own provider class with its own
+  prompt format and rules; no shared class carrying every model's business rules.
 - **Every provider must stay swappable via `.env`.** New behaviour gets a setting in `src/shorts/config.py` with the
   reason in a comment, plus a line in `.env` and `docs/SETUP.md` when it's user-facing.
 - **Quality over speed.** Slow renders are fine.
