@@ -43,8 +43,13 @@ Updated 2026-12-09.
   (`scratch/book/round2/pool_dark_left.png`), font DM Serif Display (no italics), ~14 words on screen, the phrase
   being read bright + gold underline, upcoming words dimmer; contrast measured (>= 7:1 / 4.5:1), the dimming adapts per
   picture. Mock-ups: `scratch/book/` (`variants/` = 24 fonts/blends, `round2.py`). "May change later" (the user).
-  Next: a short moving demo (voice, words filling in, page swap), then chapter 1 (~10 min) when the box is on, on a
-  separate channel.
+  Channel: **Night Library** (new, 2026-12-18), unverified (the user's phone already verified two channels this
+  year): uploads max 15 min, so the book goes out in parts (the user: "lets split"). `scratch/book/wotw/split.py`
+  (text: Gutenberg #36 in `wotw/src/`) -> `parts.json`: 42 parts of 5.7-13.7 min at 145 wpm, whole chapters joined
+  while they fit, long ones cut at paragraph breaks, never across Book One/Two; re-run with the real wpm once the
+  narrator voice is chosen (the Shorts narrator reads 185-210 wpm). Channel art: `scratch/book/channel/`
+  (`logo.png` 800x800, `banner.png` 2560x1440, `channel_art.py`). Later, when verified: one full-book video from
+  the parts. Next: a short moving demo (voice, words filling in, page swap), then part 1 when the box is on.
 
 - **Wrong speaker in H3 takes** (2026-12-18; the first dog, the tax take 1: Ugg said Grog's "For what?"). The user
   wants a reliable fix in how we command the model (not detection) and a separate provider per model (no universal
