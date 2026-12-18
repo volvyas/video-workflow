@@ -54,7 +54,10 @@ Updated 2026-12-09.
   sample (`scratch/book/voices2/ref_am_onyx_0.8.wav`, Chatterbox exaggeration 0.35 cfg 0.3), time-stretched with
   rubberband to 132-135 wpm (129 was too slow), 0.8 s between sentences, 1.6 s between paragraphs; numbers as words.
   The user heard the middle turn "a little metallic" (an 18 s sentence): A/B with long sentences cut into phrases
-  (`scratch/book/voices3.py`, page `scratch/pages/night_library_voice_metallic.html`), waiting for the verdict.
+  (`scratch/book/voices3.py`): the user disliked both, and noticed George cloned from the slow sample (127 wpm,
+  `voices2/george_slowref.wav`, no stretch) has no metallic sound: the rubberband stretch is the likely cause.
+  Next (2026-12-19): no stretching; the film narrator cloned from an even slower am_onyx sample (~0.65-0.7) to reach
+  ~130 wpm on its own, on a page next to George slowref; the user picks.
   Review pages for scratch files: `scratch/pages/make_page.py` (opens in the browser).
   Next: a short moving demo (voice, words filling in, page swap), then chapter I when the box is on.
 
