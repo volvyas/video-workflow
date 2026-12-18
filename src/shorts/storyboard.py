@@ -776,6 +776,14 @@ def summary(run: Run) -> dict[str, Any]:
             **_clip_summary(run, i, f),
         })
     music = music_file(run)
+    # the page's main player shows a take's early preview while it renders, until a newer final replaces it (the
+    # user, 2026-12-18: the preview sat deep in the shot card)
+    final_mtime = run.final_video.stat().st_mtime if run.final_video.exists() else 0
+    takes_seen = [(run.path / s["preview"], s["n"]) for s in scenes if s.get("preview")]
+    takes_seen = [(p, n) for p, n in takes_seen if p.exists() and p.stat().st_mtime > final_mtime]
+    newest = max(takes_seen, key=lambda t: t[0].stat().st_mtime, default=None)
+    take_preview = ({"file": _rel(run, newest[0]), "mtime": newest[0].stat().st_mtime, "shot": newest[1]}
+                    if newest else None)
     return {
         "id": run.id, "topic": m.topic, "style": m.style_profile, "created_at": m.created_at,
         "stages": {k: {"status": v.status, "error": v.error} for k, v in m.stages.items()},
@@ -789,6 +797,7 @@ def summary(run: Run) -> dict[str, Any]:
         "wide": bool(f is not None and _film.landscape(f)),  # movies: 16:9 pictures and video
         "preview": _rel(run, preview_path(run)) if preview_path(run).exists() else None,
         "preview_mtime": preview_path(run).stat().st_mtime if preview_path(run).exists() else 0,
+        "take_preview": take_preview,
         "final": _rel(run, run.final_video) if run.final_video.exists() and run.is_done("assemble") else None,
         "final_mtime": run.final_video.stat().st_mtime if run.final_video.exists() else 0,
         "seconds": round(sum(t.slot for t in timings), 1) if timings else None,

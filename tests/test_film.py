@@ -1325,9 +1325,17 @@ def test_take_preview_shows_on_the_first_card_until_the_take_exists(tmp_path):
     os.utime(prev, (later, later))
     got = [s["preview"] for s in storyboard.summary(run)["scenes"]]
     assert got[0] == "clips/take_scene1_preview.mp4" and got[1:] == [None] * 3
+    # the page's main player shows it too (2026-12-18), unless a final newer than the preview exists
+    assert storyboard.summary(run)["take_preview"]["file"] == "clips/take_scene1_preview.mp4"
+    assert storyboard.summary(run)["take_preview"]["shot"] == 1
+    run.final_video.write_bytes(b"x")
+    os.utime(run.final_video, (later + 1, later + 1))
+    assert storyboard.summary(run)["take_preview"] is None
+    os.utime(run.final_video, (later - 100, later - 100))
     clip = run.scene_file("clips", 0, "mp4")
     os.utime(clip, (later + 5, later + 5))  # the take is done: its clip is newer than the preview
     assert storyboard.summary(run)["scenes"][0]["preview"] is None
+    assert storyboard.summary(run)["take_preview"] is None
 
 
 def test_a_saved_preview_is_never_the_result(tmp_path, monkeypatch):

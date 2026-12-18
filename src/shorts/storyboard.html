@@ -256,7 +256,10 @@ function render() {
   const d = data, busy = busyScenes();
   const rendering = runBusy("render");
   const st = rendering ? "rendering" : d.state;
-  const video = d.final ? {src: file(d.final, d.final_mtime), rel: d.final, label: "Final video"} :
+  const tp = d.take_preview;
+  const video = tp ? {src: file(tp.file, tp.mtime), rel: tp.file, take: true,
+                      label: `<b style="color:var(--warn)">Early preview</b> of shot ${tp.shot}'s take (about 1/3 rendered): check the motion; if it's wrong, stop it. The video replaces it when it's ready.`} :
+                d.final ? {src: file(d.final, d.final_mtime), rel: d.final, label: "Final video"} :
                 d.preview ? {src: file(d.preview, d.preview_mtime), rel: d.preview, label: "Animatic preview (stills + pan/zoom)"} : null;
   const rv = d.review || {};
   const claims = (rv.claims || []).map(c => `<div class="claim"><b class="v-${esc(c.verdict)}">${esc(c.verdict)}</b> ${esc(c.claim)}
@@ -282,7 +285,8 @@ function render() {
       </div>
     </div>
     <div class="top">
-      <div>${video ? `<video src="${video.src}" controls playsinline preload="metadata"></video><div class="small">${video.label}</div>
+      <div>${video ? `<video src="${video.src}" controls playsinline ${video.take ? "autoplay muted loop" : 'preload="metadata"'}></video><div class="small">${video.label}</div>
+                   ${video.take && rendering ? `<button class="danger" style="margin-top:8px" onclick="stopRender()">Stop render</button>` : ""}
                    <div class="row" style="margin-top:8px">
                      <button onclick="screenshot('${esc(video.rel)}')" title="save the frame you see (full size) as <Title>-sample.png in the run folder">Screenshot</button>
                      <button onclick="reveal('${esc(video.rel)}')" title="open the folder on this computer with the video selected">Show in folder</button>
@@ -347,11 +351,18 @@ function sceneCard(s, busy) {
       <span class="num">${s.n}</span>${s.where ? `<span class="where">${esc(s.where)}</span>` : ""}${busy ? `<div class="busy">${busy === "running" ? "Generating…" : "Queued…"}</div>` : ""}
     </div>
     <div class="body">
+      <textarea id="p-${s.n}" rows="3" title="what the picture shows">${esc(s.image_prompt)}</textarea>
+      <div class="row" style="justify-content:space-between">
+        <button style="flex:none" onclick="reroll(${s.n})" ${busy ? "disabled" : ""}>Re-roll</button>
+        <span class="seg" style="flex:none">
+          <button class="${s.motion === "ai" ? "on" : ""}" onclick="motion(${s.n}, 'ai')" title="AI image-to-video">AI motion</button>
+          <button class="${s.motion === "parallax" ? "on" : ""}" onclick="motion(${s.n}, 'parallax')" title="the subject moves over its background (falls back to Still when there's no clear subject)">Parallax</button>
+          <button class="${s.motion === "still" ? "on" : ""}" onclick="motion(${s.n}, 'still')" title="pan/zoom, no GPU">Still</button>
+        </span>
+      </div>
       ${s.candidates.length ? `<div class="cands">${s.candidates.slice().reverse().map(c => `<img src="${file(c)}" title="use this one" onclick="pick(${s.n}, '${esc(c.split("/").pop())}')" loading="lazy">`).join("")}</div>` : ""}
       ${s.film ? `<div class="clip">
-        ${s.preview ? `<div class="small" style="color:var(--warn)"><b>Early preview</b> of the take being rendered (about 1/3 done): check the motion; if it's wrong, stop it.</div>
-          <video src="${file(s.preview)}" controls autoplay muted loop playsinline></video>
-          <button style="flex:none" onclick="stopRender()">Stop render</button>` : ""}
+        ${s.preview ? `<div class="small" style="color:var(--warn)"><b>Early preview</b> of this take is playing at the top of the page.</div>` : ""}
         ${s.clip ? `<video src="${file(s.clip, s.clip_mtime)}" controls preload="none" playsinline></video>` : (s.preview ? "" : `<div class="small">No video clip yet: it's made at render.</div>`)}
         <div class="row" style="justify-content:space-between;align-items:center">
           <button style="flex:none" onclick="regenClip(${s.n})" ${busy ? "disabled" : ""} title="make this shot's video again with a new seed${s.take.length > 1 ? "; shots " + s.take.join(", ") + " are one take and change together" : ""}">${s.clip ? "Regenerate clip" : "Generate clip"}</button>
@@ -362,15 +373,6 @@ function sceneCard(s, busy) {
       <button onclick="narration(${s.n})" ${busy ? "disabled" : ""} title="re-record this scene's voice, re-time captions and music">Save narration &amp; re-voice</button>
       ${s.audio ? `<audio src="${file(s.audio)}" controls preload="none"></audio>` : ""}
       <div class="small">${s.seconds ?? "?"} s${s.on_screen_text ? ` · overlay “${esc(s.on_screen_text)}”` : ""} ${qa}</div>
-      <textarea id="p-${s.n}" rows="3">${esc(s.image_prompt)}</textarea>
-      <div class="row" style="justify-content:space-between">
-        <button style="flex:none" onclick="reroll(${s.n})" ${busy ? "disabled" : ""}>Re-roll</button>
-        <span class="seg" style="flex:none">
-          <button class="${s.motion === "ai" ? "on" : ""}" onclick="motion(${s.n}, 'ai')" title="AI image-to-video">AI motion</button>
-          <button class="${s.motion === "parallax" ? "on" : ""}" onclick="motion(${s.n}, 'parallax')" title="the subject moves over its background (falls back to Still when there's no clear subject)">Parallax</button>
-          <button class="${s.motion === "still" ? "on" : ""}" onclick="motion(${s.n}, 'still')" title="pan/zoom, no GPU">Still</button>
-        </span>
-      </div>
       <textarea id="m-${s.n}" rows="3" title="what moves in this scene's video">${esc(s.motion_prompt)}</textarea>
       <button onclick="motionPrompt(${s.n})" ${busy ? "disabled" : ""} title="save what happens in the video; the clip is made again at render">Save motion</button>
     </div></div>`;
