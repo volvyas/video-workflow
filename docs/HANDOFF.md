@@ -37,6 +37,10 @@ Updated 2026-12-09.
 
 ## Waiting for the user
 
+- **Fact shorts again** (2026-12-18): the user says fact videos reach ~1.2k views more often than the films.
+  `scratch/facts_go.sh` makes one per topic (the human body, cats, space, the deep ocean; style comic, next unused
+  idea in `ideas/`) to the approve gate; log `scratch/facts_go.log`. First fact runs since 2026-11-18.
+
 - **H3 films on their way to the approve gate** (2026-12-09, style profile `h3`, rendered with MiniMax H3 once
   approved). Publishable since 2026-12-11: the user got a licence exemption, provided the video is marked as AI content and as powered by MiniMax H3 (YouTube draft adds YOUTUBE_H3_NOTE, SETUP/YOUTUBE_RULES).
   - GRAVITY STILL WORKS rebuilt from the user's v2 script (`scratch/film/quick_batch1/backup/gravity2_v2/film.json`:
@@ -106,8 +110,12 @@ Updated 2026-12-09.
   final with the purr, `scratch/film/kitten_pee/take_v5.mp4`): he walks toward the camera with stiff steps leaving a trail
   of small wet spots, the cat roars behind him; waiting for the user (v1 in `scratch/film/kitten_pee/take_v1/`); `scratch/film/kitten_purr/mix.sh` re-assembles + purr, purr made in code `scratch/film/kitten_purr/purr.py`, mixed in by
   hand (`final_purr.mp4` = the run's final; a re-assemble or re-approve drops the purr; old final in
-  `scratch/film/kitten_pee/backup/`; the run shows approve 'waiting' after the prompt edit)); no cuts inside takes. The tax: stopped by the user during its render
-  (motion failed, preview kept); waiting for what to change.
+  `scratch/film/kitten_pee/backup/`; the run shows approve 'waiting' after the prompt edit)); no cuts inside takes. The kitten: the user "acceptable!" (12-18, v5 + purr); its stages set done by hand (manifest backup
+  `scratch/film/kitten_purr/manifest_before_status.json`); don't re-approve it (the purr would be lost). The tax: stopped by the
+  user; their notes (12-18): Grog held both arms up all film, and two fish didn't read as a tax (Ugg seemed to have
+  his own fish). Remade by `scratch/film/cavemen4_tax_fix2.py`: one big roasted fish in Grog's lap, Ugg breaks it in
+  two and keeps the tail half, Grog's arms go up only at "For what?"; keyframe seed 412 copied to all shots; old
+  preview `scratch/film/tax_fix2/old_preview_two_fish.mp4`. At the approve gate, waiting for the user.
 - **The Cavemen: the first car** (2026-12-11, the user's idea "The wheel, part 2"): `runs/20261211_the-cavemen-the-first-car`,
   v1 script `scratch/film/cavemen_car.py`; v2 by the user's notes `scratch/film/car_v2.py`. The boar was dropped
   (klein put it beside the car); the user's sail is in. After "Does it drive?" the near front wheel drops off and
@@ -151,6 +159,7 @@ Updated 2026-12-09.
   is shown by its premise until the script is written). The recorder keeps running.
 - Proposed: quick-gag rules (known premise, readable silent in 2 s, big visible payoff) into film_system.txt.
 - The First Wheel (uploaded 2026-12-08 evening; 2026-12-09): 105 views, 47% engagement, most in the first 2 hours, then flat; 96% Shorts feed, average view 13 s of 13.1 s: the loss is the first-second swipe.
+- The Cavemen: The First Car (2026-12-18): 177 views, 33% engagement.
 - The Cavemen: The Dentist (2026-12-15): 219 views in 2 days, 53% engagement, with the hook caption.
 - Grandpa's Welder (2026-12-12): 232 views (most on the channel after The First Wheel's wave), 50% stayed, average view 0:19 of 22.8 s: the friend cameo holds viewers like the gags.
 - More Tea? (2026-12-08): 204 views (most on the channel), 36.7% engagement (lowest of the gags; calm first 4 s, payoff at ~10 s). Average view 0:15 of 16.6 s: viewers who stay watch it all; the loss is the swipe in the first 1-2 s.
