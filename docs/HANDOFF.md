@@ -44,6 +44,14 @@ Updated 2026-12-09.
 - **Fact shorts again** (2026-12-18): the user says fact videos reach ~1.2k views more often than the films.
   `scratch/facts_go.sh` makes one per topic (the human body, cats, space, the deep ocean; style comic, next unused
   idea in `ideas/`) to the approve gate; log `scratch/facts_go.log`. First fact runs since 2026-11-18.
+  All four at the approve gate 14:46. Fixed through the storyboard (narration re-voiced, images re-rolled; old
+  images kept as candidates): `runs/2026-12-18_125442_the-silent-killer-in-your-throat` ("The Reflex That Can Crack
+  Your Ribs", score 8, scene 4's vomit picture re-rolled to a man coughing at dinner);
+  `runs/2026-12-18_134847_why-cats-have-6-toes` (score 6 / hook 4; the wrong "unlike humans" line reworded, scenes 1
+  and 7 re-rolled, klein can't count toes); `runs/2026-12-18_140555_jupiters-moon-is-warmer-than-earth` (Europa;
+  4 wrong claims: lines 2, 4-8 reworded, scene 3 showed Earth: re-rolled); `runs/2026-12-18_142518_aliens-are-already-here`
+  (score 5: anglerfish + vampire squid jumbled, the last line cut off mid-sentence, ordinary fish and squid
+  pictures): I suggest rejecting it.
 
 - **H3 films on their way to the approve gate** (2026-12-09, style profile `h3`, rendered with MiniMax H3 once
   approved). Publishable since 2026-12-11: the user got a licence exemption, provided the video is marked as AI content and as powered by MiniMax H3 (YouTube draft adds YOUTUBE_H3_NOTE, SETUP/YOUTUBE_RULES).
