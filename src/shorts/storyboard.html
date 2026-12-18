@@ -177,7 +177,9 @@ const pubBadges = p => {
 };
 async function setPublished(platform, on) {
   try { const r = await api(`${R()}/published`, {platform, on}); data.published = r.published; render(); await loadRuns();
-        toast(on ? `Marked as deployed to ${platform === "youtube" ? "YouTube" : "TikTok"}` : "Unmarked"); }
+        toast(on ? `Marked as deployed to ${platform === "youtube" ? "YouTube" : "TikTok"}` : "Unmarked");
+        // the tick that makes it deployed everywhere offers the cleanup (the user, 2026-12-18)
+        if (on && Object.values(r.published).every(Boolean)) await cleanupArchive(cur, "Deployed to YouTube and TikTok.\n\n"); }
   catch (e) { toast("Error: " + e.message, 6000); }
 }
 
@@ -213,12 +215,12 @@ function runMenu(ev, id) {
 }
 // "Cleanup and archive": deletes sounds, videos (except the run folder's own .mp4s) and unchosen images, moves
 // everything else (json, scene images, portraits, voice samples, logs) into archive.zip (src/shorts/archive.py)
-async function cleanupArchive(id) {
+async function cleanupArchive(id, lead = "") {
   const enc = encodeURIComponent(id);
   try {
     const s = await api(`run/${enc}/archive`, {dry: true}), c = s.counts, mb = s.mb;
     const vids = s.videos.length ? s.videos.join(", ") : "NONE (no video will be left!)";
-    const msg = `Cleanup and archive ${id}?\n\n` +
+    const msg = lead + `Cleanup and archive ${id}?\n\n` +
       `Delete ${c.delete} files (${mb.delete} MB): sounds, clips, takes, music, unchosen images.\n` +
       `Move into archive.zip ${c.zip} files (${mb.zip} MB): json, scene images, portraits, voice samples, logs…\n\n` +
       `Left in the folder: ${vids} + archive.zip.\nThe run leaves this list (unzip archive.zip to bring it back).\n\n` +
