@@ -50,7 +50,13 @@ Updated 2026-12-09.
   narrator voice is chosen (the Shorts narrator reads 185-210 wpm). Channel art: `scratch/book/channel/`
   (`logo.png` 800x800, `banner.png` 2560x1440, `channel_art.py`). Title cards: `scratch/book/titles/` (6 designs,
   waiting for the user's pick). Later, when verified: one full-book video from
-  the parts. Next: a short moving demo (voice, words filling in, page swap), then part 1 when the box is on.
+  the parts. Voice (2026-12-18/19): the user picked the film narrator cloned from a slowly spoken Kokoro am_onyx
+  sample (`scratch/book/voices2/ref_am_onyx_0.8.wav`, Chatterbox exaggeration 0.35 cfg 0.3), time-stretched with
+  rubberband to 132-135 wpm (129 was too slow), 0.8 s between sentences, 1.6 s between paragraphs; numbers as words.
+  The user heard the middle turn "a little metallic" (an 18 s sentence): A/B with long sentences cut into phrases
+  (`scratch/book/voices3.py`, page `scratch/pages/night_library_voice_metallic.html`), waiting for the verdict.
+  Review pages for scratch files: `scratch/pages/make_page.py` (opens in the browser).
+  Next: a short moving demo (voice, words filling in, page swap), then chapter I when the box is on.
 
 - **Wrong speaker in H3 takes** (2026-12-18; the first dog, the tax take 1: Ugg said Grog's "For what?"). The user
   wants a reliable fix in how we command the model (not detection) and a separate provider per model (no universal
