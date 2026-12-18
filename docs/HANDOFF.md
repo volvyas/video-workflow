@@ -43,12 +43,13 @@ Updated 2026-12-09.
   (`scratch/book/round2/pool_dark_left.png`), font DM Serif Display (no italics), ~14 words on screen, the phrase
   being read bright + gold underline, upcoming words dimmer; contrast measured (>= 7:1 / 4.5:1), the dimming adapts per
   picture. Mock-ups: `scratch/book/` (`variants/` = 24 fonts/blends, `round2.py`). "May change later" (the user).
-  Channel: **Night Library** (new, 2026-12-18), unverified (the user's phone already verified two channels this
-  year): uploads max 15 min, so the book goes out in parts (the user: "lets split"). `scratch/book/wotw/split.py`
+  Channel: **Night Library** (new, 2026-12-18), **verified** the same day (no 15-min cap, custom thumbnails): every
+  chapter is now one whole video, 27 videos of 6-38 min at 145 wpm (the cuts below are no longer needed). `scratch/book/wotw/split.py`
   (text: Gutenberg #36 in `wotw/src/`) -> `parts.json`: one chapter = one video (the user), a chapter over the limit cut
   at paragraph breaks into even parts: 42 videos at 145 wpm, 40 at 160 (chapter I fits whole from ~165 wpm); re-run with the real wpm once the
   narrator voice is chosen (the Shorts narrator reads 185-210 wpm). Channel art: `scratch/book/channel/`
-  (`logo.png` 800x800, `banner.png` 2560x1440, `channel_art.py`). Later, when verified: one full-book video from
+  (`logo.png` 800x800, `banner.png` 2560x1440, `channel_art.py`). Title cards: `scratch/book/titles/` (6 designs,
+  waiting for the user's pick). Later, when verified: one full-book video from
   the parts. Next: a short moving demo (voice, words filling in, page swap), then part 1 when the box is on.
 
 - **Wrong speaker in H3 takes** (2026-12-18; the first dog, the tax take 1: Ugg said Grog's "For what?"). The user
