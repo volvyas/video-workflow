@@ -37,10 +37,11 @@ Three short lines, then hashtags:
 A 1950s caveman discovers the wheel... sort of.          <- what happens, with the search words, no punchline
 New retro gag every day. Series: The cavemen          <- the series / playlist
 What should he invent next?                               <- a question for the comments
-Made with AI tools.                                       <- honest note
 Video powered by MiniMax H3.                              <- H3 films only: required by the licence exemption
 #shorts #comedy #1950s #retro #caveman
 ```
+
+No "Made with AI tools." line (2026-12-18): the user ticks YouTube's AI-content flag on upload instead.
 
 ## Hashtags
 

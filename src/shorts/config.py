@@ -194,9 +194,10 @@ class AppSettings(BaseModel):
     ideas_false_premise: str = "correct"  # correct (script from the corrected premise) | skip (never script it)
     storyboard_approval: bool = False  # stop before motion until approved on the storyboard page
     # the storyboard's YouTube title/description, checked by docs/YOUTUBE_RULES.md (2026-12-09): titles over this are
-    # cut on phones; the note is the honest AI line the drafted description carries (empty: no line, no check)
+    # cut on phones; the note is an AI line the drafted description carries (empty: no line, no check). Empty since
+    # 2026-12-18: the user marks uploads as AI content with YouTube's own flag instead
     youtube_title_max_chars: int = 50
-    youtube_ai_note: str = "Made with AI tools."
+    youtube_ai_note: str = ""
     # MiniMax H3 films may be shown outside its licence territory (US/EU/UK/KR) only marked as AI content and as
     # powered by MiniMax H3 (the user's exemption, 2026-12-11): H3 runs' drafts carry this line and are checked for it
     youtube_h3_note: str = "Video powered by MiniMax H3."

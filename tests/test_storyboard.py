@@ -316,7 +316,9 @@ def test_youtube_title_and_description_by_the_rules(tmp_path):
     assert d["title"] == "Fascinating"
     assert d["description"].splitlines()[0] == "Science requires a closer look."
     assert d["description"].splitlines()[-1] == "#shorts #comedy #1950s #retro #labaccident"
-    assert "Made with AI tools." in d["description"] and "MiniMax H3" not in d["description"]
+    assert "Made with AI tools." not in d["description"] and "MiniMax H3" not in d["description"]  # the upload's AI flag
+    noted = app.model_copy(update={"youtube_ai_note": "Made with AI tools."})
+    assert "Made with AI tools." in youtube.draft(run, noted)["description"]
     run.manifest.style_profile = "h3"  # H3's licence exemption (2026-12-11): marked as powered by MiniMax H3
     assert "Video powered by MiniMax H3." in youtube.draft(run, app)["description"]
     ok = "What next?\nMade with AI tools.\n#shorts #comedy #1950s"
@@ -330,7 +332,8 @@ def test_youtube_title_and_description_by_the_rules(tmp_path):
     assert youtube.title_problems("THEY NEVER BLINK | 1950s Sci-Fi Trailer", "trailer", 50) == []
     probs = youtube.description_problems("Nice. #50s #shorts", app)
     assert any("#shorts should be the first" in p for p in probs) and any("#50s" in p for p in probs)
-    assert any("question" in p for p in probs) and any("AI" in p for p in probs)
+    assert any("question" in p for p in probs) and not any("AI" in p for p in probs)
+    assert any("AI" in p for p in youtube.description_problems("Nice. #50s #shorts", noted))
     assert youtube.description_problems("What next?\nMade with AI tools.\n#shorts #comedy #1950s", app) == []
 
     sb = Storyboard(env_file=__import__("pathlib").Path(_env_file(tmp_path, **FAST)))

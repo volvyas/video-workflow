@@ -817,7 +817,7 @@ For each approved, finished run:
 1. **Get the video:** storyboard page → *Download* (or *Show in folder*): `runs/<run>/final.mp4`.
 2. **Get the text:** the storyboard's **YouTube** panel (2026-12-09) drafts the title and the description from the
    script by [YOUTUBE_RULES.md](YOUTUBE_RULES.md): hashtags `#shorts`, the genre, `#1950s #retro`, the subject, and
-   the AI note (`YOUTUBE_AI_NOTE`; H3 runs also `YOUTUBE_H3_NOTE`). Edit them, *Save & check* lists what breaks a rule (title over
+   the AI note (`YOUTUBE_AI_NOTE`, empty by default: uploads carry YouTube's AI flag; H3 runs also `YOUTUBE_H3_NOTE`). Edit them, *Save & check* lists what breaks a rule (title over
    `YOUTUBE_TITLE_MAX_CHARS`, hashtags or quotes in it, no question for the comments, `#50s`...), then *Copy title* /
    *Copy description*. Edits are kept in `runs/<run>/youtube.json`; *Back to draft* drops them. The YouTube tags
    field: `tags` in `runs/<run>/script.json`.
